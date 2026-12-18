@@ -90,9 +90,10 @@ test "a dot reads a field" {
 ```
 
 The compiler must already know a value's type where you read a field. A
-function's parameters always have their types written down, so this only
-matters inside an anonymous function whose parameter type is not clear yet.
-Then write the type: `fn(ship: Ship) { ship.name }`.
+function's parameters always have their types written down, so this rarely
+matters. It can matter inside an anonymous function, which a later lesson
+shows. There you may have to write the parameter's type, as in
+`fn(ship: Ship) { ship.name }`.
 
 ## Changing a record, without changing it
 

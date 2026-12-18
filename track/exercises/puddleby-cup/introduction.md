@@ -115,70 +115,34 @@ test "case matches the shape of a tuple" {
 A `when` guard after a pattern adds a condition that must hold too. Here
 `(x, y) when x == y` takes the point apart and then checks the parts.
 
-## Tuples in lists
+## A new tuple from an old one
 
-Lists of tuples are everywhere in the standard library. `list::zip` pairs
-up two lists, and `list::enumerate` pairs each element with its index:
+A tuple never changes, like every value in Cheby. A function that "updates"
+a tuple takes it apart and returns a new one, and the old tuple stays as it
+was. Here a pair holds the lightest and the heaviest weight seen so far:
 
 ```cheby
-import std::list
+/// The lightest and the heaviest weight, after one more `weight`.
+fn with_weight(range: (Int, Int), weight: Int) -> (Int, Int) {
+  let (low, high) = range
+  case {
+    weight < low => (weight, high)
+    weight > high => (low, weight)
+    _ => range
+  }
+}
 
-test "zip and enumerate make lists of pairs" {
-  assert list::zip(["a", "b"], [1, 2]) == [("a", 1), ("b", 2)]
-  assert list::enumerate(["x", "y"]) == [(0, "x"), (1, "y")]
+test "a new tuple from an old one" {
+  let start = (5, 5)
+  let wider = with_weight(with_weight(start, 3), 9)
+  assert wider == (3, 9)
+  assert start == (5, 5)
 }
 ```
 
-A function written with `fn(…) { … }` and no name is an anonymous
-function. It can take a tuple apart right in its parameter list, which is
-handy with `list::map` and `list::fold`. `list::map` calls a function on
-every element of a list and returns a list of the results. `list::fold`
-walks a list from front to back and carries a value along. It takes the
-list, a starting value and a function. For each element, it calls the
-function with the value so far and the element, and the function returns
-the next value.
-
-```cheby
-import std::list
-
-/// The total weight of a cargo list of (name, kilograms) pairs.
-fn cargo_weight(cargo: List<(String, Int)>) -> Int {
-  list::fold(cargo, 0, fn(total, (_, kilograms)) { total + kilograms })
-}
-
-/// Just the names.
-fn cargo_names(cargo: List<(String, Int)>) -> List<String> {
-  list::map(cargo, fn((name, _)) { name })
-}
-
-test "patterns in the parameters of an anonymous function" {
-  let cargo = [("rum", 40), ("rope", 12), ("maps", 1)]
-  assert cargo_weight(cargo) == 53
-  assert cargo_names(cargo) == ["rum", "rope", "maps"]
-}
-```
-
-The value that a fold carries can itself be a tuple. Then one pass over a
-list keeps track of two things at once:
-
-```cheby
-import std::list
-
-/// The lightest and the heaviest weight, starting from `first`.
-fn lightest_and_heaviest(first: Int, weights: List<Int>) -> (Int, Int) {
-  list::fold(weights, (first, first), fn((low, high), weight) {
-    case {
-      weight < low => (weight, high)
-      weight > high => (low, weight)
-      _ => (low, high)
-    }
-  })
-}
-
-test "a fold that carries a tuple" {
-  assert lightest_and_heaviest(5, [3, 9, 4]) == (3, 9)
-}
-```
+Each call hands its result to the next one. A pair such as `(low, high)`
+that travels from call to call is a common way to keep track of two things
+at once. You will meet it again in the lessons on recursion and on lists.
 
 ## When not to use a tuple
 
@@ -196,6 +160,6 @@ type instead. The next lesson, on records, shows how to write one.
 - Read a tuple with a pattern: `let (x, y) = point`. Use `_` for a part
   you do not need. There is no `.0`.
 - `case` matches tuples, with literals, `_` and `when` guards inside.
-- An anonymous function can take a tuple apart in its parameters:
-  `fn((name, _)) { name }`.
+- A function that updates a tuple returns a new tuple. The old one stays
+  as it was.
 - Use a tuple for two or three values. For more, write a record.

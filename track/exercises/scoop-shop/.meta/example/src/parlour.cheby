@@ -1,7 +1,5 @@
 //! The till of Pete's ice-cream cart.
 
-import std::list
-
 /// A flavour of ice cream.
 pub type Flavour {
   Vanilla,
@@ -19,7 +17,7 @@ pub type Container {
 
 /// What a customer asks for.
 pub type Treat {
-  Scoops { flavours: List<Flavour>, container: Container },
+  Scoops { flavour: Flavour, count: Int, container: Container },
   Shake(Flavour),
   Water,
 }
@@ -47,7 +45,7 @@ pub fn container_price(container: Container) -> Int {
 /// The price of a treat, in cents.
 pub fn price(treat: Treat) -> Int {
   case treat {
-    Scoops { flavours, container } => list::length(flavours) * 150 + container_price(container)
+    Scoops { count, container, .. } => count * 150 + container_price(container)
     Shake(Pistachio) => 450
     Shake(_) => 400
     Water => 0
@@ -66,8 +64,7 @@ fn container_words(container: Container) -> String {
 /// The treat as Pete reads it back.
 pub fn describe(treat: Treat) -> String {
   case treat {
-    Scoops { flavours, container } => {
-      let count = list::length(flavours)
+    Scoops { count, container, .. } => {
       let noun = case count {
         1 => "scoop"
         _ => "scoops"
@@ -93,9 +90,8 @@ fn swap(flavour: Flavour, missing: Flavour, instead: Flavour) -> Flavour {
 /// The treat with `missing` swapped for `instead`.
 pub fn substitute(treat: Treat, missing: Flavour, instead: Flavour) -> Treat {
   case treat {
-    Scoops { flavours, container } => {
-      let swapped = list::map(flavours, fn(flavour) { swap(flavour, missing, instead) })
-      Scoops { flavours: swapped, container }
+    Scoops { flavour, count, container } => {
+      Scoops { flavour: swap(flavour, missing, instead), count, container }
     }
     Shake(flavour) => Shake(swap(flavour, missing, instead))
     Water => Water

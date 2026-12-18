@@ -17,7 +17,7 @@ pub type Container {
 
 /// What a customer asks for.
 pub type Treat {
-  Scoops { flavours: List<Flavour>, container: Container },
+  Scoops { flavour: Flavour, count: Int, container: Container },
   Shake(Flavour),
   Water,
 }
@@ -44,5 +44,5 @@ pub fn describe(treat: Treat) -> String {
 
 /// The treat with `missing` swapped for `instead`.
 pub fn substitute(treat: Treat, missing: Flavour, instead: Flavour) -> Treat {
-  todo as "rebuild the treat with other flavours"
+  todo as "rebuild the treat with the other flavour"
 }

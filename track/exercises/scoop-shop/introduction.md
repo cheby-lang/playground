@@ -98,21 +98,25 @@ obvious, and named fields when there are more or when a name helps.
 
 ## Constructors are functions
 
-A positional constructor is a function, so you can pass it to functions
-that expect one, such as `list::map`:
+A positional constructor is a function: `Rainy` takes an `Int` and returns
+a `Weather`. Like any function, it can be bound to a name and called
+later:
 
 ```cheby
-import std::list
-
 type Weather {
   Sunny,
   Rainy(Int),
 }
 
 test "a constructor used as a function" {
-  assert list::map([3, 0], Rainy) == [Rainy(3), Rainy(0)]
+  let make = Rainy
+  assert make(3) == Rainy(3)
+  assert make(0) != Sunny
 }
 ```
+
+This becomes useful in the lesson on lists, where you pass a constructor
+to a function that calls it on every element.
 
 ## Variants and records together
 
@@ -164,6 +168,7 @@ Cloudy, Rainy }`.
   named fields (`Storm { wind: Int, thunder: Bool }`).
 - `case` takes variants apart and must cover every one. The compiler
   tells you which are missing.
-- Positional constructors are functions: `list::map(xs, Rainy)`.
+- Positional constructors are functions: `Rainy` takes an `Int` and returns
+  a `Weather`.
 - Records are types with a single variant, and types can contain
   themselves.

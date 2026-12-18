@@ -7,14 +7,14 @@ blurb = "Functions, numbers, text, decisions and names: enough to write small pr
 exercises = ["garden-robot", "neon-signs", "dragon-daycare", "summit-weather", "balloon-festival", "treasure-map", "mini-golf", "cafe-menu-board", "clocktower-calendar"]
 
 [[section]]
-title = "Modelling data"
-blurb = "Tuples, records, variants, Option and Result, recursion, generics and patterns: types that say what a program means."
-exercises = ["puddleby-cup", "hedgehog-hotel", "scoop-shop", "summit-log", "lost-property", "tandem-rentals", "pancake-tower", "festival-pitches", "sorting-office", "moonjack", "snowplough-night", "wool-and-wick"]
+title = "Data and functions"
+blurb = "Tuples, records, variants, recursion, lists, functions as values, Option and Result, use, generics and patterns: types that say what a program means, and functions that work on them."
+exercises = ["puddleby-cup", "hedgehog-hotel", "scoop-shop", "summit-log", "snail-derby", "alchemists-bench", "lost-property", "tandem-rentals", "owl-courier", "pancake-tower", "festival-pitches", "sorting-office", "moonjack", "snowplough-night", "wool-and-wick"]
 
 [[section]]
-title = "Collections and functions"
-blurb = "Lists, functions as values, use, pipelines, maps, sets, text processing and sorting with the standard library."
-exercises = ["snail-derby", "alchemists-bench", "owl-courier", "snow-gauge", "dragon-hoard", "birdwatchers", "sign-painter", "talent-show", "harbor-master", "poetry-night", "crossword-helper", "starship-quartermaster"]
+title = "Collections and text"
+blurb = "Pipelines, maps, sets, text processing and sorting with the standard library."
+exercises = ["snow-gauge", "dragon-hoard", "birdwatchers", "sign-painter", "talent-show", "harbor-master", "poetry-night", "crossword-helper", "starship-quartermaster"]
 
 [[section]]
 title = "Errors, numbers, formats and interfaces"

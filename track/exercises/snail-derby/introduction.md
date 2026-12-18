@@ -110,7 +110,21 @@ end is not above its start is empty.
 ## Reading lists
 
 A list may be empty, so a function that reads one element cannot promise
-to find it. It returns an `Option`: `Some` of the element, or `None`.
+to find it. It returns an `Option`. `Option` is a type with two variants:
+`Some(value)` holds a value, and `None` says there is none. The lesson
+after the next is all about it. For now, read an `Option` with a `case`,
+as you read any variant:
+
+```cheby
+let scores = [12, 40, 7]
+let best = case list::max(scores) {
+  Some(score) => "best: {score}"
+  None => "no scores yet"
+}
+assert best == "best: 40"
+```
+
+These functions read one element:
 
 ```cheby
 let scores = [12, 40, 7]
@@ -190,6 +204,24 @@ assert list::position(numbers, fn(n) { n > 5 }) == Some(1)
 - `list::find` returns the first element that matches, and
   `list::position` its position, both as an `Option`.
 
+## Lists of tuples
+
+Lists of tuples are everywhere in the standard library. `list::zip` pairs
+up two lists, and `list::enumerate` pairs each element with its position:
+
+```cheby
+assert list::zip(["a", "b"], [1, 2]) == [("a", 1), ("b", 2)]
+assert list::enumerate(["x", "y"]) == [(0, "x"), (1, "y")]
+```
+
+An anonymous function can take a tuple apart right in its parameter list:
+
+```cheby
+let cargo = [("rum", 40), ("rope", 12), ("maps", 1)]
+assert list::map(cargo, fn((name, _)) { name }) == ["rum", "rope", "maps"]
+assert list::filter(cargo, fn((_, kilograms)) { kilograms > 10 }) == [("rum", 40), ("rope", 12)]
+```
+
 ## Folding a list into one value
 
 `list::fold` is the most general of the functions that take a function.
@@ -243,8 +275,8 @@ assert list::scan([4, 1, 5], 0, fn(sum, n) { sum + n }) == [4, 5, 10]
 
 ## Summary
 
-- A list `[a, b, c]` holds values of one type in order. Its type is
-  `List<T>`.
+- A list `[a, b, c]` holds values of one type in order. A list of `Int`
+  has the type `List<Int>`.
 - Lists never change: `list::push`, `list::append`, `[..xs, x]` and the
   rest return new lists.
 - `list::range(start, end)` counts up to `end`, without `end` itself.
@@ -253,5 +285,6 @@ assert list::scan([4, 1, 5], 0, fn(sum, n) { sum + n }) == [4, 5, 10]
 - `list::map`, `list::filter`, `list::count`, `list::any`, `list::all`,
   `list::find` and `list::position` take a function, which can be written
   in place as `fn(x) { … }`.
+- `list::zip` and `list::enumerate` make lists of tuples.
 - `list::fold` combines a list into one value through an accumulator, and
   `list::scan` keeps each step of the fold.
