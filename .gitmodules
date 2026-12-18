@@ -1,0 +1,3 @@
+[submodule "cheby"]
+	path = cheby
+	url = https://github.com/cheby-lang/cheby.git

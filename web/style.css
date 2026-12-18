@@ -1,0 +1,85 @@
+body {
+  margin: 0;
+  font: 14px system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+header {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem;
+  border-bottom: 1px solid #ccc;
+}
+#status {
+  color: #666;
+}
+main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 1;
+  min-height: 0;
+}
+#files {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid #ccc;
+}
+#files nav {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid #ccc;
+}
+#package {
+  color: #666;
+  margin-right: 0.5rem;
+}
+.tab {
+  border: 1px solid transparent;
+  background: none;
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+}
+.tab.current {
+  border-color: #ccc;
+  background: #f3f3f3;
+}
+.close {
+  border: none;
+  background: none;
+  color: #888;
+  cursor: pointer;
+  padding: 0 0.25rem 0 0;
+}
+#editor {
+  flex: 1;
+  overflow: auto;
+}
+#editor .cm-editor {
+  height: 100%;
+}
+section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+section textarea {
+  font: 13px ui-monospace, monospace;
+  border: none;
+  border-bottom: 1px solid #ccc;
+  padding: 0.5rem;
+  resize: vertical;
+}
+#output {
+  flex: 1;
+  margin: 0;
+  padding: 0.5rem;
+  overflow: auto;
+}
+.stderr {
+  color: #b00;
+}

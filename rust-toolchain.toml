@@ -1,0 +1,7 @@
+# The toolchain of the compiler in cheby/ (its D-277), with the WebAssembly
+# target. CI checks that the channel is the submodule's.
+[toolchain]
+channel = "1.100.0"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-wasip1"]
+profile = "minimal"

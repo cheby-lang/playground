@@ -1,0 +1,20 @@
+{
+  "name": "cheby-playground",
+  "private": true,
+  "type": "module",
+  "description": "The playground spike: the compiler as WebAssembly in a worker, and CodeMirror 6",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node serve.mjs"
+  },
+  "dependencies": {
+    "@bjorn3/browser_wasi_shim": "0.4.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lsp-client": "6.3.2",
+    "@codemirror/state": "6.7.6",
+    "codemirror": "6.0.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
