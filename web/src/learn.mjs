@@ -233,7 +233,7 @@ export class Learn {
     }
     const ask = document.createElement("div");
     ask.className = "reveal";
-    ask.innerHTML = `<p>Try the hints first: you learn the most from the struggle. Still stuck?</p>`;
+    ask.innerHTML = `<p>Try the hints first: you learn most by working it out yourself. Still stuck?</p>`;
     const button = document.createElement("button");
     button.textContent = "Show a solution";
     button.onclick = () => {
@@ -260,8 +260,7 @@ export class Learn {
     const reset = document.createElement("button");
     reset.textContent = "Reset the code";
     reset.onclick = () => {
-      if (!confirm("Start this exercise over? Your code for it is replaced by the starting code."))
-        return;
+      if (!confirm("Start this exercise over? The starting code will replace your code.")) return;
       write(CODE(this.exercise.slug), {});
       this.enter(this.exercise.slug, this.workbench.root.parentElement);
     };
@@ -290,7 +289,7 @@ export class Learn {
     const summary = document.createElement("div");
     summary.className = "test-summary";
     if (done === null) {
-      summary.textContent = "The tests did not run to their end: see Output.";
+      summary.textContent = "The tests stopped before they finished. See Output.";
       panel.prepend(summary);
       return;
     }

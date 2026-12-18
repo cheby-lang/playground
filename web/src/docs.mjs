@@ -55,7 +55,7 @@ export class Docs {
       body.textContent = "";
       render(
         body.appendChild(document.createElement("div")),
-        "# The standard library\n\nPick a module on the left, or search for a name, such as `map`, `list::fold` or `Option`. The names of the package in the editor are found too.",
+        "# The standard library\n\nPick a module on the left, or search for a name, such as `map`, `list::fold` or `Option`. The search also finds the names of the package in the editor.",
       );
       return;
     }

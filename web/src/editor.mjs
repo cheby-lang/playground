@@ -371,13 +371,15 @@ export class PackageEditor {
 
   add() {
     const given = prompt(
-      "The new module's name, such as shapes, or a foreign file's, such as shapes_ffi.mjs",
+      "Name the new module, such as shapes. For a foreign JavaScript file, end the name with .mjs, such as shapes_ffi.mjs",
     );
     if (!given) return;
     const foreign = given.endsWith(".mjs");
     const base = given.replace(/\.(cheby|mjs)$/, "");
     if (!/^[a-z][a-z0-9_]*$/.test(base)) {
-      alert("A module's name is lowercase letters, digits and _, and starts with a letter");
+      alert(
+        "A module's name starts with a lowercase letter. After it come only lowercase letters, digits and _",
+      );
       return;
     }
     const name = foreign ? `${base}.mjs` : `${base}.cheby`;

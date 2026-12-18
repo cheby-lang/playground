@@ -274,7 +274,7 @@ export class Workbench {
 
   stop() {
     runner.stop();
-    if (compiler.isCompiling()) compiler.restart("stopped; the compiler was restarted\n");
+    if (compiler.isCompiling()) compiler.restart("stopped, and the compiler was restarted\n");
     this.busy(false);
   }
 
@@ -285,7 +285,7 @@ export class Workbench {
       const reply = await compiler.ask({ op: "format", source: text });
       if (reply.text !== undefined && reply.text !== text) this.editor.replace(name, reply.text);
       if (reply.error !== undefined && name === this.editor.current) {
-        this.hooks.status(`${name} does not parse, so it was not formatted`);
+        this.hooks.status(`${name} has a syntax error, so it was not formatted`);
       }
     }
   }

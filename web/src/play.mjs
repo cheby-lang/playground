@@ -55,7 +55,7 @@ export class Playground {
     };
     $("share").onclick = () => this.share();
     $("new").onclick = () => {
-      if (confirm("Start over with an empty program? Your current one is replaced."))
+      if (confirm("Start over with an empty program? It will replace your current one."))
         this.loadState(welcome());
     };
   }
@@ -65,7 +65,7 @@ export class Playground {
     this.workbench.place(slot, "play");
     let state = payload ? await decode(payload) : null;
     if (payload && state === null)
-      this.hooks.status("the link holds no program that this page can read");
+      this.hooks.status("this link holds no program that the page can read");
     if (state !== null) {
       this.loadState(state);
       return;
@@ -130,9 +130,9 @@ export class Playground {
     history.replaceState(null, "", url);
     try {
       await navigator.clipboard.writeText(url);
-      this.hooks.status("the link to this program is copied");
+      this.hooks.status("link copied");
     } catch {
-      this.hooks.status("the link to this program is in the address bar");
+      this.hooks.status("the link is in the address bar: copy it from there");
     }
   }
 }
