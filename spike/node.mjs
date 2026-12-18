@@ -38,7 +38,13 @@ wasi.initialize(instance);
 exports.cheby_init();
 const { memory, cheby_alloc, cheby_free, cheby_call } = instance.exports;
 const ms = (t) => t.toFixed(0);
-console.log("compile " + ms(compiled - started) + " ms, instantiate " + ms(performance.now() - compiled) + " ms");
+console.log(
+  "compile " +
+    ms(compiled - started) +
+    " ms, instantiate " +
+    ms(performance.now() - compiled) +
+    " ms",
+);
 
 const call = (request) => {
   const bytes = new TextEncoder().encode(JSON.stringify(request));
@@ -54,9 +60,25 @@ let program = null;
 for (let i = 0; i < Number(runs); i++) {
   for (const op of ["check", "build"]) {
     const t = performance.now();
-    const out = call({ op, root: "/work", cache: "/cache", release: Boolean(process.env.SPIKE_RELEASE) });
+    const out = call({
+      op,
+      root: "/work",
+      cache: "/cache",
+      release: Boolean(process.env.SPIKE_RELEASE),
+    });
     const wall = performance.now() - t;
-    console.log("run " + i + " " + op + ": ok=" + out.ok + " " + ms(wall) + " ms" + (out.error ? " error " + out.error : ""));
+    console.log(
+      "run " +
+        i +
+        " " +
+        op +
+        ": ok=" +
+        out.ok +
+        " " +
+        ms(wall) +
+        " ms" +
+        (out.error ? " error " + out.error : ""),
+    );
     if (!out.ok) process.stdout.write(out.diagnostics ?? "");
     if (op === "build" && out.ok) program = out.program;
   }
@@ -85,6 +107,8 @@ const status = await run({
   stdin: existsSync(at("stdin")) ? readFileSync(at("stdin")) : "",
   args: existsSync(at("args")) ? readFileSync(at("args"), "utf8").split("\n").filter(Boolean) : [],
 });
-const same = existsSync(at("expected.stdout")) ? readFileSync(at("expected.stdout"), "utf8") === stdout : null;
+const same = existsSync(at("expected.stdout"))
+  ? readFileSync(at("expected.stdout"), "utf8") === stdout
+  : null;
 console.log("status " + status + ", stdout " + stdout.length + " chars, matches golden: " + same);
 if (same === false || process.env.SHOW) process.stdout.write(stdout + stderr);

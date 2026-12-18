@@ -15,7 +15,11 @@ const work = mkdtempSync(join(tmpdir(), "cheby-lsp-"));
 cpSync(resolve(packageArg), work, { recursive: true });
 const wasi = new WASI({
   version: "preview1",
-  preopens: { "/work": work, "/cache": cacheDir, "/tmp": mkdtempSync(join(tmpdir(), "cheby-lsp-tmp-")) },
+  preopens: {
+    "/work": work,
+    "/cache": cacheDir,
+    "/tmp": mkdtempSync(join(tmpdir(), "cheby-lsp-tmp-")),
+  },
   env: { CHEBY_CACHE: "/cache" },
 });
 const module = await WebAssembly.compile(readFileSync(wasmPath));
@@ -56,7 +60,10 @@ async function exchange(label, messages, until = () => true) {
   for (;;) {
     if (out.error) throw new Error(out.error);
     all = all.concat(out.sent);
-    if (process.env.SPIKE_DEBUG) console.log("  [turn] sent " + out.sent.length + ", wake " + out.wake + ", ended " + out.ended);
+    if (process.env.SPIKE_DEBUG)
+      console.log(
+        "  [turn] sent " + out.sent.length + ", wake " + out.wake + ", ended " + out.ended,
+      );
     if (until(all) || out.wake === null || out.ended !== null) break;
     await new Promise((r) => setTimeout(r, Math.max(1, Math.ceil(out.wake))));
     out = call({ op: "lsp", messages: [] });
@@ -64,7 +71,9 @@ async function exchange(label, messages, until = () => true) {
   console.log(label + " " + (performance.now() - started).toFixed(0) + " ms");
   for (const m of all) {
     if (m.method === "window/logMessage" || m.method === "$/progress") continue;
-    console.log("  " + (m.method ?? "response " + m.id) + " " + short(m.params ?? m.result ?? m.error));
+    console.log(
+      "  " + (m.method ?? "response " + m.id) + " " + short(m.params ?? m.result ?? m.error),
+    );
   }
   return all;
 }
@@ -81,19 +90,39 @@ await exchange(
   "open",
   [
     notify("initialized", {}),
-    notify("textDocument/didOpen", { textDocument: { uri, languageId: "cheby", version: 1, text } }),
+    notify("textDocument/didOpen", {
+      textDocument: { uri, languageId: "cheby", version: 1, text },
+    }),
   ],
   diagnosed,
 );
 const lines = text.split("\n");
 const line = lines.findIndex((l) => l.includes("io::println"));
 const character = lines[line].indexOf("println");
-await exchange("hover", [request("textDocument/hover", { textDocument: { uri }, position: { line, character } })], (all) => all.some((m) => m.id === id));
-await exchange("completion", [request("textDocument/completion", { textDocument: { uri }, position: { line, character: character + 2 } })], (all) => all.some((m) => m.id === id));
+await exchange(
+  "hover",
+  [request("textDocument/hover", { textDocument: { uri }, position: { line, character } })],
+  (all) => all.some((m) => m.id === id),
+);
+await exchange(
+  "completion",
+  [
+    request("textDocument/completion", {
+      textDocument: { uri },
+      position: { line, character: character + 2 },
+    }),
+  ],
+  (all) => all.some((m) => m.id === id),
+);
 const broken = text.replace("io::println", "io::printn");
 await exchange(
   "change",
-  [notify("textDocument/didChange", { textDocument: { uri, version: 2 }, contentChanges: [{ text: broken }] })],
+  [
+    notify("textDocument/didChange", {
+      textDocument: { uri, version: 2 },
+      contentChanges: [{ text: broken }],
+    }),
+  ],
   diagnosed,
 );
 console.log("memory " + (memory.buffer.byteLength / 1048576).toFixed(0) + " MiB");

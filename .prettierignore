@@ -1,0 +1,8 @@
+cheby/
+tree-sitter-cheby/
+vendor/
+**/dist/
+**/node_modules/
+compiler/target/
+track/exercises/*/src/
+track/exercises/*/.meta/

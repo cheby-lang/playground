@@ -33,7 +33,8 @@ import { hostImports } from "./src/host.mjs";
 const manifest = (name) => `name = "${name}"\nversion = "0.1.0"\ntargets = ["js"]\n`;
 
 /** The name in the cheby.toml of the package at `dir`. */
-const nameOf = (dir) => /^name = "([^"]+)"/m.exec(readFileSync(join(dir, "cheby.toml"), "utf8"))?.[1];
+const nameOf = (dir) =>
+  /^name = "([^"]+)"/m.exec(readFileSync(join(dir, "cheby.toml"), "utf8"))?.[1];
 
 /** The modules of std under `dir`, as import paths, sorted. */
 function stdModules(dir, prefix = "std") {
@@ -72,10 +73,12 @@ export async function trim(wasmPath, prefilled, out, packages = []) {
     const everyStd = join(scratch, "every-std");
     mkdirSync(join(everyStd, "src"), { recursive: true });
     writeFileSync(join(everyStd, "cheby.toml"), manifest("playground"));
-    const lines = stdModules(join(here, "../cheby/std")).map((m) => `import ${m}\n`).join("");
+    const lines = stdModules(join(here, "../cheby/std"))
+      .map((m) => `import ${m}\n`)
+      .join("");
     writeFileSync(
       join(everyStd, "src/main.cheby"),
-      `//! Every module of std.\n\n${lines}\nfn main() {\n  io::println("hi")\n}\n`,
+      `//! Every module of std.\n\n${lines}\nfn main() {\n  io::println("hi")\n}\n\ntest "a property" {\n  use x <- property::for_all(gen::int())\n  assert x == x\n}\n`,
     );
 
     const wasi = new WASI({
@@ -113,15 +116,23 @@ export async function trim(wasmPath, prefilled, out, packages = []) {
 
     for (const dir of [everyStd, ...packages]) {
       // The directory itself is the preopen, so only its contents go.
-      for (const name of readdirSync(work)) rmSync(join(work, name), { recursive: true, force: true });
+      for (const name of readdirSync(work))
+        rmSync(join(work, name), { recursive: true, force: true });
       mkdirSync(join(work, "tmp"));
       writeFileSync(join(work, "cheby.toml"), manifest(nameOf(dir)));
       cpSync(join(dir, "src"), join(work, "src"), { recursive: true });
-      for (const op of ["check", "build"]) {
-        for (const release of [false, true]) {
+      // An exercise has no main, so nothing to build but its tests.
+      const ops = existsSync(join(dir, "src/main.cheby"))
+        ? ["check", "build", "test"]
+        : ["check", "test"];
+      for (const op of ops) {
+        // The page runs tests in the debug profile only.
+        for (const release of op === "test" ? [false] : [false, true]) {
           const reply = call({ op, root: "/work", cache: "/cache", release });
           if (!reply.ok) {
-            throw new Error(`${op} of ${dir} (release ${release}) failed:\n${reply.diagnostics ?? reply.error}`);
+            throw new Error(
+              `${op} of ${dir} (release ${release}) failed:\n${reply.diagnostics ?? reply.error}`,
+            );
           }
         }
       }
@@ -149,7 +160,8 @@ export async function trim(wasmPath, prefilled, out, packages = []) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [, , wasm, prefilled, out, ...packages] = process.argv;
-  if (!out) throw new Error("usage: node trim.mjs <wasm> <prefilled cache> <out dir> [package dir...]");
+  if (!out)
+    throw new Error("usage: node trim.mjs <wasm> <prefilled cache> <out dir> [package dir...]");
   if (!existsSync(prefilled)) throw new Error(`no cache at ${prefilled}`);
   const { files, bytes } = await trim(wasm, prefilled, out, packages);
   console.log(`kept ${files} files, ${(bytes / 1048576).toFixed(1)} MiB`);

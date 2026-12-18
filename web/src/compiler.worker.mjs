@@ -1,10 +1,11 @@
 // The compiler worker: runs cheby_playground.wasm over an in-memory file
 // system, with the package at /work and the std cache at /cache.
 //
-// Requests are {id, op, ...}, where op is init, check, build or format;
-// replies are {id, ...the compiler's JSON}. check and build carry the package,
-// {name, files, release}, where files maps each module's file name under src/
-// to its text, and format carries {source}. A message {sync: {name, files}}
+// Requests are {id, op, ...}, where op is init, check, build, test, mir, doc
+// or format; replies are {id, ...the compiler's JSON}. All but init and
+// format carry the package, {name, files}, where files maps each file's name
+// under src/ to its text, with release for build, filter and seed for test,
+// and query for doc; format carries {source}. A message {sync: {name, files}}
 // writes a package's files without a reply, for the language server, which
 // reads from /work the modules that the editor does not show. A message
 // {lsp} carries one JSON-RPC message of the language server's client, and the
@@ -34,11 +35,43 @@ function contents(tree) {
   return out;
 }
 
+/* global ASSETS */
+
+/**
+ * The response for the gzipped asset `name`, unpacked: from the browser's
+ * cache when it is there, since a name changes with its contents, and
+ * otherwise from the network, and then kept. Older assets are dropped.
+ */
+async function asset(name, type) {
+  const url = new URL(`./${name}`, import.meta.url).href;
+  let response = null;
+  let cache = null;
+  try {
+    cache = await caches.open("cheby-assets");
+    response = await cache.match(url);
+  } catch {
+    // No Cache API, as on a page that is not secure.
+  }
+  if (!response) {
+    response = await fetch(url);
+    if (!response.ok) throw new Error(`cannot fetch ${name}: ${response.status}`);
+    if (cache !== null) {
+      await cache.put(url, response.clone());
+      const wanted = new Set(
+        Object.values(ASSETS).map((n) => new URL(`./${n}`, import.meta.url).href),
+      );
+      for (const old of await cache.keys()) if (!wanted.has(old.url)) await cache.delete(old);
+    }
+  }
+  const body = response.body.pipeThrough(new DecompressionStream("gzip"));
+  return new Response(body, { headers: { "content-type": type } });
+}
+
 const ready = (async () => {
   const started = performance.now();
   const [module, pack] = await Promise.all([
-    WebAssembly.compileStreaming(fetch(new URL("./cheby_playground.wasm", import.meta.url))),
-    fetch(new URL("./std-cache.bin", import.meta.url)).then((r) => r.arrayBuffer()),
+    WebAssembly.compileStreaming(asset(ASSETS.wasm, "application/wasm")),
+    asset(ASSETS.cache, "application/octet-stream").then((r) => r.arrayBuffer()),
   ]);
   const fetched = performance.now();
   const toml = new File(new TextEncoder().encode(manifest("playground")));
@@ -104,8 +137,21 @@ const ready = (async () => {
       else src.contents.set(file, new File(data));
     }
   };
+  /** The text of the file at `path`, such as std's sources that the language server wrote, or null. */
+  const roots = { "/cache": cache, "/tmp": tmp, "/work": work };
+  const read = (path) => {
+    const root = Object.keys(roots).find((r) => path.startsWith(`${r}/`));
+    if (root === undefined) return null;
+    let entry = { contents: roots[root] };
+    for (const part of path.slice(root.length + 1).split("/")) {
+      entry = entry.contents?.get(part);
+      if (entry === undefined) return null;
+    }
+    return entry.data instanceof Uint8Array ? new TextDecoder().decode(entry.data) : null;
+  };
   return {
     call,
+    read,
     write,
     memory,
     timing: { fetch: fetched - started, instantiate: loaded - fetched },
@@ -138,11 +184,16 @@ self.onmessage = async ({ data }) => {
     (await ready).write(data.sync.name, data.sync.files);
     return;
   }
-  const { id, op, source, name, files, release } = data;
+  const { id, op, source, name, files, release, filter, seed, query } = data;
   try {
     const compiler = await ready;
     if (op === "init") {
       postMessage({ id, ok: true, timing: compiler.timing });
+      return;
+    }
+    if (op === "read") {
+      const text = compiler.read(data.path);
+      postMessage({ id, ok: text !== null, text });
       return;
     }
     let reply;
@@ -150,7 +201,15 @@ self.onmessage = async ({ data }) => {
       reply = compiler.call({ op, text: source });
     } else {
       compiler.write(name, files);
-      reply = compiler.call({ op, root: "/work", cache: "/cache", release: Boolean(release) });
+      reply = compiler.call({
+        op,
+        root: "/work",
+        cache: "/cache",
+        release: Boolean(release),
+        filter: filter ?? "",
+        seed: seed ?? 0,
+        query: query ?? "",
+      });
     }
     reply.memory = compiler.memory.buffer.byteLength;
     postMessage({ id, ...reply });
