@@ -2,7 +2,7 @@
 // golden, every exercise's tests failing on its stub and passing on its
 // solution, and the features around them.
 //
-//     node --test test/
+//     npm test
 //
 // Run `node build.mjs <std cache dir>` first, and `npx playwright install
 // chromium` once.
