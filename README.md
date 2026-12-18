@@ -2,7 +2,7 @@
 
 [Cheby](https://github.com/cheby-lang/cheby) in the browser, with no server:
 
-- **Learn**: a track of 60 exercises, in the manner of Exercism, from the first
+- **Learn**: a track of 61 exercises, in the manner of Exercism, from the first
   function to fibers, property tests and JavaScript interop. Each concept
   exercise starts with a lesson. Its tests run in the page, and your code and
   progress stay in your browser.

@@ -1,0 +1,86 @@
+//! The sorting desk of the Owl Courier: labels, the night rule, bookings, nests
+//! and bags of parcels.
+
+import std::int
+import std::list
+import std::option
+import std::result
+
+/// A label for each name, such as `"To: Wren"`.
+pub fn labels(names: List<String>) -> List<String> {
+  todo as "use list::map"
+}
+
+/// The weight of all the parcels together, in grams.
+pub fn total_weight(weights: List<Int>) -> Int {
+  todo as "use list::fold with two binders"
+}
+
+/// Calls `fly` when `hour` is at night, from 20 o'clock to 5 o'clock;
+/// otherwise the owls are asleep.
+pub fn at_night(hour: Int, fly: fn() -> String) -> String {
+  todo as "call fly only at night"
+}
+
+/// What the desk says when a letter for `to` is handed in at `hour`.
+pub fn send_letter(to: String, hour: Int) -> String {
+  todo as "use at_night"
+}
+
+/// The place, when an owl flies there.
+pub fn check_place(place: String) -> Result<String, String> {
+  case list::contains(["Hollow Oak", "Mill Pond", "Bell Tower", "Fern Gully"], place) {
+    True => Ok(place)
+    False => Err("no owl flies to {place}")
+  }
+}
+
+/// The weight, when an owl can carry it: more than 0 and at most 500 grams.
+pub fn check_weight(grams: Int) -> Result<Int, String> {
+  case grams {
+    g when g <= 0 => Err("a parcel weighs something")
+    g when g > 500 => Err("{g} grams is too heavy for an owl")
+    g => Ok(g)
+  }
+}
+
+/// The postage of a parcel, in coins: 3, and 1 more for each whole 100 grams.
+pub fn postage(grams: Int) -> Int {
+  3 + grams / 100
+}
+
+/// A booking of a parcel of `weight` grams, written as text, to `place`.
+pub fn book(place: String, weight: String) -> Result<String, String> {
+  todo as "one use per check"
+}
+
+/// The owl that flies to `place`.
+pub fn owl_for(place: String) -> Option<String> {
+  case place {
+    "Hollow Oak" => Some("Wren")
+    "Mill Pond" => Some("Barley")
+    "Bell Tower" => Some("Quill")
+    "Fern Gully" => Some("Tansy")
+    _ => None
+  }
+}
+
+/// The nest of `owl`, when the courier knows it.
+pub fn nest_of(owl: String) -> Option<String> {
+  case owl {
+    "Wren" => Some("the chimney of the bakery")
+    "Barley" => Some("the old windmill")
+    "Quill" => Some("the bell loft")
+    _ => None
+  }
+}
+
+/// Where a parcel for `place` waits when nobody is home: the nest of its owl.
+pub fn return_nest(place: String) -> Option<String> {
+  todo as "use option::then"
+}
+
+/// The postage of a bag of orders, or the first problem that one of them has.
+pub fn bag_postage(orders: List<(String, Int)>) -> Result<Int, String> {
+  todo as "use list::try_fold"
+}
