@@ -33,14 +33,33 @@ const applyTheme = () => {
 
 let learn = null;
 let playground = null;
+/** The language server's state in the header; when it failed, a click retries. */
+const LSP_TITLES = {
+  connecting: "The language server is starting. It gives hover, completion and errors as you type",
+  ready: "The language server is ready: hover a name, press F12 to go to its definition",
+  failed: "The language server did not start. Click to try again",
+};
+const lspState = (state) => {
+  const button = $("lsp");
+  button.dataset.state = state;
+  button.title = LSP_TITLES[state];
+  button.setAttribute("aria-disabled", String(state !== "failed"));
+  button.querySelector(".label").textContent =
+    state === "failed" ? "language server: retry" : "language server";
+};
+
 const workbench = new Workbench({
   status,
+  lsp: lspState,
   change: () => {
     playground?.changed();
     learn?.changed();
   },
 });
 
+$("lsp").onclick = () => {
+  if ($("lsp").dataset.state === "failed") workbench.editor.reconnect();
+};
 $("theme").onclick = () => {
   localStorage.setItem(THEME, isDark() ? "light" : "dark");
   applyTheme();

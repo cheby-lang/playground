@@ -13,6 +13,12 @@ const handlers = new Set();
 const restarted = new Set();
 let compiling = 0;
 
+/**
+ * The reply to the current worker's `init`, once it has loaded the
+ * compiler: `{ ok, timing }`, or `{ ok: false, error }`.
+ */
+export let ready = null;
+
 /** Starts the worker and resolves once it has loaded the compiler. */
 export function start() {
   worker = new Worker(new URL("./compiler.worker.js", import.meta.url), { type: "module" });
@@ -24,7 +30,8 @@ export function start() {
     pending.get(data.id)?.(data);
     pending.delete(data.id);
   };
-  return ask({ op: "init" });
+  ready = ask({ op: "init" });
+  return ready;
 }
 
 /**
@@ -66,7 +73,7 @@ export function restart(why) {
   for (const f of restarted) f();
 }
 
-/** Calls `f` after each restart, once the new worker takes messages. */
+/** Calls `f` after each restart, once the new worker is started. */
 export const onRestart = (f) => restarted.add(f);
 
 /** The language server's transport: JSON strings to and from the worker. */
