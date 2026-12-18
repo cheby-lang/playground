@@ -26,6 +26,7 @@ name = "prefill"
 path = "src/prefill.rs"
 
 [dependencies]
+cheby_doc = { path = "../cheby/crates/cheby_doc" }
 cheby_driver = { path = "../cheby/crates/cheby_driver" }
 cheby_fmt = { path = "../cheby/crates/cheby_fmt" }
 cheby_lsp = { path = "../cheby/crates/cheby_lsp" }

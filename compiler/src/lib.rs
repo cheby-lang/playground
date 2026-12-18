@@ -19,7 +19,10 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use cheby_driver::cache::{BuildId, CacheEnv, CacheLog};
-use cheby_driver::{BuildOptions, BuildOutcome, Cache, CheckOptions, JsOutput, Profile, Target};
+use cheby_driver::{
+    BuildOptions, BuildOutcome, Cache, CheckOptions, JsOutput, PageTest, PreparedTests, Profile,
+    Target, TestOptions,
+};
 use serde_json::{Value, json};
 
 /// The build ID of the playground's cache (D-957, D-2453), which `build.rs`
@@ -35,6 +38,18 @@ pub const BUILD_ID: BuildId = BuildId(include!(concat!(env!("OUT_DIR"), "/build_
 ///   the text `cheby check` prints, and `ok`.
 /// - `build`: as `check`, plus `release`; gives `diagnostics`, `ok`
 ///   and, when `ok`, `program`, one ES module that exports `run`.
+/// - `test`: as `build`, plus `filter`, the text a test's full name must
+///   contain, and `seed`; gives `diagnostics`, `ok`, and when `ok`
+///   `program`, one ES module whose `run` runs the tests one at a time
+///   (`runtime-js/testpage.mjs`, D-2457), or null when no test is selected,
+///   `tests`, each `{ module, name, shouldPanic }` in the order of the
+///   program's, `judged`, the examples the check alone judged, each
+///   `{ after, module, name, failure }`, and `filteredOut`.
+/// - `mir`: as `check`; gives `ok`, `diagnostics` and `mir`, the text
+///   `cheby build --emit mir` writes.
+/// - `doc`: `root` and `query`, a module, an item or a name, as `cheby doc
+///   PATH` takes it; gives `json`, the lines that `cheby doc --format json`
+///   prints, or `error`.
 /// - `format`: `text`; gives `text`, or `error`.
 /// - `lsp`: `messages`, the client's messages, the first of them
 ///   `initialize`; gives `sent`, the server's messages, `wake`, the
@@ -60,12 +75,20 @@ fn dispatch(request: &Value) -> Value {
     let text = |key: &str| request.get(key).and_then(Value::as_str).unwrap_or_default();
     match text("op") {
         "check" => with_cache(text("cache"), |cache| check(Path::new(text("root")), cache)),
-        "build" => {
-            let release = request.get("release").and_then(Value::as_bool) == Some(true);
-            with_cache(text("cache"), |cache| {
-                build(Path::new(text("root")), release, cache)
-            })
+        "build" => with_cache(text("cache"), |cache| {
+            build(Path::new(text("root")), profile(request), cache)
+        }),
+        "test" => {
+            let options = TestOptions {
+                filter: Some(text("filter")).filter(|filter| !filter.is_empty()).map(str::to_owned),
+                profile: profile(request),
+                seed: request.get("seed").and_then(Value::as_i64).unwrap_or(0),
+                ..TestOptions::default()
+            };
+            with_cache(text("cache"), |cache| test(Path::new(text("root")), &options, cache))
         }
+        "mir" => mir(Path::new(text("root"))),
+        "doc" => doc(Path::new(text("root")), text("query")),
         "format" => format(text("text")),
         #[cfg(target_family = "wasm")]
         "lsp" => lsp::call(request.get("messages")),
@@ -100,17 +123,22 @@ fn check(root: &Path, cache: &Cache) -> Value {
     }
 }
 
-fn build(root: &Path, release: bool, cache: &Cache) -> Value {
+/// The profile a request asks for with `release`.
+fn profile(request: &Value) -> Profile {
+    if request.get("release").and_then(Value::as_bool) == Some(true) {
+        Profile::Release
+    } else {
+        Profile::Debug
+    }
+}
+
+fn build(root: &Path, profile: Profile, cache: &Cache) -> Value {
     let program = root.join("build").join("program.mjs");
     let options = BuildOptions {
         module_path: None,
         output: Some(program.clone()),
         deny_warnings: false,
-        profile: if release {
-            Profile::Release
-        } else {
-            Profile::Debug
-        },
+        profile,
     };
     let js = JsOutput {
         bundle: true,
@@ -130,6 +158,56 @@ fn build(root: &Path, release: bool, cache: &Cache) -> Value {
             json!({ "ok": false, "diagnostics": out.render() })
         }
         Err(error) => json!({ "ok": false, "diagnostics": format!("error: {error}\n") }),
+    }
+}
+
+fn test(root: &Path, options: &TestOptions, cache: &Cache) -> Value {
+    let prepared = match cheby_driver::prepare_test_page_cached(root, options, cache) {
+        Ok(prepared) => prepared,
+        Err(error) => return json!({ "ok": false, "diagnostics": format!("error: {error}\n") }),
+    };
+    let program = match prepared {
+        PreparedTests::CompileFailed(out) => {
+            return json!({ "ok": false, "diagnostics": out.render() });
+        }
+        PreparedTests::Ready(program) => program,
+    };
+    let page = program.into_page();
+    let test = |test: &PageTest| {
+        json!({ "module": test.module, "name": test.name, "shouldPanic": test.should_panic })
+    };
+    json!({
+        "ok": true,
+        "diagnostics": page.output.render(),
+        "program": page.program,
+        "tests": page.tests.iter().map(test).collect::<Vec<_>>(),
+        "judged": page
+            .judged
+            .iter()
+            .map(|(after, one, failure)| {
+                json!({ "after": after, "module": one.module, "name": one.name, "failure": failure })
+            })
+            .collect::<Vec<_>>(),
+        "filteredOut": page.filtered_out,
+        "noPanic": PageTest::NO_PANIC,
+    })
+}
+
+fn mir(root: &Path) -> Value {
+    match cheby_driver::dump_mir(root) {
+        Ok((out, mir)) => json!({ "ok": !out.has_errors(), "diagnostics": out.render(), "mir": mir }),
+        Err(error) => json!({ "ok": false, "diagnostics": format!("error: {error}\n") }),
+    }
+}
+
+fn doc(root: &Path, query: &str) -> Value {
+    let index = match cheby_driver::analysis::api_index(Some(root)) {
+        Ok((index, _unread)) => index,
+        Err(error) => return json!({ "error": error.message() }),
+    };
+    match cheby_doc::lookup(&index, query) {
+        Some(found) => json!({ "json": cheby_doc::render_json(&found) }),
+        None => json!({ "error": format!("nothing is named `{query}`") }),
     }
 }
 

@@ -138,6 +138,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cheby_doc"
+version = "0.1.0"
+dependencies = [
+ "cheby_diag",
+ "cheby_driver",
+ "cheby_syntax",
+ "pulldown-cmark",
+]
+
+[[package]]
 name = "cheby_driver"
 version = "0.1.0"
 dependencies = [
@@ -282,6 +292,7 @@ dependencies = [
 name = "cheby_playground"
 version = "0.1.0"
 dependencies = [
+ "cheby_doc",
  "cheby_driver",
  "cheby_fmt",
  "cheby_lsp",
