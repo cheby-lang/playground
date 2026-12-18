@@ -8,7 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -41,7 +41,8 @@ function main() {
   let native = true;
   const slugs = [];
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--cheby") cheby = args[++i];
+    // A path is the caller's, and each command runs in an exercise's directory.
+    if (args[i] === "--cheby") cheby = args[++i].includes("/") ? resolve(args[i]) : args[i];
     else if (args[i] === "--no-native") native = false;
     else slugs.push(args[i]);
   }
@@ -52,6 +53,7 @@ function main() {
       encoding: "utf8",
       env: { ...process.env, NO_COLOR: "1" },
     });
+    if (r.error) return { code: null, out: `cannot run ${cheby}: ${r.error.message}` };
     return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
   };
   let failed = 0;
