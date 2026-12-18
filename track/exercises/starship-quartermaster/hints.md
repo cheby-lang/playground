@@ -6,8 +6,8 @@
   words, with patterns such as `[command, amount, ..item]`, takes it apart.
 - `int::parse` reads the amount. A `case` on the command word in lower
   case picks the command.
-- `map::upsert`, `map::insert` and `map::remove` change the stores; the
-  rules are those of a dragon's hoard.
+- `map::upsert`, `map::insert` and `map::remove` change the stores. The
+  rules are the same as in Dragon Hoard.
 - `list::enumerate` numbers the lines from 0, and `list::try_fold` stops
   at the first `Err`.
 - `result::map_error` adds the line number to a message.

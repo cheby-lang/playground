@@ -43,11 +43,12 @@ known, in the order of the items.
 
 ## 6. Claims
 
-A traveller comes to the window to claim something. Some still have the
-ticket with the tag number, and some lost it, so the ticket is an
+Travellers come to the window to claim their things. Some still have the
+ticket with the tag number, and some have lost it, so the ticket is an
 `Option<Int>`. Write `claim`:
 
 - With a ticket whose tag is on the shelf, the claim gets that item.
 - Otherwise, the claim gets the first item of the kind the traveller
   describes, such as `"umbrella"`.
-- If neither finds anything, the claim gets nothing.
+- If neither the ticket nor the description finds an item, the claim gets
+  nothing.

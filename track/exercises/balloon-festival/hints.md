@@ -2,7 +2,7 @@
 
 ## Task 1
 
-- `float::pi` is π, after `import std::float`.
+- `float::pi` is π. It needs `import std::float`.
 - Write `4.0 / 3.0`, not `4 / 3`: whole numbers do not mix with floats,
   and `4 / 3` would be `1`.
 
@@ -13,7 +13,7 @@
 - `float::floor` rounds down, because half a passenger cannot board. It
   returns `Ok(n)` or `Err(Nil)`: take it apart with `case`.
 - A negative count means no passengers: `int::max` from `std::int`, or a
-  guard, can stop at `0`.
+  guard, keeps the count from going below `0`.
 
 ## Task 3
 
@@ -26,7 +26,7 @@
 ## Task 5
 
 - `float::round` rounds halves away from zero.
-- Its `Err` arm is the broken altimeter.
+- It returns `Err(Nil)` for the values of a broken altimeter.
 
 ## Task 6
 

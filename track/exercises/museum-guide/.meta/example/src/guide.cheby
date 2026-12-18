@@ -40,8 +40,8 @@ pub fn tour(name: String, lang: String, rooms: List<String>) -> List<String> {
   [greeting(), ..list::map(rooms, room_card)]
 }
 
-/// Greets a group that speaks `lang`, each visitor on a headset of their own
-/// fiber, in the order of `names`.
+/// Greets a group that speaks `lang`. Each visitor's headset runs on a fiber
+/// of its own, and the greetings come in the order of `names`.
 pub fn group_tour(lang: String, names: List<String>) -> Result<List<String>, fiber::Panic> {
   use <- context::provide(language, lang)
   use scope <- fiber::scope()

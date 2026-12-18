@@ -41,7 +41,7 @@ pub fn grab(belt: channel::Receiver<Plate>) -> Option<Plate> {
 }
 
 /// Runs a whole dinner on a belt of `slots` slots: the chef places every
-/// plate from a fiber of its own while the diner takes them all off, and the
+/// plate from a fiber of their own while the diner takes them all off, and the
 /// diner's plates are returned.
 pub fn dinner(plates: List<Plate>, slots: Int) -> Result<List<Plate>, fiber::Panic> {
   todo as "a scope, a channel, a chef fiber and a diner"

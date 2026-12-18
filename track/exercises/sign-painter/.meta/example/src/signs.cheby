@@ -35,7 +35,7 @@ pub fn letter_count(text: String) -> Int {
   |> list::count(_, fn(character) { string::trim(character) != "" })
 }
 
-/// `line` padded with spaces to `width` code points, in the middle.
+/// `line` in the middle of `width` code points, padded with spaces on both sides.
 pub fn centered(line: String, width: Int) -> String {
   let length = string::length(line)
   let missing = int::max(width - length, 0)

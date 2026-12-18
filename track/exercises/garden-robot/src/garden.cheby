@@ -18,7 +18,7 @@ pub fn trips(plants: Int) -> Int {
 
 /// The litres left in the tank after the last of `plants` plants.
 pub fn leftover(plants: Int) -> Int {
-  todo as "the water the trips bring, less the water the plants drink"
+  todo as "the water the trips bring, minus the water the plants drink"
 }
 
 /// The minutes that Pip works to water `plants` plants.

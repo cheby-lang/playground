@@ -44,7 +44,7 @@ pub fn known_owners(items: List<Item>) -> List<String> {
   list::filter_map(items, fn(item) { item.owner })
 }
 
-/// The item that a traveller with `ticket` who lost a `what` gets.
+/// The item for a traveller who shows `ticket` and describes `what`, if there is one.
 pub fn claim(items: List<Item>, ticket: Option<Int>, what: String) -> Option<Item> {
   let by_ticket = option::then(ticket, fn(tag) { find_item(items, tag) })
   option::or(by_ticket, first_of(items, what))

@@ -33,7 +33,7 @@ starts an **escape** that stands for one of them:
 | `\u{2728}` | the character with that code |
 
 These are all the escapes there are. Any other one, such as `\q`, is an
-error.
+error. Holes come later in this lesson.
 
 A string may also go over several lines. The line breaks become part of the
 text:

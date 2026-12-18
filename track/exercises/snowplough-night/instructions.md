@@ -49,7 +49,8 @@ position in the program, counting from 0 and counting spaces too.
 
 Write `step`, which carries out one command:
 
-- Turning and raising the blade only change the plough.
+- Turning changes only the heading, and raising the blade changes only
+  the blade.
 - Lowering the blade clears the corner under the plough.
 - Driving forward moves to the corner ahead. A corner outside the town is
   an `OffMap` error, and a corner with a car is a `Crash` error, both with

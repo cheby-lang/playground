@@ -14,7 +14,7 @@
 
 ## Menu lines
 
-- Work out the room for the item first: the width less the length of the
+- Work out the room for the item first: the width minus the length of the
   price and the two dots.
 - `string::slice` keeps the first characters of a text.
 - `string::repeat` makes the run of dots.

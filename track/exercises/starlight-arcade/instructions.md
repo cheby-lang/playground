@@ -44,10 +44,11 @@ Write the property `round_trips`. It takes a squeezer and an expander, and
 checks on the rows of your generator that expanding a squeezed row gives the
 row back.
 
-The tests run your property on a right pair, which must pass, and on three
-broken ones from the drawer, which it must each fail: one keeps only the last
-digit of each count, one forgets the last run of a row, and one expands each run
-a pixel short. A property can only catch a bug that its generator reaches.
+The tests run your property on a right pair, which it must pass, and on three
+broken ones from the drawer, each of which it must fail: one keeps only the
+last digit of each count, one forgets the last run of a row, and one expands
+each run a pixel short. A property can only catch a bug that its generator
+reaches.
 
 ## 4. Compact runs
 

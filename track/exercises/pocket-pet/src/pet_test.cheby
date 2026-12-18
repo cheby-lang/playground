@@ -20,7 +20,7 @@ test "1. stats out of range are limited" {
   assert pet::to_stat(-1_000_000) == 0
 }
 
-test "1. a stat is the value limited to 0 and 255" {
+test "1. a stat is the value limited to the range 0 to 255" {
   use value <- property::for_all(gen::int_between(-1000, 1000))
   assert int::from_u8(pet::to_stat(value)) == int::clamp(value, 0, 255)
 }

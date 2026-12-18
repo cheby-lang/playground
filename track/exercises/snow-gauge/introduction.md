@@ -1,8 +1,8 @@
 # Pipes
 
 Data often goes through several steps: clean it, change each part,
-combine the parts, format the result. Written as calls, the steps read
-from the inside out, and the first step is the one written last:
+combine the parts, format the result. Written as nested calls, the steps
+read from the inside out, and the first step is the one written last:
 
 ```cheby
 let total = list::sum(list::map(list::filter([3, -1, 4], fn(n) { n >= 0 }), fn(n) { n * 10 }), 0)
@@ -66,8 +66,8 @@ assert total == 70
 
 This is the first example of the lesson again. `cheby fmt` puts each
 stage of a pipeline on its own line, with `|>` at the start of the line.
-When a pipeline is the result of a function, it starts at the function's
-own indentation:
+When a pipeline is the result of a function, its stages line up with its
+first value:
 
 ```cheby
 //! A pipeline as the body of a function.
@@ -91,7 +91,7 @@ test "shouting" {
 
 A `_` belongs to the call that has it as a whole argument. In the stage
 below, the first `_` is the pipe's hole, and the second makes the
-function capture `int::min(_, 5)`, as you saw in the last lesson:
+function capture `int::min(_, 5)`, as you saw in Alchemist's Bench:
 
 ```cheby
 let capped = [2, 9, 4]

@@ -52,5 +52,5 @@ pub fn best_word(
   words: List<String>,
   points: map::Map<String, Int>,
 ) -> Option<(String, Int)> {
-  todo as "score the playable words, take the best"
+  todo as "score the words that can be laid, take the best"
 }

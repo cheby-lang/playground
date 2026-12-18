@@ -21,7 +21,8 @@ daycare::is_hungry(1)
 ## 2. Flying lessons
 
 A dragon may fly outside when it is at least 5 years old, but never in the
-rain, which puts out its flame.
+rain, which puts out its flame. Write `can_fly_outside`, which takes the
+dragon's age and whether it is raining.
 
 ```text
 daycare::can_fly_outside(6, False)

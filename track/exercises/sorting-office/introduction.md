@@ -46,8 +46,8 @@ cases first and the general ones after them.
 
 ## Literal patterns
 
-Integers and strings can appear in patterns as literal values, also
-negative integers:
+Integers and strings can appear in patterns as literal values, negative
+integers included:
 
 ```cheby
 fn reply(code: Int) -> String {
@@ -130,8 +130,8 @@ test "as keeps the whole value" {
 ```
 
 `as` applies to a whole list of alternatives, so `A | B as x` binds `x`
-whichever one matched. Put parentheses around it to use it inside
-another pattern, as in `[(A | B) as x, ..rest]`.
+whichever one matched. Put parentheses around the alternatives to use
+them inside another pattern, as in `[(A | B) as x, ..rest]`.
 
 ## Several subjects at once
 

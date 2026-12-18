@@ -41,9 +41,11 @@ In `station.cheby`, write:
 - `save`, which writes a programme as compact JSON, so that `load` reads it back,
 - `running_order`, which gives one line per segment: the time it starts, as minutes and two
   digits of seconds from the start of the programme, a space, and the segment,
-- `on_air`, which gives the segment playing a number of seconds into the programme, or `None`
-  before the start or after the end. A segment is on air from its first second up to, but
-  not including, the second the next one starts.
+- `on_air`, which gives the segment playing a given number of seconds into the programme, or
+  `None` before the start or after the end. A segment is on air from its first second up to,
+  but not including, the second the next one starts.
+
+A running order looks like this:
 
 ```text
 0:00 Sea Fever by The Barnacles

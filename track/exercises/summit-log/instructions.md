@@ -12,9 +12,9 @@ Every evening at the hut she wants a few numbers about the day. Her watch
 cannot do maths, but it runs Cheby. Write each function with recursion,
 not with `std::list`.
 
-The watch is a bit eager: on the longest days it records 100,000
-readings, and the tests try those too. Make sure your recursion runs in
-constant stack space.
+The watch is a bit eager: on some days it takes a reading at every step
+instead, 100,000 of them, and the tests try those too. Make sure your recursion does not
+grow the stack.
 
 ## 1. Count the readings
 

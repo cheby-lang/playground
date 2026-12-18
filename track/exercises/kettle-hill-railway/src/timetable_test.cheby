@@ -150,7 +150,7 @@ test "1. a time has exactly two parts" {
   assert timetable::parse_time(" 07:30") == Err("bad time:  07:30")
 }
 
-test "1. any text reads by the same rules" {
+test "1. every text is read by the same rules" {
   let texts = gen::ascii_string()
   use text <- property::for_all(texts)
   assert timetable::parse_time(text) == parser(right)(text)

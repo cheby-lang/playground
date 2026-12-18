@@ -99,8 +99,8 @@ same values.
 
 ## Working on every entry
 
-Many functions of `std::list` have a twin in `std::map`, whose function
-takes the key and the value as two parameters:
+Many functions of `std::list` have a twin in `std::map`. The function you
+pass to the twin takes the key and the value as two parameters:
 
 ```cheby
 let prices = map::from_list([("apple", 30), ("melon", 250), ("fig", 80)])
@@ -113,8 +113,8 @@ assert total == 360
 assert map::any(prices, fn(name, _) { name == "melon" })
 ```
 
-`map::merge(a, b)` returns the entries of both maps. When a key is in both,
-the value from `b` wins.
+`map::merge(a, b)` returns a map with the entries of both. When a key is
+in both, the value from `b` wins.
 
 ## The order of a map
 

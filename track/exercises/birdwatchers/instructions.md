@@ -35,7 +35,7 @@ assert !club::has_seen(mine, "eagle")
 
 ## 3. Compare two notebooks
 
-Write three functions of two notebooks:
+Write three functions that each take two notebooks:
 
 - `seen_by_either`: the species that at least one of the two has seen,
 - `seen_by_both`: the species that both have seen,

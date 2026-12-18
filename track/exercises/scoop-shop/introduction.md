@@ -89,7 +89,9 @@ test "variants with data" {
 The values are built the way they look: `Rainy(12)` calls the
 constructor like a function, and `Storm { wind: 90, thunder: True }`
 fills in the fields like a record. In a pattern, the same shapes take
-the data out again. One type can mix all three kinds of variants.
+the data out again. One type can mix all three kinds of variants, as
+`Weather` does here: `Sunny` has no data, `Rainy` is positional and
+`Storm` has named fields.
 
 Use a positional variant when there are one or two values whose meaning is
 obvious, and named fields when there are more or when a name helps.

@@ -7,7 +7,7 @@ pub fn envelope_volume(radius: Float) -> Float {
 
 /// How many passengers an envelope of `volume` cubic metres can carry.
 pub fn passengers(volume: Float) -> Int {
-  todo as "the lift less the basket, in whole passengers"
+  todo as "the lift minus the basket, in whole passengers"
 }
 
 /// The price of a ride of `minutes` minutes.

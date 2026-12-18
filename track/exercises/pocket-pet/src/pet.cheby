@@ -12,7 +12,7 @@ pub const sick: U8 = 0b0000_0100
 /// Blip is sulking.
 pub const grumpy: U8 = 0b0000_1000
 
-/// Converts a stat to a byte, limited to 0 and 255.
+/// Converts a stat to a byte, limited to the range 0 to 255.
 pub fn to_stat(value: Int) -> U8 {
   todo as "convert with u8::from_int and handle the Err"
 }

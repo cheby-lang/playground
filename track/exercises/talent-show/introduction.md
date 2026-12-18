@@ -7,8 +7,9 @@ mostly about writing comparisons.
 
 ## Sorting values that have an order
 
-Numbers, strings, `Bool`, lists and tuples have an order of their own, and
-`list::sort` puts a list of them in that order, smallest first:
+Numbers, strings, `Bool`, lists and tuples have an order of their own,
+their **natural order**. `list::sort` puts a list of them in that order,
+smallest first:
 
 ```cheby
 assert list::sort([3, 1, 2]) == [1, 2, 3]
@@ -65,9 +66,10 @@ assert list::sort_with(["kiwi", "fig", "banana"], longest_first) == ["banana", "
 ## Breaking ties
 
 Often the first thing you compare is equal, and a second thing should
-decide. `order::then(first, next)` returns `first`, unless it is `Equal`;
-then it calls the function `next` and returns its result. `next` is a
-function, so the second comparison only runs when it is needed:
+decide. `order::then(first, next)` returns `first` unless it is `Equal`.
+When it is `Equal`, it calls the function `next` and returns its result.
+`next` is a function, so the second comparison only runs when it is
+needed:
 
 ```cheby
 let by_length_then_alphabet = fn(a, b) {
@@ -116,10 +118,10 @@ Among equal elements, `max` returns the last and `min` the first.
 
 ## An order for your own type
 
-A type of your own gets an order of its own when its module has a
-function named `compare` that takes two values of the type and returns an
-`Order`. Then `list::sort`, `list::max` and the operators `<` and `>` work
-on it as on numbers:
+A type of your own gets a natural order when its module has a function
+named `compare` that takes two values of the type and returns an `Order`.
+Then `list::sort`, `list::max` and the operators `<` and `>` work on it as
+on numbers:
 
 ```cheby
 //! Playing cards, ordered by rank and then by suit.

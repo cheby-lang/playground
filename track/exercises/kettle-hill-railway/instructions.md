@@ -34,9 +34,9 @@ panics, through a failing `assert`, when the parser breaks any rule of task 1.
 When the parser follows every rule, `inspect_parser` returns `Nil`.
 
 The tests run your inspection on a right parser, which it must pass, and on
-nine wrong ones, which it must each reject. Every wrong parser breaks one rule
-of task 1 at one of its edges, so check every rule on both sides of its edge,
-and check the exact errors too.
+nine wrong ones, each of which it must reject. Every wrong parser breaks one
+rule of task 1 at one of its edges, so check every rule on both sides of its
+edge, and check the exact errors too.
 
 The stub has a test, `"my parser passes my inspection"`, that runs your
 inspection on your own parser. Keep it.
@@ -44,14 +44,13 @@ inspection on your own parser. Keep it.
 ## 4. Inspect a gap
 
 Write `inspect_gap` in the same way, for the rules of task 2. Six wrong
-versions are waiting for it, among them one that forgets midnight and one that
-is a minute short.
+versions of `minutes_between` are waiting for it, among them one that forgets
+midnight and one that is a minute short.
 
 ## 5. A whole journey
 
 Write `journey`, the minutes from a departure to an arrival, both given as
-text. When a time does not read, the result is the error of the first one that
-does not.
+text. When a time is bad, the result is the error of the first bad one.
 
 Then add tests of your own to `src/timetable.cheby`. Write at least one whose
 body ends with a `Result`, so that it can use `use … <- result::try(…)`.

@@ -35,7 +35,7 @@ pub fn cap_all(potencies: List<Int>, limit: Int) -> List<Int> {
   list::map(potencies, int::min(_, limit))
 }
 
-/// A test of whether a potency is above `limit`.
+/// A function that tells whether a potency is above `limit`.
 pub fn stronger_than(limit: Int) -> fn(Int) -> Bool {
   fn(potency) { potency > limit }
 }

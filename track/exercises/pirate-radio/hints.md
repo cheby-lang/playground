@@ -13,5 +13,5 @@
   do, such as an empty jingle.
 - `json::list` writes a list of anything that satisfies `json::ToJson`, and `dyn Segment`
   does, since `Segment` embeds it.
-- For `running_order` and `on_air`, `list::scan` gives running totals, or a fold that
-  carries the start time of the next segment.
+- For `running_order` and `on_air`, `list::scan` gives running totals. A fold that carries
+  the start time of the next segment works too.

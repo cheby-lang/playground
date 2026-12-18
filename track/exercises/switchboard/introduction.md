@@ -76,8 +76,8 @@ the order within one channel, which is always first in, first out.
 
 A closed, empty channel never makes `receive` wait: it returns `Err(Nil)` at
 once. The same goes for its arm in a selector, which is ready every time. If
-you select in a loop and keep a closed channel's arm, every other round picks
-it again, and the loop spins forever doing nothing. When an arm reports that
+you select in a loop and keep a closed channel's arm, the loop picks it again
+and again, and spins forever doing nothing. When an arm reports that
 its channel has closed, build the next selector without it.
 
 ## A timer arm
@@ -117,7 +117,7 @@ never ready for `select_now` unless its wait is zero or less.
 
 ## Many channels
 
-The arms of a selector do not have to be written out one by one. When the
+You do not have to write out the arms of a selector one by one. When the
 channels come in a list, fold the list into a selector:
 
 ```cheby

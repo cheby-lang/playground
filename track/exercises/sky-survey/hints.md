@@ -10,7 +10,7 @@
 
 - Open the scope with `use scope <- fiber::scope()`. The rest of the function is
   its body, and the scope wraps the body's value in `Ok`.
-- A job already is a function with no parameters, so you can spawn it as it is.
+- A job is already a function with no parameters, so you can spawn it as it is.
 - Spawn every job first, with `list::map`, and only then join the fibers, with
   another `list::map`. Joining each fiber right after spawning it runs the jobs
   one at a time.

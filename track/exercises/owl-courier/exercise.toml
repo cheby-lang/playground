@@ -1,7 +1,7 @@
 slug = "owl-courier"
 title = "Owl Courier"
 kind = "concept"
-blurb = "Sort the night post with use: map and fold flat, let the hour decide, write your own, and stop at the first bad parcel."
+blurb = "Sort the night post with use: map and fold without nesting, fly only at night, and stop at the first bad parcel."
 concepts = ["use"]
 prerequisites = ["anonymous-functions", "lists", "option", "result", "tuples"]
 difficulty = 2

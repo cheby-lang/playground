@@ -37,7 +37,8 @@ plants::harvest_day(basil, 5)    // 35
 
 Still in `plants`, write `parse`, which reads one line into a `Plant`. The
 three fields are separated by `;`, and spaces around a field do not count.
-Each problem has its own message, checked in this order:
+Each problem has its own message, and the problems are checked in this
+order:
 
 | Problem                             | Result                             |
 | ----------------------------------- | ---------------------------------- |
@@ -47,7 +48,7 @@ Each problem has its own message, checked in this order:
 | a number that is 0 or less          | `Err("not positive: <field>")`     |
 
 `<line>` is the whole line as it was given, and `<field>` is the field
-without its spaces. The days are read before the litres.
+without the spaces around it. The days are read before the litres.
 
 Both numbers are read the same way, so write that once, as a helper. Nothing
 outside `plants` needs it: make it `priv`.
@@ -58,11 +59,12 @@ Now open `src/planner.cheby`. It has no imports yet: add the ones you need,
 with the standard library's first and this package's `plants` in a block of
 its own.
 
-Write `harvest_calendar`. It skips the blank lines and the `#` lines of the
-catalogue, reads the other lines with `plants::parse`, and gives one entry
+Write `harvest_calendar`, which takes the lines of the catalogue and the day
+on which every plant is sown. It skips the blank lines and the `#` lines,
+reads the other lines with `plants::parse`, and gives one entry
 `"day <d>: <name>"` per plant, sorted by harvest day and, on the same day, by
-name. When a line does not read, the result is the error of the first such
-line.
+name. When some lines cannot be read, the result is the error of the first
+of them.
 
 ```text
 planner::harvest_calendar(["Mint; 10; 1", "# herbs", "Aster; 5; 1"], 1)

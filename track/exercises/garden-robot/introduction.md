@@ -46,8 +46,8 @@ the body is the single expression `n + 1`, so `add_one(41)` is `42`.
 
 Every parameter needs its type, and so does the result. Types start with an
 upper-case letter: `Int` is a whole number, `String` is text, and `Bool`
-is `True` or `False`. A function without `->` returns `Nil`, the value
-that carries no information, as `main` does.
+is `True` or `False`. A function without `->`, such as `main`, returns
+`Nil`, the value that carries no information.
 
 A function calls another one by name, with the arguments in parentheses:
 
@@ -182,8 +182,9 @@ test "full pots" {
 
 Each `.cheby` file is a **module**, and a project of modules is a
 **package**. In this exercise your code is the module `garden`, in
-`src/garden.cheby`, and the tests are another module, which imports yours
-with `import garden_robot::garden` and calls `garden::trips(8)`.
+`src/garden.cheby`. The tests are another module. It imports yours with
+`import garden_robot::garden` and then calls your functions, such as
+`garden::trips(8)`.
 
 Who may use a function or a constant depends on the word in front of it:
 
@@ -193,7 +194,7 @@ Who may use a function or a constant depends on the word in front of it:
 | `fn …`      | every module of the same package |
 | `pub fn …`  | every package                    |
 
-The functions of this exercise are `pub`, the way a library offers its
+The functions of this exercise are `pub`, which is how a library offers its
 functions to the world.
 
 ## `todo`
@@ -219,5 +220,5 @@ each `todo` with your code.
 - `const name: Type = value` names a value for the whole module.
 - `let name = value` names a value inside a body. A name never changes.
 - `//`, `///` and `//!` are comments.
-- `pub` makes an item visible to every package, and `priv` hides it in its
-  module.
+- `pub` makes a function or a constant visible to every package, and `priv`
+  keeps it inside its own module.

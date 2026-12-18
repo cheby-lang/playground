@@ -62,9 +62,10 @@ balloon::feet(1000.0)
 
 ## 6. Watch the climb
 
-Write `climb_rate`, which takes the altitude at the start and at the end of
-some whole minutes, and returns the metres climbed per minute. A descent is a
-negative rate. When no time has passed, the rate is `0.0`.
+Write `climb_rate`, which takes the altitude at the start of a climb, the
+altitude at its end, and the whole minutes between them. It returns the
+metres climbed per minute. A descent is a negative rate. When no time has
+passed, the rate is `0.0`.
 
 ```text
 balloon::climb_rate(100.0, 400.0, 6)

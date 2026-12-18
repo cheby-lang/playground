@@ -4,8 +4,8 @@
 
 - `sorted_map::from_list` makes the table.
 - For `next_tide`, `sorted_map::split` at the time gives the tide at that
-  very time, if there is one, and the map of the later tides, whose
-  `sorted_map::first` is the next one.
+  very time, if there is one, and the map of the later tides.
+  `sorted_map::first` of that map is the next one.
 - `sorted_map::range` includes its start and leaves out its end.
 
 ## Task 2

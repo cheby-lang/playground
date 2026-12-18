@@ -61,8 +61,8 @@ which lowers every potency above a limit to the limit, and leaves the
 others alone. Try writing it with a function capture.
 
 Quillon also wants to pick out the potions that are too strong to sell to
-beginners. Write `stronger_than`, which takes a limit and returns a test
-that tells whether a potency is above that limit.
+beginners. Write `stronger_than`, which takes a limit and returns a
+function that tells whether a potency is above that limit.
 
 ```cheby
 assert alchemy::cap_all([3, 12, 7], 8) == [3, 8, 7]

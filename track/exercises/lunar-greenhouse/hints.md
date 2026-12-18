@@ -7,7 +7,7 @@
 ## Task 2
 
 - `string::split(line, ";")` gives the fields. A `let guard` with the
-  pattern `[name, days, litres]` takes a list of exactly three apart.
+  pattern `[name, days, litres]` takes apart a list of exactly three fields.
 - `string::trim` removes the spaces around a field, and `string::is_empty`
   tells you whether anything is left.
 - `int::parse` reads a number. A `case` on its result with a guard,
@@ -28,6 +28,7 @@
 
 ## Task 4
 
-- A constant is replaced in place: `pub const tank_litres: Int = 900`.
+- Replace the constant's placeholder value:
+  `pub const tank_litres: Int = 900`.
 - `list::sum(xs, 0)` adds up a list of numbers.
 - `fits_tank` can call `water_bill` and look at its result.

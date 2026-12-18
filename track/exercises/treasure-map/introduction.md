@@ -25,10 +25,10 @@ test "a block has the value of its last line" {
 ```
 
 The body of a function is a block too: that is why its last expression is
-the result. A block whose last statement is a `let`, or which is empty, has
-the value `Nil`.
+the result. An empty block, or one whose last statement is a `let`, has the
+value `Nil`.
 
-A block may stand wherever a value may, such as the arm of a `case` that
+A block may stand wherever a value may, such as in an arm of a `case` that
 needs a few steps:
 
 ```cheby
@@ -51,8 +51,8 @@ test "a block in an arm" {
 ## Scope
 
 A name made by `let` can be used from the next line to the end of its block,
-including inside the blocks nested in it. After the closing brace it is
-gone:
+including inside the blocks nested in it. That stretch of code is the name's
+**scope**. After the closing brace the name is gone:
 
 ```text
 fn g() -> Int {
@@ -67,13 +67,13 @@ error[E0042]: cannot find value `inner` in this scope
 ```
 
 Use blocks to keep helper names where they are needed: a reader then knows
-that `inner` matters for three lines and no more.
+that `inner` matters only inside that small block.
 
 ## One name, one value
 
-Once a name is bound, it means that value for the rest of its scope. Cheby
-has no assignment, so a name cannot be changed, and it cannot be bound a
-second time either:
+Once a name is bound, it means the same value for the rest of its scope.
+Cheby has no assignment, so a name cannot be changed, and it cannot be bound
+a second time either:
 
 ```text
 fn f(n: Int) -> Int {
@@ -178,13 +178,14 @@ whose fields have names. Cheby even warns about a tuple inside a tuple type,
 such as `(String, (Int, Int))`, for that reason.
 
 A `let` pattern must fit every value of its type. A tuple pattern always
-does, but a literal such as `let 3 = n` may not, so that is a compile
-error, and `case` is the place for such patterns.
+does. A literal pattern does not: `let 3 = n` is a compile error, because
+`n` may be another number. Such patterns belong in a `case`.
 
 ## A type for a name
 
-A `let` may name the type of its value after a colon. It is rarely needed,
-since Cheby works the type out, but it documents and checks it:
+A `let` may name the type of its value after a colon. The type is rarely
+needed, since Cheby works it out, but writing it documents the type and
+makes the compiler check it:
 
 ```cheby
 test "a let with a type" {
@@ -199,7 +200,8 @@ test "a let with a type" {
 ## Unused names
 
 A name that is bound and never used is a warning, since it often hides a
-mistake. When you mean it, start the name with `_`, or write `_` alone:
+mistake. When you leave a name unused on purpose, start it with `_`, or
+write `_` alone:
 
 ```cheby
 fn first_of(pair: (Int, Int)) -> Int {

@@ -24,5 +24,5 @@
 
 ## Task 6
 
-- `bool::show` turns a `Bool` into text, after `import std::bool`. A hole
-  in a string does the same.
+- `bool::show` turns a `Bool` into text, and so does a hole in a string.
+  To call `bool::show`, write `import std::bool` first.

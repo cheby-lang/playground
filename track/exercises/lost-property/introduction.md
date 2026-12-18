@@ -93,7 +93,7 @@ element. It returns the first element that gets a yes, if any.
 ## The functions of std::option
 
 Writing a `case` every time gets long. `std::option` has functions for
-the common shapes of work:
+the common cases:
 
 | Function                  | What it does                                             |
 | ------------------------- | -------------------------------------------------------- |

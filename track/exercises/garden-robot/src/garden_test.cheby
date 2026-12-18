@@ -65,7 +65,7 @@ test "4. no plants leave nothing, because Pip never filled up" {
   assert garden::leftover(0) == 0
 }
 
-test "4. less than a full tank is ever left over" {
+test "4. what is left over is always less than a full tank" {
   use plants <- property::for_all(gen::int_between(0, 10_000))
   let left = garden::leftover(plants)
   assert left >= 0

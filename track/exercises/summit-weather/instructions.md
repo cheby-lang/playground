@@ -77,7 +77,7 @@ weather::trail(73, 10)
 ## 5. Write the bulletin
 
 Every hour, Nimbus posts a bulletin with the sky, the wind word and the state
-of the trail:
+of the trail. Write `bulletin`, which takes the sky code and the wind speed:
 
 ```text
 weather::bulletin(3, 25)

@@ -13,5 +13,5 @@
   anagrams: `list::fold` with `map::upsert`, or a multimap.
 - `map::frequencies` counts the letters of the tiles and of a word. A word
   can be laid when no letter is needed more often than the tiles have it.
-- For the best word, sort the playable words by score, highest first, and
-  by the word itself on a tie, and take the first.
+- For the best word, keep the words that can be laid. Sort them by score,
+  highest first, and by the word itself on a tie, and take the first.

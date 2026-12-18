@@ -17,7 +17,7 @@
 
 ## Task 3
 
-- `cheby doc digest::hmac` takes the algorithm `digest::Sha256`, the key and the data, all
+- `cheby doc digest::hmac` takes the algorithm `digest::Sha256`, the key and the data, both
   as bytes.
 - A small private helper that computes the HMAC can serve both functions.
 - `hex::decode` gives a `Result`: an `Err` means no match.

@@ -9,8 +9,8 @@
 
 - Pipe the readings into `valid_readings`, which has one parameter, so it
   needs no hole.
-- `list::sum`, then a division. `int::div(_, 10)` is a function capture;
-  look up `int::div` with `cheby doc`.
+- `list::sum`, then a division. `int::div(_, 10)` works as a stage, with
+  `_` as the hole. Look up `int::div` with `cheby doc`.
 
 ## Task 3
 

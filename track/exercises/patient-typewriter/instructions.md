@@ -37,12 +37,13 @@ then the present, then the future from the nearest.
 
 ## 5. Notarise the drafts
 
-Odile's publisher wants proof of when each draft existed. A notary hashes the drafts it is
-shown with SHA-256.
+Odile's publisher wants proof of when each draft existed. A notary takes the SHA-256
+hash of the drafts it is shown.
 
 - `notary` gives a notary that has seen nothing.
 - `stamp` shows the notary a page: it feeds the hasher the page's title and then each of its
-  lines, each followed by a line feed `"\n"`, and counts one more stamped page.
+  lines, with a line feed `"\n"` after the title and after every line, and counts one more
+  stamped page.
 - `seal` gives the hex text of the hash of everything the notary has been shown.
 
 A notary holds a handle, so it cannot be compared with `==`. Write `same_seal`, which tells

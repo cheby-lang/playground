@@ -2,7 +2,7 @@
 
 ## Task 1
 
-- `list::fold` with `duration::zero` as the start. `duration::add` already is
+- `list::fold` with `duration::zero` as the start. `duration::add` is already
   a function of two spans, so you can pass it as it is.
 
 ## Task 2

@@ -5,10 +5,11 @@ the night assistant pointed them at the sky one after another, and by the time
 the last patch of sky was counted, the sun was rising. The director wants every
 telescope to work at once.
 
-Each patch of sky is a `Patch` with a name and the brightness of every point
-of light in it. The function `count_stars` is already written: it counts the
-readings of 5 or more. A negative reading means a cracked lens, and then
-`count_stars` panics with the message `cracked lens over <name>`.
+Each patch of sky is a `Patch` with a name and its readings, the brightness of
+every point of light in it. The function `count_stars` is already written: it
+counts the stars, which are the readings of 5 or more. A negative reading
+means a cracked lens, and then `count_stars` panics with the message
+`cracked lens over <name>`.
 
 ## 1. Start a telescope
 

@@ -31,12 +31,14 @@ test "spans of time" {
 
 - `duration::nanoseconds`, `microseconds`, `milliseconds`, `seconds`,
   `minutes` and `hours` make a span; `duration::zero` is the empty one.
-- `duration::to_seconds`, `to_milliseconds` and their kind go back to a
-  number. They cut off what does not make a whole unit, toward zero.
+- `duration::to_seconds`, `to_milliseconds` and the like go back to a
+  number. They cut off what does not make a whole unit, toward zero: 1500
+  milliseconds are 1 second.
 - `duration::add`, `sub`, `neg` and `scale` do arithmetic. A span may be
   negative.
 - `duration::compare`, `min` and `max` compare spans, and `==` works too.
-- `duration::show` writes a span for people, in its largest unit up to seconds.
+- `duration::show` writes a span for people, in the largest unit that fits, up
+  to seconds: `1.5s`, `100ms`.
 
 ## Timestamps
 
@@ -67,7 +69,7 @@ turn a timestamp into the span since 1970-01-01T00:00:00Z and back.
 
 ## Measuring with the monotonic clock
 
-The wall clock can jump: a computer may correct it, or someone changes it by
+The wall clock can jump: a computer may correct it, or someone may change it by
 hand. To measure how long something took, read the **monotonic clock** instead.
 It only moves forward, but its readings mean nothing on their own: only the
 span between two of them does.
@@ -88,7 +90,7 @@ test "a stopwatch" {
 gives the span from `start` to now. `time::sleep(span)` makes the calling fiber
 wait for at least `span`, while other fibers run.
 
-An `Instant` also makes a **deadline**: `instant::add(time::monotonic(),
+An `Instant` can also be a **deadline**: `instant::add(time::monotonic(),
 duration::seconds(5))` is five seconds from now, `time::until(deadline)` is the
 time left, and `time::sleep_until(deadline)` waits for it.
 
@@ -189,14 +191,14 @@ test "simulated time is exact" {
 
 ## Summary
 
-- `duration::Duration` is a span: make it with `duration::seconds` and its
-  kind, do arithmetic with `add` and `sub`, and read it back with
-  `to_seconds` and its kind.
+- `duration::Duration` is a span: make it with `duration::seconds` and the
+  like, do arithmetic with `add` and `sub`, and read it back with
+  `to_seconds` and the like.
 - `time::Timestamp` is a point in UTC: `time::parse`, `time::show`,
   `time::add` and `time::compare`.
 - `time::monotonic` and `time::elapsed` measure; `time::sleep` and
   `time::sleep_until` wait.
-- `time::now` and the monotonic clock read the clock in context; provide
+- `time::now` and `time::monotonic` read the clock in context; provide
   `time::fixed_clock` in tests.
 - `fiber::timeout` limits how long a function may take, and `fiber::race`
   takes the first of several to finish.

@@ -37,7 +37,7 @@ fails, because every integer fits.
 
 `BigInt` has the usual operators. Its module declares `add`, `sub`, `mul`, `div`, `rem`,
 `neg` and `compare`, and that is what lets `+`, `-`, `*`, `/`, `%`, unary `-`, `<` and the
-other comparisons work on it, as they do on numbers. A later lesson explains how.
+other comparisons work on it, as they do on an `Int`. A later lesson explains how.
 
 ```cheby
 import std::bigint
@@ -59,9 +59,9 @@ test "factorials grow fast" {
 Both sides of an operator must be `BigInt`s: `factorial(5) * 2` does not compile, because
 `2` is a literal and there are no `BigInt` literals. Write `bigint::from_int(2)`.
 
-Division truncates toward zero and `%` keeps the sign of the left side, as for `Int`. A
-zero divisor panics, unless you use `checked_div` or `checked_rem`, which return `Err(Nil)`.
-`floor_div` and `modulo` round toward negative infinity instead. `pow`, `abs`, `gcd`,
+Division truncates toward zero and `%` keeps the sign of the left side, as for `Int`.
+`floor_div` and `modulo` round toward negative infinity instead. A zero divisor panics,
+unless you use `checked_div` or `checked_rem`, which return `Err(Nil)`. `pow`, `abs`, `gcd`,
 `lcm`, `min` and `max` are there too, and `list::sum` and `list::sort` work on lists of
 `BigInt`s:
 
@@ -99,8 +99,8 @@ test "digits" {
 
 ## Back to smaller integers
 
-Converting back can fail, so it gives a `Result`: `int::from_bigint`, `i64::from_bigint`
-and `u64::from_bigint`.
+Converting back can fail, so `int::from_bigint`, `i64::from_bigint` and `u64::from_bigint`
+give a `Result`.
 
 ```cheby
 import std::bigint
@@ -115,8 +115,8 @@ test "back to an Int" {
 
 One caution for JavaScript: an `Int` there is smaller than a native `Int`, and a value from
 2⁵³ up to 2⁶³ currently makes `int::from_bigint` panic instead of returning `Err`. When a
-program must run in a browser, compare with `int::max_safe` and `int::min_safe` first, which
-are the limits of an `Int` on every target.
+program must run in a browser, first compare with `int::max_safe` and `int::min_safe`, the
+limits of an `Int` on every target.
 
 ## When to use it
 

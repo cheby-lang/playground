@@ -19,8 +19,8 @@
 
 ## Task 4
 
-- Compare the count with the amount in a `case` without a subject, or
-  with a guard.
+- Compare the count with the pieces to spend in a `case` without a
+  subject, or with a guard.
 - `map::insert` replaces a count, and `map::remove` takes a treasure out.
 
 ## Task 5

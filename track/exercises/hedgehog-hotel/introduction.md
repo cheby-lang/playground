@@ -91,7 +91,7 @@ test "a dot reads a field" {
 
 The compiler must already know a value's type where you read a field. A
 function's parameters always have their types written down, so this only
-matters inside an anonymous function whose argument type is not clear yet.
+matters inside an anonymous function whose parameter type is not clear yet.
 Then write the type: `fn(ship: Ship) { ship.name }`.
 
 ## Changing a record, without changing it
@@ -194,10 +194,10 @@ pick another variable name.
 
 ## Using a record type from another module
 
-A test module, or any other module, reaches a record type through its
-module: `hotel::Guest`. To write the bare name, import it by name. An
-item import lists names in braces after `::`, and you keep the plain
-module import for everything else:
+Another module, such as a test module, reaches a record type through the
+module that declares it: `hotel::Guest`. To write the bare name `Guest`,
+import the type by name. An item import lists names in braces after `::`,
+and you keep the plain module import for everything else:
 
 ```text
 import hedgehog_hotel::hotel

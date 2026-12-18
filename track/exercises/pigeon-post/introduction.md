@@ -55,7 +55,7 @@ Like everything in Cheby, a `Bytes` never changes. Each function returns a new v
 | `bytes::push(data, byte)`        | `data` with one byte more at the end        |
 | `bytes::append(data, other)`     | `data` followed by `other`                  |
 | `bytes::concat(parts)`           | every part of a list, one after another     |
-| `bytes::slice(data, start, end)` | the bytes from `start` up to but not `end`  |
+| `bytes::slice(data, start, end)` | the bytes from `start` to just before `end` |
 | `bytes::to_list(data)`           | the bytes as a `List<U8>`                   |
 | `bytes::fold(data, initial, f)`  | a value built from each byte, front to back |
 
@@ -113,7 +113,7 @@ test "two ways to write bytes as text" {
 Decoding is strict, so it returns a `Result`: any character outside the alphabet, or a length
 that no encoding gives, is `Err(Nil)`.
 
-## Hashes, seals and checksums
+## Hashes, HMACs and checksums
 
 `std::digest` computes fingerprints of bytes.
 

@@ -62,7 +62,7 @@ test "the same seed, the same numbers" {
 | Function                   | Draws                                        |
 | -------------------------- | -------------------------------------------- |
 | `random::next_int_between` | an `Int` from `low` to `high`, both included |
-| `random::next_fraction`    | a `Float` from `0.0` up to but not `1.0`     |
+| `random::next_fraction`    | a `Float` of at least `0.0` and below `1.0`  |
 | `random::next_bool`        | `True` or `False`                            |
 | `random::choose`           | an element of a list, in an `Option`         |
 | `random::shuffle`          | a list in a random order                     |
@@ -115,9 +115,9 @@ game wants, and what a test must avoid.
 A fiber spawned inside `with_generator` gets a stream of its own, derived from
 the stream of its spawner when it is spawned. So the numbers a fiber draws do
 not depend on which fiber happens to run first: a seeded program that uses
-fibers is still the same on every run. For generators that you pass around by
-hand, `random::split(generator)` makes a new, independent generator and
-returns it with the next one.
+fibers still behaves the same on every run. For generators that you pass
+around by hand, `random::split(generator)` makes a new, independent generator
+and returns it with the next one.
 
 ## Summary
 

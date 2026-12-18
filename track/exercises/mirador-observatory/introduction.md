@@ -3,9 +3,9 @@
 Every Cheby package builds for two targets: **native** code, for a computer's
 own processor, and **JavaScript**, for Node, Bun and browsers. This page runs
 your code as JavaScript, in your browser. Most code never notices the
-difference. Sometimes, though, you want what only the host has: a browser's
-clock, a JavaScript library, a web API. Then you write a **foreign function**,
-whose body is JavaScript.
+difference. Sometimes, though, you want something that only JavaScript has: a
+browser's clock, a JavaScript library, a web API. Then you write a **foreign
+function**, whose body is JavaScript.
 
 ## A foreign function
 
@@ -141,7 +141,7 @@ export const loudest = (signals) => {
 ```
 
 Why `floatNew` for `loudest` but nothing for `bearing`? A `Float` that the
-signature names itself, such as a parameter `x: Float`, is a plain number. A
+signature names directly, such as a parameter `x: Float`, is a plain number. A
 `Float` inside a generic type, such as the element of a `List<Float>` or the
 value of an `Option<Float>`, is stored differently, and the helpers convert
 it. An `Int` is a number everywhere.
@@ -165,9 +165,9 @@ that is not a bearing, return a `Result` built with `ok` and `err`.
 
 ## Promises and `@async`
 
-JavaScript waits with promises. Mark a foreign function that returns a
-`Promise` with `@async`, and give it the type of the value the promise
-resolves to:
+JavaScript waits with promises. Mark a foreign function whose JavaScript
+returns a `Promise` with `@async`. Its return type is the type of the value
+that the promise resolves to:
 
 ```cheby
 //! The tide table of the lighthouse, from a service that answers later.
@@ -210,11 +210,12 @@ Code that calls it must be `@target(js)` too, and the compiler checks that.
 `@target(native)` marks code that exists only on native, and a test can carry
 either, to run on one target only.
 
-## Two more things to know
+## Callbacks and large numbers
 
 - A Cheby function passed to JavaScript, such as a callback for a timer, runs
   in a fiber of its own when JavaScript calls it, and JavaScript gets
-  `undefined` back. Send what it finds through a channel.
+  `undefined` back. To get a result out of the callback, have it send the
+  result through a channel.
 - On JavaScript an `Int` must stay within ±(2^53 - 1), the range in which a
   JavaScript number is exact. Beyond it, arithmetic panics with
   `integer overflow`. Use `I64` or `std::bigint` for larger numbers.

@@ -1,12 +1,12 @@
 # Use
 
-In Tandem Rentals you chained steps that may fail with
-`use x <- result::try(step)`. That is one use of `use`, but `use` knows
-nothing about `Result`. It works with any call whose last argument is a
-function: `list::map` takes the function to apply, `list::fold` the function
-that adds the next element, and later you will meet functions that take the
-body of a fiber scope or of a test. This lesson shows what `use` really does,
-so that you can read and write all of them.
+In Tandem Rentals you wrote `use x <- result::try(step)` to chain steps
+that may fail. That is one use of `use`, but `use` knows nothing about
+`Result`. It works with any call whose last argument is a function.
+`list::map` takes the function to apply, `list::fold` the function that
+adds the next element, and later you will meet functions that take the
+body of a fiber scope or of a test. This lesson shows what `use` really
+does, so that you can read and write all of them.
 
 ## The rest of the block becomes a function
 
@@ -45,8 +45,9 @@ runs it once per name.
 
 ## Binders
 
-The names to the left of `<-` are the parameters of the function that
-`use` makes. There can be several, none, or a pattern.
+The names to the left of `<-` are the **binders**. They are the parameters
+of the function that `use` makes. There can be several, none, or a
+pattern.
 
 - **Several**, separated by commas, when the function takes several
   arguments. `list::fold` calls its function with the total so far and the
@@ -104,8 +105,9 @@ value of the `use` line is the value of the call, and that is the value of
 the block. So in a function, the result of the call is the result of the
 function.
 
-When only part of a function should go into the callback, put the `use` in
-a block of its own and bind its value:
+When only part of a function should go into the callback, the function
+that `use` makes, put the `use` in a block of its own and bind the block's
+value:
 
 ```cheby
 //! A use in a block of its own.
@@ -220,7 +222,7 @@ When the call takes no other arguments, you may leave out the parentheses:
 
 ## You will see it again
 
-`use` is how much of the standard library is meant to be used. Later in the
+Much of the standard library is meant to be called with `use`. Later in the
 track you will open a scope for fibers with `use scope <- fiber::scope()`,
 add fields to every log line of a block with `use <- log::with_fields(…)`,
 and check a rule on many values with `use x <- property::for_all(…)`. Each of
@@ -233,7 +235,7 @@ them is just a function that takes the rest of the block.
 - There may be several binders, `use a, b <- …`, none, `use <- …`, or a
   pattern such as `(name, count)`.
 - The `use` takes everything after it to the end of the block. Put it in a
-  block of its own to keep it short.
+  block of its own to limit what it takes.
 - `use x <- result::try(r)` and `use x <- option::then(o)` go on with the
   value and stop at the first `Err` or `None`.
 - Any function whose last parameter is a function works with `use`.

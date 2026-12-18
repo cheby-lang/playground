@@ -65,8 +65,8 @@ Put the value you compute on the left and the value you expect on the right,
 and the report reads naturally.
 
 `assert` is a statement, not an expression. Where an expression is needed,
-such as the body of a `case` arm, wrap it in a block: `Some(n) => { assert
-n > 0 }`.
+such as the body of a `case` arm, wrap it in a block:
+`Some(n) => { assert n > 0 }`.
 
 ## `let assert`
 
@@ -90,14 +90,14 @@ test "a word is no number" {
 
 The first test panics if `int::parse` returns an `Err`, and otherwise binds
 `seats`. The second passes only when the parse fails. Compare that with
-`assert int::parse("many") == Err(Nil)`, which checks the same thing and
-also pins the exact error.
+`assert int::parse("many") == Err(Nil)`, which checks the exact error as
+well.
 
 ## Tests that return a `Result`
 
 A test's body may also end with a `Result`. `Ok(Nil)` passes and an `Err`
-fails, with the error in the report. Then `use` works in a test as it does in
-a function:
+fails, with the error in the report. In such a test, `use` with
+`result::try` works as it does in a function:
 
 ```cheby
 //! Adding up tickets that arrive as text.
@@ -135,7 +135,8 @@ only some: `cheby test price` runs the tests whose name contains `price`, and
 
 A test is worth most where a program is most likely to be wrong:
 
-- **The edges.** A rule such as "under 4 goes free" has an edge between 3 and 4. Test both sides of it. Most bugs are a `<` that should be `<=`.
+- **The edges.** A rule such as "under 4 goes free" has an edge between 3
+  and 4. Test both sides of it. Many bugs are a `<` that should be `<=`.
 - **Each rule once.** One test per rule, with a name that says the rule, tells
   you what broke when it fails: `"a child pays half"` beats `"test 2"`.
 - **The failures.** Input that should be refused must be refused. Check the

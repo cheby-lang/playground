@@ -6,7 +6,9 @@ lip of a volcano that puffs real smoke. Players write their scores on paper
 cards, and arguments about the totals have grown loud. The owner, Bettina,
 wants the scores printed by the new till. Write the module behind it.
 
-Every hole has a _par_, the number of strokes a good player needs, from 1 to 6. A player's _strokes_ are how many hits the ball took to drop into the hole.
+Every hole has a _par_, the number of strokes a good player needs, from 1
+to 6. A player's _strokes_ are how many hits the ball took to drop into the
+hole.
 
 ## Score names
 
@@ -58,7 +60,7 @@ golf::points(3, 1)
 The till prints one line per hole. It uses the counted strokes everywhere,
 and writes `1 stroke` and `1 point` but `2 strokes` and `0 points`.
 Write `card_line`, which takes the number of the hole, its par and the
-strokes as the player told them.
+strokes as the player reports them.
 
 ```text
 golf::card_line(7, 3, 1)
@@ -70,13 +72,15 @@ golf::card_line(12, 2, 9)
 ## Handicaps
 
 Regulars have a handicap, a `Float` such as `10.4` that says how many
-strokes worse than par they usually play. In the Sunday competition, each
-player's total is lowered by three quarters of their handicap, rounded to the
-nearest whole stroke, with halves rounded away from zero. A handicap can be
-negative for the best players, which raises their total. The till stores a
-missing handicap as NaN, which counts as no handicap. However good the
-handicap, the net total is never below 18, one stroke a hole. Write
-`net_total`.
+strokes worse than par they usually play. In the Sunday competition, three
+quarters of a player's handicap are taken off their total. That amount is
+first rounded to the nearest whole stroke, with halves rounded away from
+zero.
+
+A handicap can be negative for the best players, which raises their total.
+The till stores a missing handicap as NaN, which counts as no handicap.
+However large the handicap, the net total is never below 18, one stroke a
+hole. Write `net_total`, which takes the total and the handicap.
 
 ```text
 golf::net_total(60, 10.0)

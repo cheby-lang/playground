@@ -18,7 +18,7 @@ pub fn inspect_parser(parser: fn(String) -> Result<Int, String>) {
 
 /// Panics when `gap` breaks one of the rules of `minutes_between`.
 pub fn inspect_gap(gap: fn(Int, Int) -> Int) {
-  todo as "assert what gap gives around midnight and in a plain day"
+  todo as "assert what gap gives around midnight and within one day"
 }
 
 /// The minutes that a train leaving at `departure` takes to reach `arrival`.

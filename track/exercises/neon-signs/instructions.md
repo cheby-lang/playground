@@ -40,9 +40,9 @@ signs::glow("  open late ")
 ## 4. Frame the sign
 
 Every sign gets a frame: a border line, the text between `| ` and ` |`, and
-another border line. A border is a `+`, as many `-` as the middle line
-has characters between its `+`s, and a `+`. Write `framed`, which returns
-the three lines joined by line breaks.
+another border line. A border is a `+`, then as many `-` as the middle line
+has characters between its two `|`, and a final `+`. Write `framed`, which
+returns the three lines joined by line breaks.
 
 ```text
 +------+
@@ -57,9 +57,10 @@ signs::framed("OPEN")
 
 ## 5. Write the work order
 
-The glassblower in the back reads a work order for every sign. So that the
-spaces and quotes of the text are never in doubt, it shows the text as its
-debug text, with its quotes, followed by ` x` and the number of copies.
+The glassblower in the back reads a work order for every sign. Write
+`work_order`, which returns `Order: `, then the debug text of the sign's
+text, then ` x` and the number of copies. The debug text keeps the quotes,
+so the spaces and quotes of the text are never in doubt.
 
 ```text
 signs::work_order("OPEN", 3)

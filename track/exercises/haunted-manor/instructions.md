@@ -12,8 +12,8 @@ the names of the witnesses, and an optional note.
 
 ## 1. Write a ghost
 
-A ghost is written as an object with a `"kind"` key. A poltergeist also has the number of
-objects it `"thrown"`:
+A ghost is written as an object with a `"kind"` key. A poltergeist also has a `"thrown"`
+key, the number of objects it threw:
 
 ```text
 {"kind":"wailer"}

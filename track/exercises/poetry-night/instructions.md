@@ -13,14 +13,14 @@ whitespace on it.
 
 ## Words
 
-Wren's idea of a word: split the text at whitespace, strip these
-punctuation marks from both ends of each piece, as many as there are,
+Wren has her own idea of a word. Split the text at whitespace. From both
+ends of each piece, strip these punctuation marks, as many as there are:
 
 ```text
 .  ,  ;  :  !  ?  "  (  )  -
 ```
 
-and write what is left in lower case. A piece with nothing left is not a
+Then write what is left in lower case. A piece with nothing left is not a
 word. Marks inside a word stay, so `well-worn` and `fisher's` are words.
 
 Write `words`, which returns the words of a text in order, and
@@ -43,9 +43,10 @@ assert poem::vocabulary("The tide comes in, the tide runs low.") == 6
 
 ## Favourite words
 
-Write `favourites`, which returns the most frequent words of a text with
-how often each occurs: at most the given number of words, the most
-frequent first, and words that occur equally often in alphabetical order.
+Write `favourites`, which returns the most frequent words of a text, each
+with how often it occurs. It returns at most the given number of words,
+the most frequent first. Words that occur equally often go in
+alphabetical order.
 
 ```cheby
 let text = "the tide comes in, the tide runs low"
@@ -57,8 +58,8 @@ assert poem::favourites(text, 3) == [("the", 2), ("tide", 2), ("comes", 1)]
 Write `longest_line`, which returns the line with the most characters,
 counting characters as a reader sees them and leaving out the whitespace
 at the ends of the line. It returns the line without that whitespace.
-Of several longest lines it returns the first. A text with no line that
-has anything on it has no longest line.
+Of several longest lines it returns the first. When every line is blank,
+or the text has no lines, there is no longest line and it returns `None`.
 
 ```cheby
 assert poem::longest_line("Hush.\n  The tide comes in.  \nLow.") == Some("The tide comes in.")

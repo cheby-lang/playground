@@ -14,7 +14,7 @@ changes: each function below returns a new string.
 Unicode text is a sequence of **code points**, the numbered characters of
 the Unicode standard. Most of the time one code point is one letter, but
 not always. An accented letter can be written as a plain letter followed
-by a combining accent, two code points that show as one letter, and many
+by a combining accent: two code points that show as one letter. Many
 emoji are several code points joined together. What a reader sees as one
 character is a **grapheme**.
 
@@ -104,6 +104,9 @@ assert string::first(title) == Some("T")
 assert string::last("") == None
 ```
 
+`first` and `last` return the first and the last code point as an
+`Option`, because an empty string has neither.
+
 ## Cutting
 
 `string::slice(text, start, end)` takes the code points from `start` up to,
@@ -138,7 +141,7 @@ assert string::pad_start("too long", 3, " ") == "too long"
 
 ## Numbers in text
 
-Text from people holds numbers as digits. `int::parse` reads them, and
+Text that people type holds numbers as digits. `int::parse` reads them, and
 returns a `Result`, because the text may not be a number at all:
 
 ```cheby
@@ -148,8 +151,9 @@ assert int::parse("2.5") == Err(Nil)
 assert int::parse(" 250") == Err(Nil)
 ```
 
-`int::parse` accepts no spaces, so trim the text first. The other way, a
-number goes into text through interpolation, `"{n}"`, or `int::show(n)`.
+`int::parse` accepts no spaces, so trim the text first. In the other
+direction, a number becomes text through interpolation, `"{n}"`, or
+`int::show(n)`.
 
 ## Summary
 

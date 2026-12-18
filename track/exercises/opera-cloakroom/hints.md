@@ -2,18 +2,18 @@
 
 ## Task 1
 
-- A `case` on the command has an arm per command. Record update,
+- A `case` on the command has an arm per command. A record update,
   `Model { ..model, coats: … }`, makes the next state.
 - `list::append(model.coats, [(ticket, coat)])` hangs a coat after the
   others.
-- `list::partition` splits the coats into the one of the ticket and the
-  others. Take the pair apart with `let (held, _) = hung`: a tuple has no
-  `.0`.
+- `list::partition` splits the coats into the coat of the ticket and the
+  other coats. Take a `(ticket, coat)` pair apart with
+  `let (held, _) = hung`: a tuple has no `.0`.
 
 ## Task 2
 
-- `gen::element(first, others)` draws a coat. `let assert [first, ..others] =
-wardrobe` gives its parts.
+- `gen::element(first, others)` draws a coat.
+  `let assert [first, ..others] = wardrobe` gives its parts.
 - `gen::map(coats, HandIn)` turns a generator of coats into one of commands.
   A constructor of one field is a function.
 - `gen::constant(Count)` always draws `Count`.
@@ -31,8 +31,8 @@ wardrobe` gives its parts.
 
 ## Task 4
 
-- A `case` per command, and inside it a `case` on the `Option` that the
-  real cloakroom gives.
+- A `case` on the command, and in the arms of `HandIn` and `Collect` a
+  `case` on the `Option` that the real cloakroom gives.
 
 ## Task 5
 

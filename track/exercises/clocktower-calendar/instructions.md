@@ -12,10 +12,10 @@ month.
 
 ## Leap years
 
-A leap year has a 29th of February. A year is a leap year when it divides by
-4, except a year that divides by 100, which is a leap year only when it also
-divides by 400. So 2024 and 2000 are leap years, and 2023 and 1900 are not.
-Write `is_leap_year`.
+A leap year has a 29th of February. A year is a leap year when it divides
+by 4. A year that divides by 100 is the exception: it is a leap year only
+when it also divides by 400. So 2024 and 2000 are leap years, and 2023 and
+1900 are not. Write `is_leap_year`.
 
 ```text
 calendar::is_leap_year(2000)
@@ -36,8 +36,8 @@ calendar::days_in_month(2024, 2)
 ## Real dates
 
 The dials can be turned to dates that never were, such as the 31st of April.
-Write `is_valid_date`: a year from 1, a month from 1 to 12, and a day from 1
-to the length of that month.
+Write `is_valid_date`. A valid date has a year of 1 or more, a month from 1
+to 12, and a day from 1 to the length of that month.
 
 ```text
 calendar::is_valid_date(2023, 2, 29)
@@ -47,8 +47,8 @@ calendar::is_valid_date(2023, 2, 29)
 ## Day of the year
 
 The tower rings a small bell for each hundredth day of the year. Write
-`day_of_year`, which counts a valid date's day within its year, from 1 for
-the 1st of January.
+`day_of_year`, which takes a valid date and returns the number of its day
+within the year, starting from 1 for the 1st of January.
 
 ```text
 calendar::day_of_year(2024, 3, 1)
@@ -69,9 +69,9 @@ calendar::weekday(1969, 7, 20)
 
 ## The window
 
-Finally, write `dial`, the text that the window shows: the day of the week,
-the day, the name of the month and the year. For a date that never was, the
-window shows `"No such day"`.
+Finally, write `dial`, which returns the text that the window shows: the day
+of the week, the day, the name of the month and the year. For a date that
+never was, the window shows `"No such day"`.
 
 ```text
 calendar::dial(2000, 1, 1)

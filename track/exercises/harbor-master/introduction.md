@@ -23,7 +23,8 @@ the rest. This lesson shows what each adds.
 
 A sorted map keeps its keys in order, so it can answer questions about
 order that a `Map` cannot: the smallest key, the largest, the keys in a
-range. Its keys need an order, as `list::sort` does.
+range. Its keys must have a natural order, like the elements that
+`list::sort` sorts.
 
 ```cheby
 let heights = sorted_map::from_list([("Ben", 182), ("Ada", 165), ("Cleo", 171)])
@@ -47,8 +48,8 @@ assert at == Some("8:30")
 assert sorted_map::first(after) == Some((555, "9:15"))
 ```
 
-`std::sorted_set` is the same for a set: `first`, `last`, `range` and
-`split`, and `to_list` gives the values in order.
+`std::sorted_set` does the same for a set. It has `first`, `last`,
+`range` and `split`, and its `to_list` gives the values in order.
 
 ```cheby
 let seats = sorted_set::from_list([12, 3, 7])
@@ -117,8 +118,8 @@ panics when the pattern does not match, which suits a test.)
 value first.
 
 A heap orders its values by their natural order. To give each value a
-priority, push tuples: `(priority, value)` pops the smallest priority
-first, and breaks ties by the value.
+priority, push tuples `(priority, value)`. The heap then pops the smallest
+priority first, and breaks ties by the value.
 
 ## Naming the types
 

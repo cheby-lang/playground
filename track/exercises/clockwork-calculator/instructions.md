@@ -3,7 +3,7 @@
 The airship _Marigold_ navigates by sums: fuel against wind, ballast against
 altitude, sandwiches against crew. Its navigator, Captain Ottoline Fairweather,
 does them on a clockwork calculator with fifteen brass wheels and a typewriter
-keyboard. One morning over the Alps it printed `7` for `1 + 2 * 3`, and the
+keyboard. One morning over the Alps it printed `9` for `1 + 2 * 3`, and the
 captain wants a new one before lunch.
 
 You build it in three modules, as the old one was built:
@@ -16,13 +16,13 @@ You build it in three modules, as the old one was built:
 
 ## The keyboard
 
-`lexer::tokenize` reads the text typed into a list of `Lexeme`s: a `Token`
-and the column where it starts, counting from 1. The keys are the digits,
-`+ - * / % ( )` and the space bar. Spaces only separate tokens.
+`lexer::tokenize` turns the typed text into a list of `Lexeme`s. A `Lexeme`
+is a `Token` and the column where it starts, counting from 1. The keys are
+the digits, `+ - * / % ( )` and the space bar. Spaces only separate tokens.
 
-- A number is a run of digits, `Number(n)`. It has at most `max_digits`, 15,
-  digits: a longer one is `Err("number too long at column <c>")`, at the
-  column of its first digit.
+- A number is a run of digits, `Number(n)`. It has at most `max_digits`
+  digits, which is 15: a longer one is
+  `Err("number too long at column <c>")`, at the column of its first digit.
 - Any other character is `Err("unexpected <char> at column <c>")`.
 
 `lexer::symbol` writes a token as it is typed, such as `"+"` or `"42"`.
@@ -53,24 +53,24 @@ before the right side, and stops at the first problem:
 - `/` divides and rounds toward zero, and `%` is the remainder that goes with
   it, as Cheby's own `/` and `%` do. Dividing by zero is
   `Err("division by zero")`.
-- The wheels hold numbers up to `limit`, 999,999,999,999,999, either way.
-  A step whose result is larger is `Err("overflow")`. Mind the
-  multiplication: the product of two fifteen-digit numbers does not even fit
-  in an `Int` on JavaScript, so find out whether it would overflow before you
-  multiply.
+- The wheels hold numbers from `-limit` to `limit`, which is
+  999,999,999,999,999. A step whose result is outside that range is
+  `Err("overflow")`. Mind the multiplication: the product of two
+  fifteen-digit numbers does not even fit in an `Int` on JavaScript, so find
+  out whether it would overflow before you multiply.
 
 `calculator::calculate` takes the typed text through all three parts.
 
 ## The printer
 
 The new calculator also prints what it was given. `calculator::show` writes an
-expression back as text, with a space on each side of every operator, `-`
-straight before what it negates, and only the parentheses that are needed to
-read it back as the same expression:
+expression back as text, with a space on each side of every operator, a minus
+sign directly before what it negates, and only the parentheses that are needed
+to read it back as the same expression:
 
 ```text
 (1 + 2) * 3     8 - 4 - 2     8 - (4 - 2)     -(1 * 2)     2 * -3
 ```
 
-The tests check that whatever `show` prints, the keyboard and the gears read
-back as the same expression.
+The tests check that the keyboard and the gears turn whatever `show` prints
+back into the same expression.

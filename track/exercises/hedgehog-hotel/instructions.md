@@ -46,4 +46,5 @@ guest to the room with the next number in the same wing.
 ## 6. Roommates
 
 Two guests are roommates when they share a room: the same wing and the
-same number. Write `roommates`.
+same number. Write `roommates`, which says whether two guests are
+roommates.

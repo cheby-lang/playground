@@ -12,6 +12,6 @@
 - In `decode`, the total size a packet should have is `4 + length + 4`. Compare it with
   `bytes::length` to tell `Truncated` from `TrailingBytes`.
 - `decode_stream` needs to know where one packet ends. Read the length field of the first
-  packet, decode exactly those bytes with `bytes::slice`, and recurse on the rest.
+  packet, cut that packet off with `bytes::slice`, decode it, and recurse on the rest.
 - `let guard Some(x) = … else { Err(…) }` and `guard condition else { Err(…) }` keep each
   check on a line of its own.

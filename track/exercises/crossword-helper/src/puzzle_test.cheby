@@ -198,7 +198,7 @@ test "21. of equal scores the first in alphabetical order wins" {
   assert best == Some(("enlist", 7))
 }
 
-test "22. no playable word, no best word" {
+test "22. no word can be laid, no best word" {
   assert puzzle::best_word("XYZ", club_words(), points()) == None
   assert puzzle::best_word("TSENLIA", [], points()) == None
 }

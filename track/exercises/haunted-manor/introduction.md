@@ -41,7 +41,7 @@ characters, and there is no interpolation, so JSON can be written as it is. In a
 string you would have to write `\"` for every quote and `\{` for every brace.
 
 `json::Int` and `json::Float` stay apart: `1` reads back as an `Int` and `1.0` as a
-`Float`. A JSON number too large for an `Int` on every target, beyond ±(2^53 - 1), is read
+`Float`. A JSON number beyond ±(2^53 - 1), the limits of an `Int` on every target, is read
 as a `Float`.
 
 ## Encoding your own types
@@ -137,9 +137,9 @@ test "simple decoders" {
 ```
 
 An object is read one field at a time with `decode::field`. Its last argument is a function
-that receives the field's value and returns the decoder for the rest, so it is written with
-`use`, and the lines after it can use the value. `decode::success` ends the chain with the
-finished value:
+that receives the field's value and returns the decoder for the rest. So you write the call
+with `use`, and the lines after it can use the value. `decode::success` ends the chain with
+the finished value:
 
 ```cheby
 import std::json
@@ -173,10 +173,11 @@ with `decode::optional`, it accepts a missing key and a `null` alike.
 
 ## When the text is wrong
 
-`json::parse` returns a `json::Error`. `json::Syntax(position)` means the text is not JSON
-at all. `json::Decode(errors)` lists every value that did not fit, each a `decode::Error`
-with what was `expected`, what kind of value was `found`, and the `path` of keys and indexes
-that leads to it. A decoder does not stop at the first problem, so one run reports them all.
+When it fails, `json::parse` returns `Err` with a `json::Error`. `json::Syntax(position)`
+means the text is not JSON at all. `json::Decode(errors)` lists every value that did not
+fit, each a `decode::Error` with what was `expected`, what kind of value was `found`, and
+the `path` of keys and indexes that leads to it. A decoder does not stop at the first
+problem, so one run reports them all.
 
 ```cheby
 import std::json
@@ -228,9 +229,11 @@ test "a tagged object" {
 ```
 
 The placeholder is never returned as a result. It only lets decoding carry on, so that later
-problems are reported too. `decode::then(d, next)` does the same as `field` for the whole
-value rather than one key, `decode::map(d, f)` changes what a decoder gives, and
-`decode::one_of` tries several decoders in turn. `cheby doc std::json::decode` lists them all.
+problems are reported too.
+
+`decode::then(d, next)` does the same as `field` for the whole value rather than one key,
+`decode::map(d, f)` changes what a decoder gives, and `decode::one_of` tries several
+decoders in turn. `cheby doc std::json::decode` lists them all.
 
 ## Summary
 

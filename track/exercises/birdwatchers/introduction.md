@@ -68,8 +68,8 @@ assert set::is_subset(both, ana)
 assert !set::is_subset(ana, ben)
 ```
 
-`set::difference` is the only one of the three where the order of the
-arguments matters: `set::difference(ben, ana)` is the set of `"drums"`.
+Of the first three, only `set::difference` depends on the order of its
+arguments: `set::difference(ben, ana)` is the set of `"drums"`.
 The empty set is a subset of every set, and every set is a subset of
 itself.
 
@@ -88,10 +88,10 @@ assert set::count(words, fn(word) { string::length(word) == 3 }) == 3
 
 ## Sets have no order
 
-Like a map, a set goes through its values in an order that can change
-between runs and between targets. `set::to_list` and `set::fold` follow
-that order, so use them only where the order cannot show, such as in a
-sum. When you need the values in order, use `set::to_sorted_list`:
+Like a map, a set has no order of its own. `set::to_list` and `set::fold`
+go through the values in an order that can change between runs and
+between targets, so use them only where the order cannot show, such as in
+a sum. When you need the values in order, use `set::to_sorted_list`:
 
 ```cheby
 let fruit = set::from_list(["pear", "apple", "plum"])

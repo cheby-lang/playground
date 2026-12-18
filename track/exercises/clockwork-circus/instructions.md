@@ -68,7 +68,7 @@ On the night, acrobats and lion acts share the ring, so the bill is a `List<dyn 
   2. Bruno and 2 lions (6:00)
   ```
 
-- `fits`, which tells whether all the acts of a bill fit in a slot of the evening, that is
+- `fits`, which tells whether all the acts of a bill fit in a slot of the evening, that is,
   whether their total length is at most the slot's length.
 
 A `dyn Act` satisfies `Act` itself, so the functions of task 4 work on a bill too.

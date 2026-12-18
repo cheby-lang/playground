@@ -25,7 +25,7 @@ pub fn bulletin(readings: List<Int>) -> String {
   todo as "map each reading to text, then join"
 }
 
-/// Every reading between 0 and `limit`.
+/// The readings, each brought into the range 0 to `limit`.
 pub fn smoothed(readings: List<Int>, limit: Int) -> List<Int> {
   todo as "map with int::clamp"
 }

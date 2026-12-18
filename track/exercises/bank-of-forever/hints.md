@@ -30,6 +30,7 @@
 
 ## Task 6
 
-- Write the absolute value with `bigint::show` and `bigint::abs`, and add the sign at the end.
+- Write the absolute value with `bigint::show` and `bigint::abs`, and add the sign as the
+  last step.
 - Group digits from the right: reverse the text, cut it into chunks of three with
   `string::to_code_points` and `list::chunks`, join the chunks with spaces, and reverse back.

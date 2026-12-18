@@ -8,9 +8,9 @@ the stores console as they always have; you write the program behind it,
 in `src/stores.cheby`.
 
 The stores are a map from the name of an item to the number of pieces
-aboard, named `Stores` in the file. An item with no pieces left is not in
-the map. The file also has the type `Command` for the three commands of
-the console.
+aboard, and the file names that type `Stores`. An item with no pieces left
+is not in the map. The file also has the type `Command` for the three
+commands of the console.
 
 ## Reading commands
 
@@ -61,9 +61,9 @@ Write `apply`, which carries out one command on the stores:
 At the end of each shift the console sends you the shift's commands, one
 per line. Write `run`, which carries out the commands of a log in order,
 starting from the given stores. Blank lines are skipped. At the first line
-that cannot be read or carried out, `run` stops and fails with that
-line's message, after `line N: `, where the lines of the log are numbered
-from 1, blank lines included.
+that cannot be read or carried out, `run` stops and fails with `line N: `
+followed by that line's message. The lines of the log are numbered from 1,
+and blank lines count.
 
 ```cheby
 let log = "load 10 oxygen\n\nuse 4 oxygen\nuse 7 oxygen"
@@ -73,10 +73,10 @@ assert result == Err("line 4: not enough oxygen: 6 aboard, 7 needed")
 
 ## Shortages
 
-The captain keeps a list of the least the ship should carry of each item,
-as a map from item to number of pieces. Write `shortages`, which returns
-each item that the ship has fewer pieces of than that, with how many pieces
-are missing, in the alphabetical order of the items.
+The captain keeps the minimum that the ship should carry of each item, as
+a map from item to number of pieces. Write `shortages`, which returns each
+item that is below its minimum, with how many pieces are missing, in the
+alphabetical order of the items.
 
 ## The mass of the stores
 
@@ -84,15 +84,16 @@ The engines need the mass of everything aboard. The ship's catalogue maps
 each item to the mass of one piece, in kilograms. Write `total_mass`,
 which returns the mass of the stores, or fails with `unknown mass: <item>`
 when an item aboard is not in the catalogue. When several items are
-missing, the message names the first of them in alphabetical order, so
-that it is the same on every run.
+missing from the catalogue, the message names the first of them in
+alphabetical order, so that it is the same on every run.
 
 ## The manifest
 
 Write `manifest`, the printed list of the stores: one line for each item,
-in alphabetical order, with a line break between lines. A line is the item
-name followed by dots up to 16 characters, then dots and the number of
-pieces making up the last 6 characters, like this:
+in alphabetical order, with a line break between lines. A line has two
+parts. The first is the item's name, padded with dots on the right to 16
+characters. The second is the number of pieces, padded with dots on the
+left to 6 characters:
 
 ```text
 oxygen..............12
