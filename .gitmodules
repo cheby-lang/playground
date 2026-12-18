@@ -1,3 +1,6 @@
 [submodule "cheby"]
 	path = cheby
 	url = https://github.com/cheby-lang/cheby.git
+[submodule "tree-sitter-cheby"]
+	path = tree-sitter-cheby
+	url = https://github.com/cheby-lang/tree-sitter-cheby.git
