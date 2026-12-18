@@ -17,7 +17,7 @@
   --bad-soft: #fbe9e7;
   --warn: #8a5a00;
   --code-bg: #f5f5fa;
-  --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  --mono: monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Tokens */
   --t-keyword: #8b2fc9;
