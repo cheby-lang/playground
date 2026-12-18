@@ -1,0 +1,120 @@
+//! The tests of the Owl Courier's sorting desk.
+
+import std::gen
+import std::list
+import std::property
+
+import owl_courier::courier
+
+test "1. every name gets a label" {
+  assert courier::labels(["Wren", "Mrs Badger"]) == ["To: Wren", "To: Mrs Badger"]
+}
+
+test "1. no names, no labels" {
+  assert courier::labels([]) == []
+}
+
+test "1. there is a label for each name" {
+  use names <- property::for_all(gen::list(gen::string_of("abc ")))
+  assert list::length(courier::labels(names)) == list::length(names)
+}
+
+test "1. the weights add up" {
+  assert courier::total_weight([120, 80, 300]) == 500
+  assert courier::total_weight([]) == 0
+}
+
+test "1. the total is the sum" {
+  use weights <- property::for_all(gen::list(gen::int_between(0, 1000)))
+  assert courier::total_weight(weights) == list::sum(weights, 0)
+}
+
+test "2. the owls fly at night" {
+  let fly = fn() { "off it goes" }
+  assert courier::at_night(22, fly) == "off it goes"
+  assert courier::at_night(3, fly) == "off it goes"
+}
+
+test "2. the night starts at 20 and ends after 5" {
+  let fly = fn() { "off it goes" }
+  assert courier::at_night(20, fly) == "off it goes"
+  assert courier::at_night(5, fly) == "off it goes"
+  assert courier::at_night(6, fly) == "The owls are asleep"
+  assert courier::at_night(19, fly) == "The owls are asleep"
+}
+
+test "2. by day the owls sleep" {
+  assert courier::at_night(12, fn() { "off it goes" }) == "The owls are asleep"
+}
+
+test "2. a letter flies at night" {
+  assert courier::send_letter("Mrs Badger", 23) == "Hoo! A letter flies to Mrs Badger"
+  assert courier::send_letter("Wren", 0) == "Hoo! A letter flies to Wren"
+}
+
+test "2. a letter waits by day" {
+  assert courier::send_letter("Mrs Badger", 9) == "The owls are asleep"
+}
+
+test "3. a parcel is booked" {
+  assert courier::book("Mill Pond", "250") == Ok("Mill Pond: 5 coins")
+  assert courier::book("Fern Gully", "99") == Ok("Fern Gully: 3 coins")
+  assert courier::book("Bell Tower", "500") == Ok("Bell Tower: 8 coins")
+}
+
+test "3. an unknown place is refused" {
+  assert courier::book("Dark Wood", "250") == Err("no owl flies to Dark Wood")
+}
+
+test "3. a weight that is not a number is refused" {
+  assert courier::book("Mill Pond", "heavy") == Err("heavy is not a weight")
+}
+
+test "3. a parcel that is too heavy is refused" {
+  assert courier::book("Mill Pond", "501") == Err("501 grams is too heavy for an owl")
+  assert courier::book("Mill Pond", "0") == Err("a parcel weighs something")
+}
+
+test "3. the place is checked first" {
+  assert courier::book("Dark Wood", "heavy") == Err("no owl flies to Dark Wood")
+}
+
+test "3. the weight is read before it is weighed" {
+  assert courier::book("Hollow Oak", "-") == Err("- is not a weight")
+}
+
+test "4. a parcel waits in its owl's nest" {
+  assert courier::return_nest("Hollow Oak") == Some("the chimney of the bakery")
+  assert courier::return_nest("Bell Tower") == Some("the bell loft")
+}
+
+test "4. no owl, no nest" {
+  assert courier::return_nest("Dark Wood") == None
+}
+
+test "4. an owl whose nest nobody knows" {
+  assert courier::return_nest("Fern Gully") == None
+}
+
+test "5. a bag's postage is the sum of its parcels'" {
+  let bag = [("Mill Pond", 250), ("Hollow Oak", 40), ("Bell Tower", 500)]
+  assert courier::bag_postage(bag) == Ok(16)
+}
+
+test "5. an empty bag costs nothing" {
+  assert courier::bag_postage([]) == Ok(0)
+}
+
+test "5. the first problem in the bag is the answer" {
+  let bag = [("Mill Pond", 250), ("Dark Wood", 40), ("Bell Tower", 900)]
+  assert courier::bag_postage(bag) == Err("no owl flies to Dark Wood")
+  let heavy = [("Mill Pond", 900), ("Dark Wood", 40)]
+  assert courier::bag_postage(heavy) == Err("900 grams is too heavy for an owl")
+}
+
+test "5. a bag of light parcels costs 3 coins each" {
+  let light = gen::list(gen::int_between(1, 99))
+  use weights <- property::for_all(light)
+  let bag = list::map(weights, fn(grams) { ("Fern Gully", grams) })
+  assert courier::bag_postage(bag) == Ok(3 * list::length(weights))
+}

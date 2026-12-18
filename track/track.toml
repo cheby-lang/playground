@@ -13,8 +13,8 @@ exercises = ["puddleby-cup", "hedgehog-hotel", "scoop-shop", "summit-log", "lost
 
 [[section]]
 title = "Collections and functions"
-blurb = "Lists, functions as values, pipelines, maps, sets, text processing and sorting with the standard library."
-exercises = ["snail-derby", "alchemists-bench", "snow-gauge", "dragon-hoard", "birdwatchers", "sign-painter", "talent-show", "harbor-master", "poetry-night", "crossword-helper", "starship-quartermaster"]
+blurb = "Lists, functions as values, use, pipelines, maps, sets, text processing and sorting with the standard library."
+exercises = ["snail-derby", "alchemists-bench", "owl-courier", "snow-gauge", "dragon-hoard", "birdwatchers", "sign-painter", "talent-show", "harbor-master", "poetry-night", "crossword-helper", "starship-quartermaster"]
 
 [[section]]
 title = "Errors, numbers, formats and interfaces"

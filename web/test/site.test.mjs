@@ -209,7 +209,7 @@ describe("the track", () => {
       const progress = await page.evaluate(() =>
         JSON.parse(localStorage.getItem("cheby.progress")),
       );
-      assert.equal(Object.values(progress).filter((state) => state === "done").length, 60);
+      assert.equal(Object.values(progress).filter((state) => state === "done").length, 61);
       assert.deepEqual(page.errors, []);
       await page.close();
     },
