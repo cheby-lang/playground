@@ -11,7 +11,7 @@
 
 ## Task 3
 
-- `cheby doc list::length` counts the flavours of a `Scoops` order.
+- A pattern can name only the fields it needs: `Scoops { count, container, .. }`.
 - Reuse `container_price` from task 2.
 - A pattern can hold a variant inside a variant: `Shake(Pistachio)`.
 
@@ -25,6 +25,5 @@
 ## Task 5
 
 - Write a helper that swaps one flavour: compare it with `==`.
-- `cheby doc list::map` swaps every flavour of a list.
 - Build the new order with the same constructor you matched:
-  `Scoops { flavours: …, container }`.
+  `Scoops { flavour: …, count, container }`.

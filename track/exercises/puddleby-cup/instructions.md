@@ -55,10 +55,12 @@ points((1, 1))  // (1, 1)
 
 ## 5. The home record
 
-The home team plays all its matches on its own mud. Write `home_record`,
-which takes the scores of a season and returns a tuple of three numbers:
-how many matches the home team won, drew and lost.
+The home team plays all its matches on its own mud. The referee keeps its
+record for the season as a tuple of three numbers: how many matches the
+home team won, drew and lost. Write `add_result`, which takes the record
+so far and the score of one more match, and returns the new record.
 
 ```text
-home_record([(2, 1), (0, 0), (1, 3), (4, 0)])  // (2, 1, 1)
+add_result((2, 1, 0), (1, 3))  // (2, 1, 1)
+add_result((0, 0, 0), (2, 2))  // (0, 1, 0)
 ```

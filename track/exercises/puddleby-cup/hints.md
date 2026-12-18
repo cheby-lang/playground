@@ -23,7 +23,7 @@
 
 ## Task 5
 
-- `cheby doc list::fold`: the value it carries can be a tuple of three
-  counts, starting at `(0, 0, 0)`.
-- The anonymous function can take both the counts and the score apart in
-  its parameter list: `fn((won, drawn, lost), (home, away)) { … }`.
+- Take both tuples apart first: `let (won, drawn, lost) = record`, and the
+  same for the score.
+- Compare `home` and `away`, and return a new tuple with one count raised
+  by one.

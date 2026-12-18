@@ -7,8 +7,9 @@ them. The stub declares three types:
 - `Flavour`: `Vanilla`, `Chocolate`, `Strawberry` or `Pistachio`.
 - `Container`: a `Cup`, a `Cone`, or a `WaffleCone` that may be `dipped`
   in chocolate.
-- `Treat`: what a customer orders. That is `Scoops` of some flavours in a
-  container, a milk `Shake` of one flavour, or a glass of `Water`.
+- `Treat`: what a customer orders. That is a number of `Scoops` of one
+  flavour in a container, a milk `Shake` of one flavour, or a glass of
+  `Water`.
 
 Prices are in cents.
 
@@ -34,14 +35,14 @@ Write `price`:
 
 Pete reads every order back to the customer. Write `describe`:
 
-| Treat                                                        | Description                          |
-| ------------------------------------------------------------ | ------------------------------------ |
-| `Scoops { flavours: [Vanilla], container: Cup }`             | `"1 scoop in a cup"`                 |
-| `Scoops { flavours: [Vanilla, Chocolate], container: Cone }` | `"2 scoops in a cone"`               |
-| two scoops in a `WaffleCone { dipped: False }`               | `"2 scoops in a waffle cone"`        |
-| two scoops in a `WaffleCone { dipped: True }`                | `"2 scoops in a dipped waffle cone"` |
-| `Shake(Strawberry)`                                          | `"a strawberry shake"`               |
-| `Water`                                                      | `"a glass of water"`                 |
+| Treat                                                      | Description                          |
+| ---------------------------------------------------------- | ------------------------------------ |
+| `Scoops { flavour: Vanilla, count: 1, container: Cup }`    | `"1 scoop in a cup"`                 |
+| `Scoops { flavour: Chocolate, count: 2, container: Cone }` | `"2 scoops in a cone"`               |
+| two scoops in a `WaffleCone { dipped: False }`             | `"2 scoops in a waffle cone"`        |
+| two scoops in a `WaffleCone { dipped: True }`              | `"2 scoops in a dipped waffle cone"` |
+| `Shake(Strawberry)`                                        | `"a strawberry shake"`               |
+| `Water`                                                    | `"a glass of water"`                 |
 
 Write `"scoop"` for a single scoop. Every other number, zero included,
 is `"scoops"`.
@@ -50,5 +51,6 @@ is `"scoops"`.
 
 When a flavour runs out, Pete swaps it for another. Write `substitute`,
 which takes an order, the flavour that ran out and the flavour to use
-instead, and returns the order with every scoop or shake of the missing
-flavour swapped. The container stays the same, and water is still water.
+instead, and returns the order with scoops or a shake of the missing
+flavour swapped. Other flavours stay as they are. The number of scoops and
+the container stay the same, and water is still water.

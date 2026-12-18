@@ -104,25 +104,28 @@ test "4. a match gives two or three points in all" {
   assert total == 2 || total == 3
 }
 
-test "5. a season" {
-  assert league::home_record([(2, 1), (0, 0), (1, 3), (4, 0)]) == (2, 1, 1)
+test "5. a win" {
+  assert league::add_result((2, 1, 0), (4, 0)) == (3, 1, 0)
 }
 
-test "5. no matches" {
-  assert league::home_record([]) == (0, 0, 0)
+test "5. a draw" {
+  assert league::add_result((0, 0, 0), (2, 2)) == (0, 1, 0)
+  assert league::add_result((1, 1, 1), (0, 0)) == (1, 2, 1)
 }
 
-test "5. a season of draws" {
-  assert league::home_record([(1, 1), (0, 0), (3, 3)]) == (0, 3, 0)
+test "5. a loss" {
+  assert league::add_result((2, 1, 0), (1, 3)) == (2, 1, 1)
 }
 
-test "5. a season of losses" {
-  assert league::home_record([(0, 1), (2, 3)]) == (0, 0, 2)
+test "5. a season, match after match" {
+  let season = [(2, 1), (0, 0), (1, 3), (4, 0)]
+  assert list::fold(season, (0, 0, 0), league::add_result) == (2, 1, 1)
 }
 
 test "5. every match counts once" {
   use season <- property::for_all(gen::list(scores()))
-  let (won, drawn, lost) = league::home_record(season)
+  let (won, drawn, lost) = list::fold(season, (0, 0, 0), league::add_result)
   assert won + drawn + lost == list::length(season)
   assert won == list::count(season, fn((home, away)) { home > away })
+  assert lost == list::count(season, fn((home, away)) { home < away })
 }
