@@ -352,6 +352,17 @@ main {
   font-family: var(--mono);
 }
 
+.cm-panel input,
+.cm-panel button,
+.cm-panel label {
+  font: 13px var(--sans);
+}
+
+.cm-panel input {
+  padding: 0.2rem 0.4rem;
+  margin: 0.2rem 0.4rem;
+}
+
 .cm-const-error {
   text-decoration: underline wavy var(--bad);
   text-underline-offset: 3px;
