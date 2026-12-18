@@ -1,0 +1,233 @@
+//! Tests for the till of Wool and Wick.
+
+import std::gen
+import std::list
+import std::property
+
+import wool_and_wick::shop
+import wool_and_wick::shop::{
+  CodeNotValid,
+  EmptyBasket,
+  NotEnough,
+  Product,
+  UnknownCode,
+  UnknownProduct,
+}
+
+fn shelf() -> shop::Shelf {
+  [
+    Product { sku: "YRN-RED", name: "Red merino yarn", price: 650, stock: 12 },
+    Product { sku: "YRN-OAT", name: "Oatmeal yarn", price: 600, stock: 3 },
+    Product { sku: "NDL-4MM", name: "4 mm needles", price: 425, stock: 0 },
+    Product { sku: "CND-FIG", name: "Fig candle", price: 1400, stock: 5 },
+    Product { sku: "CND-PINE", name: "Pine candle", price: 1400, stock: 3 },
+  ]
+}
+
+fn skus() -> gen::Generator<String> {
+  gen::element("YRN-RED", ["YRN-OAT", "CND-FIG", "CND-PINE"])
+}
+
+fn baskets() -> gen::Generator<shop::Basket> {
+  gen::list(gen::pair(skus(), gen::int_between(1, 3)))
+}
+
+test "1. pounds and pence" {
+  assert shop::format_price(340) == "£3.40"
+}
+
+test "2. pence only" {
+  assert shop::format_price(5) == "£0.05"
+  assert shop::format_price(99) == "£0.99"
+}
+
+test "3. whole pounds" {
+  assert shop::format_price(1200) == "£12.00"
+  assert shop::format_price(0) == "£0.00"
+}
+
+test "4. a price written and read back" {
+  use pence <- property::for_all(gen::int_between(0, 1_000_000))
+  let written = shop::format_price(pence)
+  let pounds = pence / 100
+  let rest = pence % 100
+  let digits = case rest < 10 {
+    True => "0{rest}"
+    False => "{rest}"
+  }
+  assert written == "£{pounds}." + digits
+}
+
+test "5. a product on the shelf" {
+  let expected = Product { sku: "CND-FIG", name: "Fig candle", price: 1400, stock: 5 }
+  assert shop::find(shelf(), "CND-FIG") == Some(expected)
+}
+
+test "6. a product that is not sold here" {
+  assert shop::find(shelf(), "CND-LAVA") == None
+  assert shop::find([], "YRN-RED") == None
+}
+
+test "7. lines of the same product are merged" {
+  let basket = [("YRN-RED", 2), ("CND-FIG", 1), ("YRN-RED", 3)]
+  assert shop::combine(basket) == [("YRN-RED", 5), ("CND-FIG", 1)]
+}
+
+test "8. a tidy basket stays as it is" {
+  let basket = [("CND-FIG", 1), ("YRN-RED", 2)]
+  assert shop::combine(basket) == basket
+  assert shop::combine([]) == []
+}
+
+test "9. combining keeps the total and leaves one line per product" {
+  use basket <- property::for_all(baskets())
+  let combined = shop::combine(basket)
+  let count = fn(lines: shop::Basket) { list::fold(lines, 0, fn(sum, (_, n)) { sum + n }) }
+  let codes = list::map(combined, fn((sku, _)) { sku })
+  assert count(combined) == count(basket)
+  assert list::unique(codes) == codes
+  assert codes == list::unique(list::map(basket, fn((sku, _)) { sku }))
+}
+
+test "10. a subtotal" {
+  assert shop::subtotal(shelf(), [("YRN-RED", 2), ("CND-FIG", 1)]) == Ok(2700)
+}
+
+test "11. an empty basket" {
+  assert shop::subtotal(shelf(), []) == Err(EmptyBasket)
+}
+
+test "12. an unknown product" {
+  assert shop::subtotal(shelf(), [("YRN-RED", 1), ("CND-LAVA", 1)]) ==
+    Err(UnknownProduct("CND-LAVA"))
+}
+
+test "13. not enough in stock" {
+  let error = NotEnough { sku: "YRN-OAT", wanted: 4, available: 3 }
+  assert shop::subtotal(shelf(), [("YRN-OAT", 4)]) == Err(error)
+}
+
+test "14. out of stock" {
+  let error = NotEnough { sku: "NDL-4MM", wanted: 1, available: 0 }
+  assert shop::subtotal(shelf(), [("NDL-4MM", 1)]) == Err(error)
+}
+
+test "15. the stock is checked after combining" {
+  let basket = [("YRN-OAT", 2), ("CND-FIG", 1), ("YRN-OAT", 2)]
+  let error = NotEnough { sku: "YRN-OAT", wanted: 4, available: 3 }
+  assert shop::subtotal(shelf(), basket) == Err(error)
+}
+
+test "16. the first problem wins" {
+  let basket = [("YRN-OAT", 9), ("CND-LAVA", 1)]
+  let error = NotEnough { sku: "YRN-OAT", wanted: 9, available: 3 }
+  assert shop::subtotal(shelf(), basket) == Err(error)
+}
+
+test "17. exactly the whole stock" {
+  assert shop::subtotal(shelf(), [("CND-PINE", 3)]) == Ok(4200)
+}
+
+test "18. no code" {
+  assert shop::apply_code(2700, "") == Ok(2700)
+}
+
+test "19. ten percent off" {
+  assert shop::apply_code(2700, "COSY10") == Ok(2430)
+}
+
+test "20. the discount is rounded down" {
+  assert shop::apply_code(655, "COSY10") == Ok(590)
+}
+
+test "21. the big knit discount" {
+  assert shop::apply_code(3000, "BIGKNIT") == Ok(2500)
+  assert shop::apply_code(4150, "BIGKNIT") == Ok(3650)
+}
+
+test "22. too small for the big knit discount" {
+  assert shop::apply_code(2999, "BIGKNIT") == Err(CodeNotValid("BIGKNIT"))
+}
+
+test "23. an unknown code" {
+  assert shop::apply_code(5000, "FREESTUFF") == Err(UnknownCode("FREESTUFF"))
+  assert shop::apply_code(5000, "cosy10") == Err(UnknownCode("cosy10"))
+}
+
+test "24. a discount never makes things dearer or free" {
+  let cases = gen::pair(gen::int_between(1, 100_000), gen::element("", ["COSY10", "BIGKNIT"]))
+  use (amount, code) <- property::for_all(cases)
+  case shop::apply_code(amount, code) {
+    Ok(price) => {
+      assert price <= amount
+      assert price > 0
+    }
+    Err(_) => Nil
+  }
+}
+
+test "25. a checkout takes the stock out" {
+  let assert Ok((after, price)) = shop::checkout(shelf(), [("YRN-RED", 2), ("CND-FIG", 1)], "")
+  assert price == 2700
+  assert shop::find(after, "YRN-RED") == Some(Product {
+    sku: "YRN-RED",
+    name: "Red merino yarn",
+    price: 650,
+    stock: 10,
+  })
+  assert list::map(after, fn(p) { p.stock }) == [10, 3, 0, 4, 3]
+}
+
+test "26. a checkout with a code" {
+  let assert Ok((_, price)) = shop::checkout(shelf(), [("CND-FIG", 2), ("CND-PINE", 1)], "BIGKNIT")
+  assert price == 3700
+}
+
+test "27. a checkout of repeated lines" {
+  let assert Ok((after, price)) =
+    shop::checkout(shelf(), [("CND-FIG", 1), ("CND-FIG", 1)], "COSY10")
+  assert price == 2520
+  assert shop::find(after, "CND-FIG") == Some(Product {
+    sku: "CND-FIG",
+    name: "Fig candle",
+    price: 1400,
+    stock: 3,
+  })
+}
+
+test "28. a failed checkout changes nothing" {
+  assert shop::checkout(shelf(), [("YRN-OAT", 9)], "") == Err(NotEnough {
+    sku: "YRN-OAT",
+    wanted: 9,
+    available: 3,
+  })
+  assert shop::checkout(shelf(), [("YRN-OAT", 1)], "HALFPRICE") == Err(UnknownCode("HALFPRICE"))
+  assert shop::checkout(shelf(), [], "") == Err(EmptyBasket)
+}
+
+test "29. the stock goes down by what was bought" {
+  use basket <- property::for_all(baskets())
+  case shop::checkout(shelf(), basket, "") {
+    Ok((after, _)) => {
+      let before_total = list::fold(shelf(), 0, fn(sum, p) { sum + p.stock })
+      let after_total = list::fold(after, 0, fn(sum, p) { sum + p.stock })
+      let bought = list::fold(basket, 0, fn(sum, (_, n)) { sum + n })
+      assert before_total - after_total == bought
+      assert list::all(after, fn(p) { p.stock >= 0 })
+    }
+    Err(_) => Nil
+  }
+}
+
+test "30. restocking the emptiest first" {
+  assert shop::restock(shelf(), 4) == ["4 mm needles", "Oatmeal yarn", "Pine candle"]
+}
+
+test "31. ties keep the shelf order" {
+  assert shop::restock(shelf(), 6) == ["4 mm needles", "Oatmeal yarn", "Pine candle", "Fig candle"]
+}
+
+test "32. nothing to restock" {
+  assert shop::restock(shelf(), 0) == []
+  assert shop::restock([], 10) == []
+}

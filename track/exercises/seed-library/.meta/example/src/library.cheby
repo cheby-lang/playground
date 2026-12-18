@@ -1,0 +1,72 @@
+//! Labels and links of the Little Fennick seed library.
+
+import std::int
+import std::list
+import std::option
+import std::result
+import std::string
+import std::url
+import std::uuid
+
+/// The namespace of the library's varieties. A function rather than a
+/// constant: a browser hashes only while a program runs, so a constant made
+/// with `uuid::v5` would not compile here.
+pub fn fennick() -> uuid::Uuid {
+  uuid::v5(uuid::url, "https://seeds.fennick.example/")
+}
+
+const site: String = "https://seeds.fennick.example"
+
+/// The UUID of the variety called `name`, ignoring spaces around it and letter case.
+pub fn variety_id(name: String) -> uuid::Uuid {
+  let tidy = string::lowercase(string::trim(name))
+  uuid::v5(fennick(), tidy)
+}
+
+/// A label written in the standard form of a UUID.
+pub fn tidy_label(label: String) -> Result<String, Nil> {
+  label
+  |> string::trim
+  |> uuid::parse
+  |> result::map(_, uuid::show)
+}
+
+/// A fresh identity for a loan.
+pub fn new_loan() -> uuid::Uuid {
+  uuid::v4()
+}
+
+/// The link to the search for `words`, at page `page`.
+pub fn search_link(words: String, page: Int) -> String {
+  let query = url::encode_query([("q", words), ("page", int::show(page))])
+  "{site}/search?{query}"
+}
+
+/// The link to the page of packet `id` on `shelf`.
+pub fn packet_link(shelf: String, id: uuid::Uuid) -> String {
+  let segment = url::encode_segment(shelf)
+  "{site}/shelves/{segment}/{id}"
+}
+
+/// The words and the page of a search link.
+pub fn read_search(link: String) -> Result<(String, Int), Nil> {
+  use (_, query) <- result::try(option::to_result(string::split_once(link, "?"), Nil))
+  use pairs <- result::try(url::decode_query(query))
+  use words <- result::try(first_value(pairs, "q"))
+  use page_text <- result::try(first_value(pairs, "page"))
+  use page <- result::try(int::parse(page_text))
+  Ok((words, page))
+}
+
+/// The value of the first pair called `name`.
+fn first_value(pairs: List<(String, String)>, name: String) -> Result<String, Nil> {
+  pairs
+  |> list::find_map(_, fn(pair) {
+    let (key, value) = pair
+    case key == name {
+      True => Some(value)
+      False => None
+    }
+  })
+  |> option::to_result(_, Nil)
+}

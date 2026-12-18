@@ -1,0 +1,9 @@
+slug = "seed-library"
+title = "Seed Library"
+kind = "concept"
+blurb = "Label seed packets with UUIDs and link to them with safely encoded URLs."
+concepts = ["uuid-and-url"]
+prerequisites = ["string-processing", "result", "tuples", "lists", "bytes-and-encodings"]
+difficulty = 2
+editable = ["src/library.cheby"]
+tests = ["src/library_test.cheby"]

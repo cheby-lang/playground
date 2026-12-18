@@ -1,0 +1,32 @@
+//! The keyboard of the calculator: text into tokens.
+
+/// One key of the calculator.
+pub type Token {
+  Number(Int),
+  Plus,
+  Minus,
+  Star,
+  Slash,
+  Percent,
+  LeftParen,
+  RightParen,
+}
+
+/// A token, and the column of the text where it starts, counted from 1.
+pub type Lexeme {
+  token: Token,
+  column: Int,
+}
+
+/// The most digits that a number of the calculator has: its fifteen brass wheels.
+pub const max_digits: Int = 15
+
+/// The tokens of `text`, with the spaces between them skipped.
+pub fn tokenize(text: String) -> Result<List<Lexeme>, String> {
+  todo as "walk the characters with their column"
+}
+
+/// How `token` is written, such as `"+"` or `"42"`.
+pub fn symbol(token: Token) -> String {
+  todo as "one case arm per token"
+}

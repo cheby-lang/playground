@@ -1,0 +1,35 @@
+//! The timetable of the Kettle Hill Railway: times of day and the gaps between them.
+
+/// The minutes since midnight of a time written `"HH:MM"`.
+pub fn parse_time(text: String) -> Result<Int, String> {
+  todo as "split on : and check both parts"
+}
+
+/// The minutes from `from` to `to`, both minutes since midnight, going forward and past midnight
+/// when needed.
+pub fn minutes_between(from: Int, to: Int) -> Int {
+  todo as "subtract, and add a day when the result is negative"
+}
+
+/// Panics when `parser` breaks one of the rules of `parse_time`.
+pub fn inspect_parser(parser: fn(String) -> Result<Int, String>) {
+  todo as "assert what parser gives for each rule and its edges"
+}
+
+/// Panics when `gap` breaks one of the rules of `minutes_between`.
+pub fn inspect_gap(gap: fn(Int, Int) -> Int) {
+  todo as "assert what gap gives around midnight and in a plain day"
+}
+
+/// The minutes that a train leaving at `departure` takes to reach `arrival`.
+pub fn journey(departure: String, arrival: String) -> Result<Int, String> {
+  todo as "parse both times, then take the minutes between them"
+}
+
+test "my parser passes my inspection" {
+  inspect_parser(parse_time)
+}
+
+test "my gap passes my inspection" {
+  inspect_gap(minutes_between)
+}

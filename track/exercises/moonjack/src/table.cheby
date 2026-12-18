@@ -1,0 +1,37 @@
+//! The referee of Moonjack, the card game of Tranquility Base.
+
+/// A playing card.
+pub type Card {
+  // TODO: replace this placeholder with your own design: a rank and a suit.
+  Placeholder,
+}
+
+/// The card written as `text`, such as `"QR"` or `"10M"`.
+pub fn parse_card(text: String) -> Option<Card> {
+  todo as "read the rank and the suit"
+}
+
+/// The full name of a card, such as `"Queen of Rockets"`.
+pub fn card_name(card: Card) -> String {
+  todo as "name the rank and the suit"
+}
+
+/// The cards written in `text`, separated by spaces.
+pub fn parse_hand(text: String) -> Option<List<Card>> {
+  todo as "read every card, or none"
+}
+
+/// What a hand is worth.
+pub fn hand_value(hand: List<Card>) -> Int {
+  todo as "add up the cards, Aces last"
+}
+
+/// Who wins a round: `"player"`, `"dealer"` or `"push"`.
+pub fn winner(player: List<Card>, dealer: List<Card>) -> String {
+  todo as "describe both hands, then compare them"
+}
+
+/// The dealer's hand after she has drawn from `deck`.
+pub fn dealer_plays(hand: List<Card>, deck: List<Card>) -> List<Card> {
+  todo as "draw while the hand is worth less than 23"
+}

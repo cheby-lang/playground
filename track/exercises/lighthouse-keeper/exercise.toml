@@ -1,0 +1,9 @@
+slug = "lighthouse-keeper"
+title = "Lighthouse Keeper"
+kind = "concept"
+blurb = "Keep the lamp of Gull Rock turning: decide which failures are values and which are bugs that panic."
+concepts = ["panics"]
+prerequisites = ["result", "option", "case", "lists"]
+difficulty = 2
+editable = ["src/lighthouse.cheby"]
+tests = ["src/lighthouse_test.cheby"]

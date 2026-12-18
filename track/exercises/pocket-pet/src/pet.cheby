@@ -1,0 +1,73 @@
+//! The memory chip of Blip, the pocket pet.
+
+/// Blip wants to sleep.
+pub const sleepy: U8 = 0b0000_0001
+
+/// Blip wants food.
+pub const hungry: U8 = 0b0000_0010
+
+/// Blip has the hiccups.
+pub const sick: U8 = 0b0000_0100
+
+/// Blip is sulking.
+pub const grumpy: U8 = 0b0000_1000
+
+/// Converts a stat to a byte, limited to 0 and 255.
+pub fn to_stat(value: Int) -> U8 {
+  todo as "convert with u8::from_int and handle the Err"
+}
+
+/// Lowers `hunger` by `meal`, but not below 0.
+pub fn feed(hunger: U8, meal: U8) -> U8 {
+  todo as "subtract without panicking"
+}
+
+/// Raises `happiness` by `fun`, but not above 255.
+pub fn play(happiness: U8, fun: U8) -> U8 {
+  todo as "add without panicking"
+}
+
+/// Moves the frame counter on by `ticks`, rolling over after 255.
+pub fn advance(frame: U8, ticks: U8) -> U8 {
+  todo as "add and roll over"
+}
+
+/// Tells whether the bit of `mood` is set in `moods`.
+pub fn has_mood(moods: U8, mood: U8) -> Bool {
+  todo as "use &"
+}
+
+/// Sets the bit of `mood` in `moods`.
+pub fn add_mood(moods: U8, mood: U8) -> U8 {
+  todo as "use |"
+}
+
+/// Clears the bit of `mood` in `moods`.
+pub fn remove_mood(moods: U8, mood: U8) -> U8 {
+  todo as "keep every other bit"
+}
+
+/// Counts the bits set in `moods`.
+pub fn mood_count(moods: U8) -> Int {
+  todo as "look at the lowest bit, then shift right"
+}
+
+/// Reads a byte from the thermometer as degrees Celsius.
+pub fn celsius(raw: U8) -> I8 {
+  todo as "read the same bits as an I8"
+}
+
+/// Packs three channels into a 16-bit colour, 5 bits of red, 6 of green and 5 of blue.
+pub fn pack_colour(red: U8, green: U8, blue: U8) -> U16 {
+  todo as "widen, shift and combine"
+}
+
+/// The red channel of a packed colour, with its dropped bits as zeros.
+pub fn red_of(colour: U16) -> U8 {
+  todo as "shift the red bits down and narrow"
+}
+
+/// Turns days into milliseconds, exactly.
+pub fn lifetime_ms(days: Int) -> I64 {
+  todo as "widen to I64 before multiplying"
+}

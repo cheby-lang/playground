@@ -1,0 +1,124 @@
+//! The tests of the sky console. The Test button runs them as JavaScript, as the dashboard does.
+
+import std::gen
+import std::int
+import std::list
+import std::property
+import std::string
+
+import mirador_observatory::sky
+
+/// The rules of an altitude, written once more for the properties.
+fn altitude(text: String) -> Result<Int, String> {
+  let number = string::remove_suffix(text, "°")
+  case int::digits(number), string::length(number) <= 3 {
+    Ok(_), True => case int::parse(number) {
+      Ok(degrees) when degrees <= 90 => Ok(degrees)
+      _ => Err("bad altitude: {text}")
+    }
+    _, _ => Err("bad altitude: {text}")
+  }
+}
+
+@target(js)
+test "1. the dashboard runs JavaScript" {
+  assert sky::host() == "javascript"
+}
+
+@target(native)
+test "1. the dome runs native code" {
+  assert sky::host() == "native"
+}
+
+test "2. an altitude is a number of degrees" {
+  assert sky::parse_altitude("0") == Ok(0)
+  assert sky::parse_altitude("45") == Ok(45)
+  assert sky::parse_altitude("90") == Ok(90)
+  assert sky::parse_altitude("07") == Ok(7)
+}
+
+test "2. a degree sign may follow" {
+  assert sky::parse_altitude("45°") == Ok(45)
+  assert sky::parse_altitude("90°") == Ok(90)
+}
+
+test "2. an altitude above the zenith is refused" {
+  assert sky::parse_altitude("91") == Err("bad altitude: 91")
+  assert sky::parse_altitude("180°") == Err("bad altitude: 180°")
+  assert sky::parse_altitude("123456789012345678901234567890") ==
+    Err("bad altitude: 123456789012345678901234567890")
+}
+
+test "2. anything but digits is refused" {
+  assert sky::parse_altitude("") == Err("bad altitude: ")
+  assert sky::parse_altitude("°") == Err("bad altitude: °")
+  assert sky::parse_altitude("-5") == Err("bad altitude: -5")
+  assert sky::parse_altitude("+5") == Err("bad altitude: +5")
+  assert sky::parse_altitude("4.5") == Err("bad altitude: 4.5")
+  assert sky::parse_altitude(" 45") == Err("bad altitude:  45")
+  assert sky::parse_altitude("45°°") == Err("bad altitude: 45°°")
+  assert sky::parse_altitude("°45") == Err("bad altitude: °45")
+  assert sky::parse_altitude("high") == Err("bad altitude: high")
+}
+
+test "2. any text reads by the same rules" {
+  use text <- property::for_all(gen::string_of("0123456789°.- x"))
+  assert sky::parse_altitude(text) == altitude(text)
+}
+
+test "3. no stars, no brightest" {
+  assert sky::brightest([]) == None
+}
+
+test "3. one star is the brightest" {
+  assert sky::brightest([1.25]) == Some(1.25)
+}
+
+test "3. the brightest star has the smallest magnitude" {
+  assert sky::brightest([0.03, -1.46, 1.25, -0.72]) == Some(-1.46)
+  assert sky::brightest([4.5, 2.0, 3.5]) == Some(2.0)
+}
+
+test "3. the brightest is the smallest of any list" {
+  let magnitudes = gen::list(gen::float_between(-27.0, 30.0))
+  use stars <- property::for_all(magnitudes)
+  assert sky::brightest(stars) == list::min(stars)
+}
+
+test "4. names are split at commas and trimmed" {
+  assert sky::star_names("Vega,Deneb,Altair") == ["Vega", "Deneb", "Altair"]
+  assert sky::star_names("Vega, Deneb ,  Altair ") == ["Vega", "Deneb", "Altair"]
+}
+
+test "4. a name may have spaces inside" {
+  assert sky::star_names("Alpha Centauri, Barnard's Star") == ["Alpha Centauri", "Barnard's Star"]
+}
+
+test "4. empty names are dropped" {
+  assert sky::star_names("") == []
+  assert sky::star_names(" , ,Polaris,") == ["Polaris"]
+}
+
+test "4. names joined with commas come back" {
+  let letters = gen::string_of("abcXYZ")
+  let names = gen::list(gen::filter(letters, fn(name) { !string::is_empty(name) }))
+  use stars <- property::for_all(names)
+  assert sky::star_names(string::join(stars, " , ")) == stars
+}
+
+test "5. clouds every third night" {
+  assert sky::forecast(3) == "clouds on night 3"
+  assert sky::forecast(0) == "clouds on night 0"
+}
+
+test "5. clear skies on the other nights" {
+  assert sky::forecast(1) == "clear skies on night 1"
+  assert sky::forecast(14) == "clear skies on night 14"
+}
+
+test "5. a forecast for each night of a week" {
+  let week = list::map(list::range(1, 8), sky::forecast)
+  let clouds = list::count(week, fn(text) { string::starts_with(text, "clouds") })
+  assert clouds == 2
+  assert list::length(week) == 7
+}

@@ -1,0 +1,55 @@
+//! The rules of the sorting machine of the post office of Little Wobbling.
+
+/// Something to be posted.
+pub type Parcel {
+  Letter { stamps: Int },
+  Packet { grams: Int, fragile: Bool },
+  /// A cardboard tube, with its length in centimetres.
+  Tube(Int),
+}
+
+/// Where a parcel goes.
+pub type Address {
+  number: Int,
+  street: String,
+  town: String,
+}
+
+/// A parcel and its address.
+pub type Delivery {
+  parcel: Parcel,
+  to: Address,
+}
+
+/// What can be wrong with a handwritten label.
+pub type LabelError {
+  NoComma,
+  NoStreet,
+  BadNumber(String),
+  NoTown,
+}
+
+/// Whether a day, such as `"Mon"`, is a `"round day"` or a `"rest day"`.
+pub fn day_kind(day: String) -> String {
+  todo as "alternatives of string literals"
+}
+
+/// How the machine treats a delivery.
+pub fn handling(delivery: Delivery) -> String {
+  todo as "nested patterns, most specific first"
+}
+
+/// The price of sending a parcel, in pence.
+pub fn postage(parcel: Parcel, express: Bool) -> Int {
+  todo as "match on the parcel and the speed together"
+}
+
+/// The parcels that are too heavy for the van's shelves.
+pub fn heavy_sack(parcels: List<Parcel>) -> List<Parcel> {
+  todo as "keep the heavy parcels with as"
+}
+
+/// The address on a label such as `"12 Elm Street, Riverton"`.
+pub fn read_label(label: String) -> Result<Address, LabelError> {
+  todo as "one let guard per step"
+}

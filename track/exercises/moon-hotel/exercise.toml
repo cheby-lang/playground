@@ -1,0 +1,9 @@
+slug = "moon-hotel"
+title = "Moon Hotel"
+kind = "practice"
+blurb = "Keep the booking calendar of a hotel on the Moon, in two modules, and pass the property tests of its fussy manager."
+concepts = ["modules", "property-tests", "records", "lists", "option", "result"]
+prerequisites = ["modules", "property-tests"]
+difficulty = 3
+editable = ["src/stay.cheby", "src/calendar.cheby"]
+tests = ["src/calendar_test.cheby"]

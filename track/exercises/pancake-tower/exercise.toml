@@ -1,0 +1,9 @@
+slug = "pancake-tower"
+title = "Pancake Tower"
+kind = "concept"
+blurb = "Build one stack that holds pancakes, plates and anything else a busy diner piles up."
+concepts = ["generics"]
+prerequisites = ["option", "tuples", "recursion"]
+difficulty = 3
+editable = ["src/stack.cheby"]
+tests = ["src/stack_test.cheby"]

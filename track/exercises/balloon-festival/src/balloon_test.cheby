@@ -1,0 +1,146 @@
+//! Tests of the balloon pilot's calculator.
+
+import std::float
+import std::gen
+import std::property
+
+import balloon_festival::balloon
+
+/// Whether `a` and `b` differ by less than a billionth of their size.
+fn close(a: Float, b: Float) -> Bool {
+  let scale = float::max(1.0, float::abs(b))
+  float::abs(a - b) < scale * 1.0e-9
+}
+
+test "1. a balloon of radius 10" {
+  assert close(balloon::envelope_volume(10.0), 4188.790204786391)
+}
+
+test "1. a balloon of radius 1" {
+  assert close(balloon::envelope_volume(1.0), 4.1887902047863905)
+}
+
+test "1. a balloon of radius 0.5" {
+  assert close(balloon::envelope_volume(0.5), 0.5235987755982988)
+}
+
+test "1. a flat envelope holds nothing" {
+  assert balloon::envelope_volume(0.0) == 0.0
+}
+
+test "1. twice the radius holds eight times the air" {
+  use radius <- property::for_all(gen::float_between(0.1, 50.0))
+  let small = balloon::envelope_volume(radius)
+  let large = balloon::envelope_volume(radius * 2.0)
+  assert close(large, small * 8.0)
+}
+
+test "2. Marmalade carries seven" {
+  assert balloon::passengers(3053.6) == 7
+}
+
+test "2. exactly enough lift for one passenger" {
+  assert balloon::passengers(940.0) == 1
+}
+
+test "2. just short of one passenger" {
+  assert balloon::passengers(939.0) == 0
+}
+
+test "2. a balloon that only lifts its basket" {
+  assert balloon::passengers(600.0) == 0
+}
+
+test "2. a balloon too small to lift its basket carries no one" {
+  assert balloon::passengers(100.0) == 0
+  assert balloon::passengers(0.0) == 0
+}
+
+test "2. a giant balloon" {
+  assert balloon::passengers(1_000_000.0) == 2939
+}
+
+test "2. the passengers always fit under the lift" {
+  use volume <- property::for_all(gen::float_between(600.0, 100_000.0))
+  let count = balloon::passengers(volume)
+  let weight = 150.0 + float::from_int(count) * 85.0
+  assert count >= 0
+  assert weight <= volume * 0.25
+  assert weight + 85.0 > volume * 0.25
+}
+
+test "3. half an hour" {
+  assert balloon::fare(30) == 87.0
+}
+
+test "3. one minute" {
+  assert balloon::fare(1) == 14.5
+}
+
+test "3. boarding alone" {
+  assert balloon::fare(0) == 12.0
+}
+
+test "3. two hours" {
+  assert balloon::fare(120) == 312.0
+}
+
+test "4. a round price" {
+  assert balloon::price_tag(87.0) == "87.00 crowns"
+}
+
+test "4. a price with cents" {
+  assert balloon::price_tag(14.5) == "14.50 crowns"
+}
+
+test "4. a price rounded to two decimals" {
+  assert balloon::price_tag(0.125) == "0.13 crowns"
+  assert balloon::price_tag(2.0 / 3.0) == "0.67 crowns"
+}
+
+test "5. a thousand metres" {
+  assert balloon::feet(1000.0) == 3281
+}
+
+test "5. the ground" {
+  assert balloon::feet(0.0) == 0
+}
+
+test "5. one foot exactly" {
+  assert balloon::feet(0.3048) == 1
+}
+
+test "5. halfway rounds away from zero" {
+  assert balloon::feet(0.1524) == 1
+  assert balloon::feet(-0.1524) == -1
+}
+
+test "5. below sea level" {
+  assert balloon::feet(-10.0) == -33
+}
+
+test "5. a broken altimeter" {
+  assert balloon::feet(float::nan) == 0
+  assert balloon::feet(float::infinity) == 0
+  assert balloon::feet(float::neg_infinity) == 0
+}
+
+test "6. a steady climb" {
+  assert balloon::climb_rate(100.0, 400.0, 6) == 50.0
+}
+
+test "6. a descent" {
+  assert balloon::climb_rate(800.0, 500.0, 4) == -75.0
+}
+
+test "6. a rate with a fraction" {
+  assert balloon::climb_rate(0.0, 5.0, 2) == 2.5
+}
+
+test "6. no time, no rate" {
+  assert balloon::climb_rate(100.0, 400.0, 0) == 0.0
+}
+
+test "6. hovering" {
+  assert balloon::climb_rate(250.0, 250.0, 10) == 0.0
+}

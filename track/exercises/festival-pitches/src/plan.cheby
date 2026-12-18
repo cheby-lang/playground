@@ -1,0 +1,56 @@
+//! The plan of the camping field of the Bramblefield folk festival.
+
+/// A length on the field, in metres.
+pub type Metres = Int
+
+/// A pitch: the camper's name, then the pitch's width and depth.
+pub type Pitch = (String, Metres, Metres)
+
+/// Every pitch of the field.
+pub type Field = List<Pitch>
+
+/// Values looked up by a camper's name.
+pub type Lookup<V> = List<(String, V)>
+
+/// A rule that a pitch must follow.
+pub type Rule = fn(Pitch) -> Bool
+
+/// A number of tent pegs, kept apart from numbers of metres.
+pub type Pegs {
+  Pegs(Int),
+}
+
+/// The area of a pitch, in square metres.
+pub fn area(pitch: Pitch) -> Int {
+  todo as "take the pitch apart"
+}
+
+/// The area of every pitch of the field together.
+pub fn total_area(field: Field) -> Int {
+  todo as "add up the areas"
+}
+
+/// The value for `name`, if the table has one.
+pub fn lookup<V>(table: Lookup<V>, name: String) -> Option<V> {
+  todo as "find the first entry with the name"
+}
+
+/// The pegs that rope off a pitch: one per metre of its edge.
+pub fn pegs_for(pitch: Pitch) -> Pegs {
+  todo as "measure the edge and wrap it"
+}
+
+/// All the pegs together.
+pub fn total_pegs(pegs: List<Pegs>) -> Pegs {
+  todo as "unwrap, add up, wrap again"
+}
+
+/// A rule that a pitch is at least `width` wide and `depth` deep.
+pub fn at_least(width: Metres, depth: Metres) -> Rule {
+  todo as "return a function"
+}
+
+/// The campers whose pitch breaks at least one rule.
+pub fn rule_breakers(field: Field, rules: List<Rule>) -> List<String> {
+  todo as "keep the names of the pitches that fail a rule"
+}

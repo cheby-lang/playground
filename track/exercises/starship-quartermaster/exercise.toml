@@ -1,0 +1,9 @@
+slug = "starship-quartermaster"
+title = "Starship Quartermaster"
+kind = "practice"
+blurb = "Read the crew's console commands, keep the stores of a deep-space freighter and print its manifest."
+concepts = ["maps", "string-processing", "result", "variants", "sorting", "pipes"]
+prerequisites = ["maps", "string-processing", "result", "variants", "sorting", "pipes"]
+difficulty = 4
+editable = ["src/stores.cheby"]
+tests = ["src/stores_test.cheby"]

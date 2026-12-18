@@ -1,0 +1,113 @@
+//! The gears of the calculator: tokens into an expression, with `*`, `/` and `%` before `+` and
+//! `-`.
+
+import std::result
+
+import clockwork_calculator::lexer
+import clockwork_calculator::lexer::{
+  LeftParen,
+  Lexeme,
+  Minus,
+  Number,
+  Percent,
+  Plus,
+  RightParen,
+  Slash,
+  Star,
+}
+
+/// An expression. A `Num` is never negative: a minus sign makes a `Neg`.
+pub type Expr {
+  Num(Int),
+  Neg(Expr),
+  Add(Expr, Expr),
+  Sub(Expr, Expr),
+  Mul(Expr, Expr),
+  Div(Expr, Expr),
+  Rem(Expr, Expr),
+}
+
+/// What is parsed so far, and the lexemes after it.
+type Parsed = Result<(Expr, List<Lexeme>), String>
+
+/// The expression of `lexemes`, or what stopped the gears.
+pub fn parse(lexemes: List<Lexeme>) -> Result<Expr, String> {
+  use (expr, rest) <- result::try(sum(lexemes))
+  case rest {
+    [] => Ok(expr)
+    [next, ..] => Err(unexpected(next))
+  }
+}
+
+priv fn sum(lexemes: List<Lexeme>) -> Parsed {
+  use (left, rest) <- result::try(product(lexemes))
+  more_sum(left, rest)
+}
+
+priv fn more_sum(left: Expr, lexemes: List<Lexeme>) -> Parsed {
+  case lexemes {
+    [Lexeme { token: Plus, .. }, ..rest] => {
+      use (right, after) <- result::try(product(rest))
+      more_sum(Add(left, right), after)
+    }
+    [Lexeme { token: Minus, .. }, ..rest] => {
+      use (right, after) <- result::try(product(rest))
+      more_sum(Sub(left, right), after)
+    }
+    _ => Ok((left, lexemes))
+  }
+}
+
+priv fn product(lexemes: List<Lexeme>) -> Parsed {
+  use (left, rest) <- result::try(sign(lexemes))
+  more_product(left, rest)
+}
+
+priv fn more_product(left: Expr, lexemes: List<Lexeme>) -> Parsed {
+  case lexemes {
+    [Lexeme { token: Star, .. }, ..rest] => {
+      use (right, after) <- result::try(sign(rest))
+      more_product(Mul(left, right), after)
+    }
+    [Lexeme { token: Slash, .. }, ..rest] => {
+      use (right, after) <- result::try(sign(rest))
+      more_product(Div(left, right), after)
+    }
+    [Lexeme { token: Percent, .. }, ..rest] => {
+      use (right, after) <- result::try(sign(rest))
+      more_product(Rem(left, right), after)
+    }
+    _ => Ok((left, lexemes))
+  }
+}
+
+priv fn sign(lexemes: List<Lexeme>) -> Parsed {
+  case lexemes {
+    [Lexeme { token: Minus, .. }, ..rest] => {
+      use (inner, after) <- result::try(sign(rest))
+      Ok((Neg(inner), after))
+    }
+    _ => atom(lexemes)
+  }
+}
+
+priv fn atom(lexemes: List<Lexeme>) -> Parsed {
+  case lexemes {
+    [Lexeme { token: Number(n), .. }, ..rest] => Ok((Num(n), rest))
+    [Lexeme { token: LeftParen, .. }, ..rest] => {
+      use (inner, after) <- result::try(sum(rest))
+      case after {
+        [Lexeme { token: RightParen, .. }, ..more] => Ok((inner, more))
+        [next, ..] => Err(unexpected(next))
+        [] => Err("unexpected end")
+      }
+    }
+    [next, ..] => Err(unexpected(next))
+    [] => Err("unexpected end")
+  }
+}
+
+priv fn unexpected(lexeme: Lexeme) -> String {
+  let text = lexer::symbol(lexeme.token)
+  "unexpected {text} at column {lexeme.column}"
+}

@@ -1,0 +1,89 @@
+//! Tests of Pip's plan for the morning.
+
+import std::gen
+import std::property
+
+import garden_robot::garden
+
+test "1. the tank holds 15 litres" {
+  assert garden::tank_litres == 15
+}
+
+test "2. one plant needs 2 litres" {
+  assert garden::water_needed(1) == 2
+}
+
+test "2. seven plants need 14 litres" {
+  assert garden::water_needed(7) == 14
+}
+
+test "2. no plants need no water" {
+  assert garden::water_needed(0) == 0
+}
+
+test "3. seven plants need one trip" {
+  assert garden::trips(7) == 1
+}
+
+test "3. eight plants need two trips" {
+  assert garden::trips(8) == 2
+}
+
+test "3. a garden with no plants needs no trip" {
+  assert garden::trips(0) == 0
+}
+
+test "3. one plant needs a whole trip" {
+  assert garden::trips(1) == 1
+}
+
+test "3. fifteen plants empty exactly two tanks" {
+  assert garden::trips(15) == 2
+}
+
+test "3. the trips carry enough water, and no trip too many" {
+  use plants <- property::for_all(gen::int_between(1, 10_000))
+  let trips = garden::trips(plants)
+  let water = garden::water_needed(plants)
+  assert trips * garden::tank_litres >= water
+  assert (trips - 1) * garden::tank_litres < water
+}
+
+test "4. seven plants leave 1 litre" {
+  assert garden::leftover(7) == 1
+}
+
+test "4. eight plants leave 14 litres" {
+  assert garden::leftover(8) == 14
+}
+
+test "4. fifteen plants leave the tank empty" {
+  assert garden::leftover(15) == 0
+}
+
+test "4. no plants leave nothing, because Pip never filled up" {
+  assert garden::leftover(0) == 0
+}
+
+test "4. less than a full tank is ever left over" {
+  use plants <- property::for_all(gen::int_between(0, 10_000))
+  let left = garden::leftover(plants)
+  assert left >= 0
+  assert left < garden::tank_litres
+}
+
+test "5. eight plants take 32 minutes" {
+  assert garden::morning_minutes(8) == 32
+}
+
+test "5. one plant takes 7 minutes" {
+  assert garden::morning_minutes(1) == 7
+}
+
+test "5. no plants take no time" {
+  assert garden::morning_minutes(0) == 0
+}
+
+test "5. a hundred plants take 356 minutes" {
+  assert garden::morning_minutes(100) == 356
+}

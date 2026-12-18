@@ -1,0 +1,33 @@
+//! Registry codes of the ships that dock at Hesperine Station.
+
+import std::bigint
+
+/// `text` without spaces, in capital letters.
+pub fn tidy(text: String) -> String {
+  todo as "remove spaces, then capitals"
+}
+
+/// The number that `text` stands for, each letter written as two digits.
+pub fn to_number(text: String) -> Result<bigint::BigInt, Nil> {
+  todo as "digits for themselves, letters from 10 to 35"
+}
+
+/// The two check digits of `hull`.
+pub fn check_digits(hull: String) -> Result<String, Nil> {
+  todo as "98 minus the remainder of hull + SR00"
+}
+
+/// The registry code of `hull`.
+pub fn register(hull: String) -> Result<String, Nil> {
+  todo as "SR, the check digits, the hull"
+}
+
+/// Tells whether `code` is a valid registry code.
+pub fn is_valid(code: String) -> Bool {
+  todo as "move four characters to the end, then check the remainder"
+}
+
+/// `code` in groups of four characters.
+pub fn printed(code: String) -> String {
+  todo as "tidy, then group"
+}

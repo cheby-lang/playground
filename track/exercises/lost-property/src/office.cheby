@@ -1,0 +1,42 @@
+//! The shelves of the lost-property office at Willowmere station.
+
+/// Something that was found and handed in.
+pub type Item {
+  /// The number on the tag that the office tied to it.
+  tag: Int,
+  /// What kind of thing it is, such as `"umbrella"`.
+  what: String,
+  colour: String,
+  /// Who it belongs to, when the finder knew.
+  owner: Option<String>,
+}
+
+/// The item with the tag `tag`.
+pub fn find_item(items: List<Item>, tag: Int) -> Option<Item> {
+  todo as "find the item whose tag matches"
+}
+
+/// The owner of the item with the tag `tag`, when the item and its owner are known.
+pub fn owner_of(items: List<Item>, tag: Int) -> Option<String> {
+  todo as "find the item, then its owner"
+}
+
+/// The label of an item's shelf.
+pub fn label(item: Item) -> String {
+  todo as "name the owner, or say it is unknown"
+}
+
+/// The tag of the first item that is a `what`.
+pub fn first_tag_of(items: List<Item>, what: String) -> Option<Int> {
+  todo as "find the item, then take its tag"
+}
+
+/// The known owners of the items, in order.
+pub fn known_owners(items: List<Item>) -> List<String> {
+  todo as "keep the owners that are known"
+}
+
+/// The item that a traveller with `ticket` who lost a `what` gets.
+pub fn claim(items: List<Item>, ticket: Option<Int>, what: String) -> Option<Item> {
+  todo as "try the ticket, then the description"
+}

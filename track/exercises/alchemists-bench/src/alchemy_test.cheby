@@ -1,0 +1,129 @@
+//! The tests of Quillon's bench.
+
+import std::gen
+import std::list
+import std::property
+
+import alchemists_bench::alchemy
+
+fn potencies() -> gen::Generator<Int> {
+  gen::int_between(-1000, 1000)
+}
+
+test "1. stirring twice applies the step twice" {
+  assert alchemy::apply_twice(fn(p) { p + 3 }, 10) == 16
+  assert alchemy::apply_twice(fn(p) { p * p }, 3) == 81
+}
+
+test "1. the order of the two stirs is the step's own" {
+  assert alchemy::apply_twice(fn(p) { p * 2 - 1 }, 5) == 17
+}
+
+test "2. a herb adds its strength" {
+  let moonwort = alchemy::add_herb(7)
+  assert moonwort(10) == 17
+  assert moonwort(-7) == 0
+}
+
+test "2. two herbs keep their own strengths" {
+  let weak = alchemy::add_herb(1)
+  let strong = alchemy::add_herb(100)
+  assert weak(5) == 6
+  assert strong(5) == 105
+}
+
+test "2. water divides the potency" {
+  let rain_water = alchemy::dilute(3)
+  assert rain_water(20) == 6
+  assert rain_water(2) == 0
+}
+
+test "2. one part of water changes nothing" {
+  use potency <- property::for_all(potencies())
+  let one_part = alchemy::dilute(1)
+  assert one_part(potency) == potency
+}
+
+test "3. combine does the first step first" {
+  let both = alchemy::combine(alchemy::add_herb(2), alchemy::dilute(4))
+  assert both(10) == 3
+  let other_way = alchemy::combine(alchemy::dilute(4), alchemy::add_herb(2))
+  assert other_way(10) == 4
+}
+
+test "3. combining a step with itself stirs twice" {
+  use potency <- property::for_all(potencies())
+  let step = fn(p) { p * 2 + 1 }
+  let twice = alchemy::combine(step, step)
+  assert twice(potency) == alchemy::apply_twice(step, potency)
+}
+
+test "4. a recipe runs its steps in order" {
+  let recipe = [alchemy::add_herb(4), alchemy::dilute(2), alchemy::add_herb(1)]
+  assert alchemy::brew(recipe, 10) == 8
+}
+
+test "4. an empty recipe changes nothing" {
+  assert alchemy::brew([], 42) == 42
+}
+
+test "4. a recipe of one step is that step" {
+  assert alchemy::brew([alchemy::dilute(5)], 50) == 10
+}
+
+test "4. a recipe of herbs adds their strengths" {
+  let strengths = gen::list(gen::int_between(0, 100))
+  use herbs <- property::for_all(strengths)
+  let recipe = list::map(herbs, alchemy::add_herb)
+  assert alchemy::brew(recipe, 0) == list::sum(herbs, 0)
+}
+
+test "5. the cap lowers what is above the limit" {
+  assert alchemy::cap_all([3, 12, 7], 8) == [3, 8, 7]
+  assert alchemy::cap_all([8, 9], 8) == [8, 8]
+  assert alchemy::cap_all([], 8) == []
+}
+
+test "5. nothing on the shelf stays above the cap" {
+  let shelves = gen::list(potencies())
+  use shelf <- property::for_all(shelves)
+  let capped = alchemy::cap_all(shelf, 50)
+  assert list::length(capped) == list::length(shelf)
+  assert list::all(capped, fn(p) { p <= 50 })
+}
+
+test "5. too strong means above the limit" {
+  let too_strong = alchemy::stronger_than(8)
+  assert list::filter([3, 12, 7, 9, 8], too_strong) == [12, 9]
+  assert !too_strong(8)
+  assert too_strong(9)
+}
+
+test "6. simmer cools once a minute" {
+  assert alchemy::simmer(100, 1) == 80
+  assert alchemy::simmer(100, 2) == 65
+  assert alchemy::simmer(0, 1) == 5
+}
+
+test "6. no time on the fire changes nothing" {
+  assert alchemy::simmer(100, 0) == 100
+}
+
+test "6. simmering in two goes is simmering once" {
+  let times = gen::triple(potencies(), gen::int_between(0, 10), gen::int_between(0, 10))
+  use (potency, first, second) <- property::for_all(times)
+  let in_two_goes = alchemy::simmer(alchemy::simmer(potency, first), second)
+  assert in_two_goes == alchemy::simmer(potency, first + second)
+}
+
+test "6. settled potions stop changing" {
+  assert alchemy::settle(100) == 20
+  assert alchemy::settle(20) == 20
+  assert alchemy::settle(0) == 17
+}
+
+test "6. a settled potion stays settled" {
+  use potency <- property::for_all(potencies())
+  let settled = alchemy::settle(potency)
+  assert alchemy::cool(settled) == settled
+}

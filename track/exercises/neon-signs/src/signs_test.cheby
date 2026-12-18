@@ -1,0 +1,112 @@
+//! Tests of the neon sign workshop.
+
+import std::gen
+import std::property
+import std::string
+
+import neon_signs::signs
+
+test "1. the shop's own door" {
+  assert signs::greeting("Lumen & Co.") == "Welcome to Lumen & Co.!"
+}
+
+test "1. another shop" {
+  assert signs::greeting("Pier Pizza") == "Welcome to Pier Pizza!"
+}
+
+test "1. a shop with no name yet" {
+  assert signs::greeting("") == "Welcome to !"
+}
+
+test "1. the name sits between the words and the !" {
+  use shop <- property::for_all(gen::ascii_string())
+  let sign = signs::greeting(shop)
+  assert string::starts_with(sign, "Welcome to " + shop)
+  assert string::ends_with(sign, "!")
+  assert string::length(sign) == string::length(shop) + 12
+}
+
+test "2. four letters cost 16 coins" {
+  assert signs::letter_cost("OPEN") == 16
+}
+
+test "2. the space between two words is free" {
+  assert signs::letter_cost("EAT HERE") == 28
+}
+
+test "2. spaces alone cost nothing" {
+  assert signs::letter_cost("   ") == 0
+}
+
+test "2. an empty sign costs nothing" {
+  assert signs::letter_cost("") == 0
+}
+
+test "2. a letter with an accent is one letter" {
+  assert signs::letter_cost("CAFÉ") == 16
+}
+
+test "2. every letter costs the same" {
+  use text <- property::for_all(gen::string_of("NEO"))
+  assert signs::letter_cost(text) == string::length(text) * signs::coins_per_letter
+}
+
+test "2. adding a space never changes the price" {
+  use text <- property::for_all(gen::string_of("AB "))
+  assert signs::letter_cost(text + " ") == signs::letter_cost(text)
+}
+
+test "3. stray spaces go, letters grow" {
+  assert signs::glow("  open late ") == "OPEN LATE"
+}
+
+test "3. tabs and line breaks go too" {
+  assert signs::glow("\tsoda\n") == "SODA"
+}
+
+test "3. spaces inside the text stay" {
+  assert signs::glow("Fish & Chips") == "FISH & CHIPS"
+}
+
+test "3. capitals stay capitals" {
+  assert signs::glow("HOT") == "HOT"
+}
+
+test "3. an empty text stays empty" {
+  assert signs::glow("") == ""
+}
+
+test "4. a framed OPEN" {
+  assert signs::framed("OPEN") == "+------+\n| OPEN |\n+------+"
+}
+
+test "4. a framed single letter" {
+  assert signs::framed("A") == "+---+\n| A |\n+---+"
+}
+
+test "4. a frame around nothing" {
+  assert signs::framed("") == "+--+\n|  |\n+--+"
+}
+
+test "4. a frame is a border, the text and the same border" {
+  use text <- property::for_all(gen::string_of("SEA "))
+  let border = "+" + string::repeat("-", string::length(text) + 2) + "+"
+  let middle = "| " + text + " |"
+  assert string::lines(signs::framed(text)) == [border, middle, border]
+}
+
+test "5. three copies of OPEN" {
+  assert signs::work_order("OPEN", 3) == "Order: \"OPEN\" x3"
+}
+
+test "5. the spaces at the end are plain to see" {
+  assert signs::work_order("TACOS ", 1) == "Order: \"TACOS \" x1"
+}
+
+test "5. quotes in the text are escaped" {
+  assert signs::work_order("Say \"cheese\"", 2) == "Order: \"Say \\\"cheese\\\"\" x2"
+}
+
+test "5. a line break in the text is escaped" {
+  assert signs::work_order("HOT\nDOGS", 10) == "Order: \"HOT\\nDOGS\" x10"
+}

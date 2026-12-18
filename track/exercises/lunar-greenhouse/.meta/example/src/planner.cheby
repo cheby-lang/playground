@@ -1,0 +1,52 @@
+//! The planner: whole beds of plants, read from Ines's catalogue.
+
+import std::list
+import std::result
+import std::string
+
+import lunar_greenhouse::plants
+import lunar_greenhouse::plants::{Plant}
+
+/// The litres of water that the tank holds.
+pub const tank_litres: Int = 900
+
+/// The harvest calendar of the catalogue `lines` sown on day `sown_on`: one
+/// `"day <d>: <name>"` per plant, by day and then by name.
+pub fn harvest_calendar(lines: List<String>, sown_on: Int) -> Result<List<String>, String> {
+  use catalogue <- result::try(load(lines))
+  catalogue
+  |> list::map(_, fn(plant) { (plants::harvest_day(plant, sown_on), plant.name) })
+  |> list::sort
+  |> list::map(_, fn(entry) {
+    let (day, name) = entry
+    "day {day}: {name}"
+  })
+  |> Ok
+}
+
+/// The litres of water that every plant of `lines` drinks in `days` days.
+pub fn water_bill(lines: List<String>, days: Int) -> Result<Int, String> {
+  use catalogue <- result::try(load(lines))
+  catalogue
+  |> list::map(_, fn(plant) { plants::water_needed(plant, days) })
+  |> list::sum(_, 0)
+  |> Ok
+}
+
+/// Whether one tank of water lasts the plants of `lines` for `days` days.
+pub fn fits_tank(lines: List<String>, days: Int) -> Result<Bool, String> {
+  use litres <- result::try(water_bill(lines, days))
+  Ok(litres <= tank_litres)
+}
+
+/// The plants of the catalogue, without its blank lines and `#` comments.
+priv fn load(lines: List<String>) -> Result<List<Plant>, String> {
+  lines
+  |> list::filter(_, is_entry)
+  |> list::try_map(_, plants::parse)
+}
+
+priv fn is_entry(line: String) -> Bool {
+  let text = string::trim(line)
+  !string::is_empty(text) && !string::starts_with(text, "#")
+}

@@ -1,0 +1,57 @@
+# The compiler of the playground and the track: `cheby check`, `cheby test`
+# and `cheby build --target js --bundle` as a WebAssembly module that a
+# browser runs in a worker, over files in memory, and `cheby lsp` on the same
+# thread (D-2447, D-2452). The compiler's crates come from the submodule
+# `cheby/`.
+#
+# Its own `[patch]` adds a WASI backend to `region` and a `dlsym` stub to
+# `cranelift-jit` (vendor/region/CHEBY.md, vendor/cranelift-jit/CHEBY.md): the
+# driver still links the JIT, which a browser never starts.
+#
+#   cargo build --manifest-path compiler/Cargo.toml --target wasm32-wasip1 --release --lib
+#   cargo run --manifest-path compiler/Cargo.toml --profile prefill --bin prefill -- <cache dir>
+
+[package]
+name = "cheby_playground"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "prefill"
+path = "src/prefill.rs"
+
+[dependencies]
+cheby_doc = { path = "../cheby/crates/cheby_doc" }
+cheby_driver = { path = "../cheby/crates/cheby_driver" }
+cheby_fmt = { path = "../cheby/crates/cheby_fmt" }
+cheby_lsp = { path = "../cheby/crates/cheby_lsp" }
+lsp-server = "0.10"
+serde_json = "1"
+
+[build-dependencies]
+siphasher = "1"
+
+[workspace]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+
+# The native `prefill`, which needs no small output.
+[profile.prefill]
+inherits = "release"
+codegen-units = 16
+lto = false
+opt-level = 2
+
+[patch.crates-io]
+cranelift-jit = { path = "../vendor/cranelift-jit" }
+region = { path = "../vendor/region" }
+unicode-segmentation = { git = "https://github.com/unicode-rs/unicode-segmentation", rev = "2368a49833e4b6dd0e933a8485dd96599e72c870" }

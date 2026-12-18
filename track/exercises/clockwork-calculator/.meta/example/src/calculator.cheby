@@ -1,0 +1,104 @@
+//! The calculator: it works out an expression, and prints one back.
+
+import std::int
+import std::result
+
+import clockwork_calculator::lexer
+import clockwork_calculator::parser
+import clockwork_calculator::parser::{Add, Div, Expr, Mul, Neg, Num, Rem, Sub}
+
+/// The largest size of a number on the fifteen wheels.
+pub const limit: Int = 999_999_999_999_999
+
+/// The value of `expr`, or why the wheels jammed.
+pub fn evaluate(expr: Expr) -> Result<Int, String> {
+  case expr {
+    Num(n) => fits(n)
+    Neg(inner) => result::map(evaluate(inner), fn(n) { -n })
+    Add(a, b) => both(a, b, fn(x, y) { fits(x + y) })
+    Sub(a, b) => both(a, b, fn(x, y) { fits(x - y) })
+    Mul(a, b) => both(a, b, multiply)
+    Div(a, b) => both(a, b, fn(x, y) { divide(y, fn() { x / y }) })
+    Rem(a, b) => both(a, b, fn(x, y) { divide(y, fn() { x % y }) })
+  }
+}
+
+/// Evaluates `a` and then `b`, and combines their values with `f`.
+priv fn both(a: Expr, b: Expr, f: fn(Int, Int) -> Result<Int, String>) -> Result<Int, String> {
+  use x <- result::try(evaluate(a))
+  use y <- result::try(evaluate(b))
+  f(x, y)
+}
+
+priv fn fits(n: Int) -> Result<Int, String> {
+  case int::abs(n) > limit {
+    True => Err("overflow")
+    False => Ok(n)
+  }
+}
+
+/// Multiplies, but checks first, since the product of two big numbers would not fit an `Int` on
+/// JavaScript.
+priv fn multiply(x: Int, y: Int) -> Result<Int, String> {
+  case x != 0 && int::abs(y) > limit / int::abs(x) {
+    True => Err("overflow")
+    False => Ok(x * y)
+  }
+}
+
+/// The result of `work`, which divides by `divisor`, called only when `divisor` is not zero.
+priv fn divide(divisor: Int, work: fn() -> Int) -> Result<Int, String> {
+  case divisor {
+    0 => Err("division by zero")
+    _ => Ok(work())
+  }
+}
+
+/// The value of the sum typed as `text`.
+pub fn calculate(text: String) -> Result<Int, String> {
+  use lexemes <- result::try(lexer::tokenize(text))
+  use expr <- result::try(parser::parse(lexemes))
+  evaluate(expr)
+}
+
+/// `expr` as it would be typed, with only the parentheses that it needs.
+pub fn show(expr: Expr) -> String {
+  case expr {
+    Num(n) => int::show(n)
+    Neg(inner) => {
+      let text = side(inner, 3)
+      "-{text}"
+    }
+    Add(a, b) => binary(a, "+", b, 1)
+    Sub(a, b) => binary(a, "-", b, 1)
+    Mul(a, b) => binary(a, "*", b, 2)
+    Div(a, b) => binary(a, "/", b, 2)
+    Rem(a, b) => binary(a, "%", b, 2)
+  }
+}
+
+/// How tightly `expr` binds: sums 1, products 2, numbers and signs 3.
+priv fn level(expr: Expr) -> Int {
+  case expr {
+    Num(_) | Neg(_) => 3
+    Mul(_, _) | Div(_, _) | Rem(_, _) => 2
+    Add(_, _) | Sub(_, _) => 1
+  }
+}
+
+/// `expr` written where at least `needed` is required, in parentheses when it binds less.
+priv fn side(expr: Expr, needed: Int) -> String {
+  let text = show(expr)
+  case level(expr) >= needed {
+    True => text
+    False => "({text})"
+  }
+}
+
+/// A left side binds at least as tightly as the operator, and a right side more tightly, because
+/// the operators group from the left.
+priv fn binary(a: Expr, operator: String, b: Expr, own: Int) -> String {
+  let left = side(a, own)
+  let right = side(b, own + 1)
+  "{left} {operator} {right}"
+}

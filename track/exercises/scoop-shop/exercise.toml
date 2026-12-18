@@ -1,0 +1,9 @@
+slug = "scoop-shop"
+title = "Scoop Shop"
+kind = "concept"
+blurb = "Price and describe the orders of a beach ice-cream cart, one variant at a time."
+concepts = ["variants"]
+prerequisites = ["records", "case"]
+difficulty = 2
+editable = ["src/parlour.cheby"]
+tests = ["src/parlour_test.cheby"]

@@ -1,0 +1,50 @@
+//! Statistics of the poems read at the Lantern Café's poetry night.
+
+import std::int
+import std::list
+import std::map
+import std::order
+import std::set
+import std::string
+
+/// The words of `text`, in lower case and without the punctuation at
+/// their ends, in order.
+pub fn words(text: String) -> List<String> {
+  todo as "split, strip, lower-case"
+}
+
+/// The number of words of `text`.
+pub fn word_count(text: String) -> Int {
+  todo as "count the words"
+}
+
+/// The number of different words of `text`.
+pub fn vocabulary(text: String) -> Int {
+  todo as "count the different words"
+}
+
+/// The `count` most frequent words of `text`, each with how often it
+/// occurs, the most frequent first and ties in alphabetical order.
+pub fn favourites(text: String, count: Int) -> List<(String, Int)> {
+  todo as "count each word, then sort"
+}
+
+/// The first of the lines of `text` with the most characters, trimmed.
+pub fn longest_line(text: String) -> Option<String> {
+  todo as "find the longest trimmed line"
+}
+
+/// The stanzas of `text`, each as its lines.
+pub fn stanzas(text: String) -> List<List<String>> {
+  todo as "cut the lines at the blank ones"
+}
+
+/// Tells whether the last words of two lines end in the same two letters.
+pub fn rhymes(first: String, second: String) -> Bool {
+  todo as "compare the endings of the last words"
+}
+
+/// The rhyme scheme of the lines of a stanza, such as `ABAB`.
+pub fn rhyme_scheme(lines: List<String>) -> String {
+  todo as "give each line a letter"
+}

@@ -1,0 +1,48 @@
+//! The score keeping of the Puddleby Cup, where a score is a `(home, away)` tuple.
+
+import std::list
+
+/// The slices each player gets, and the slices left over for the referee.
+pub fn share_oranges(slices: Int, players: Int) -> (Int, Int) {
+  (slices / players, slices % players)
+}
+
+/// The score after `side` scored.
+pub fn add_goal(score: (Int, Int), side: String) -> (Int, Int) {
+  let (home, away) = score
+  case side {
+    "home" => (home + 1, away)
+    "away" => (home, away + 1)
+    _ => score
+  }
+}
+
+/// A description of a final score.
+pub fn verdict(score: (Int, Int)) -> String {
+  case score {
+    (0, 0) => "goalless draw"
+    (home, away) when home == away => "score draw"
+    (home, away) when home > away => "home win"
+    _ => "away win"
+  }
+}
+
+/// The points of the home team and of the away team.
+pub fn points(score: (Int, Int)) -> (Int, Int) {
+  case score {
+    (home, away) when home > away => (3, 0)
+    (home, away) when home < away => (0, 3)
+    _ => (1, 1)
+  }
+}
+
+/// How many matches the home team won, drew and lost.
+pub fn home_record(scores: List<(Int, Int)>) -> (Int, Int, Int) {
+  list::fold(scores, (0, 0, 0), fn((won, drawn, lost), (home, away)) {
+    case {
+      home > away => (won + 1, drawn, lost)
+      home == away => (won, drawn + 1, lost)
+      _ => (won, drawn, lost + 1)
+    }
+  })
+}

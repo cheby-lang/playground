@@ -1,0 +1,57 @@
+//! Numbers about a day's hike, from the altitudes of a hiker's watch.
+
+import std::int
+
+/// How many readings there are.
+pub fn count_readings(readings: List<Int>) -> Int {
+  fn step(rest, count) {
+    case rest {
+      [] => count
+      [_, ..others] => step(others, count + 1)
+    }
+  }
+  step(readings, 0)
+}
+
+/// The sum of every rise from one reading to the next.
+pub fn total_climb(readings: List<Int>) -> Int {
+  fn step(rest, total) {
+    case rest {
+      [a, b, ..others] => step([b, ..others], total + int::max(b - a, 0))
+      _ => total
+    }
+  }
+  step(readings, 0)
+}
+
+/// How many readings are higher than both of their neighbours.
+pub fn peaks(readings: List<Int>) -> Int {
+  fn step(rest, count) {
+    case rest {
+      [a, b, c, ..others] when b > a && b > c => step([b, c, ..others], count + 1)
+      [_, b, c, ..others] => step([b, c, ..others], count)
+      _ => count
+    }
+  }
+  step(readings, 0)
+}
+
+/// The averages of each pair of neighbouring readings.
+pub fn smooth(readings: List<Int>) -> List<Int> {
+  case readings {
+    [a, b, ..rest] => [(a + b) / 2, ..smooth([b, ..rest])]
+    _ => []
+  }
+}
+
+/// The number of steps of the longest stretch that rises at every step.
+pub fn longest_climb(readings: List<Int>) -> Int {
+  fn step(rest, current, best) {
+    case rest {
+      [a, b, ..others] when b > a => step([b, ..others], current + 1, int::max(best, current + 1))
+      [_, b, ..others] => step([b, ..others], 0, best)
+      _ => best
+    }
+  }
+  step(readings, 0, 0)
+}

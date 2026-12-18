@@ -1,0 +1,9 @@
+slug = "regatta"
+title = "Regatta"
+kind = "practice"
+blurb = "Race sailboats through gusty wind, each on a fiber of its own, and get the same results from the same seed every time."
+concepts = ["randomness", "fibers", "channels", "logging", "time"]
+prerequisites = ["randomness", "fibers", "channels", "logging", "time"]
+difficulty = 4
+editable = ["src/regatta.cheby"]
+tests = ["src/regatta_test.cheby"]

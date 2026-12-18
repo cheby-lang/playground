@@ -1,0 +1,9 @@
+slug = "sorting-office"
+title = "Sorting Office"
+kind = "concept"
+blurb = "Teach the sorting machine of a village post office to read parcels, labels and postage rules."
+concepts = ["patterns"]
+prerequisites = ["variants", "records", "result", "recursion"]
+difficulty = 3
+editable = ["src/sorter.cheby"]
+tests = ["src/sorter_test.cheby"]

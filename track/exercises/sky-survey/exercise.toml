@@ -1,0 +1,9 @@
+slug = "sky-survey"
+title = "Sky Survey"
+kind = "concept"
+blurb = "Point every telescope of an observatory at the sky at once, with fibers and scopes."
+concepts = ["fibers"]
+prerequisites = ["lists", "anonymous-functions", "result"]
+difficulty = 3
+editable = ["src/survey.cheby"]
+tests = ["src/survey_test.cheby"]

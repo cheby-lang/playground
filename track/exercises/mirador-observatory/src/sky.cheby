@@ -1,0 +1,33 @@
+//! The sky console of the Mirador Observatory. It runs as native code on the computer of the dome,
+//! and as JavaScript on the dashboard in the visitors' browsers.
+
+/// The computer that runs the console: `"native"` in the dome, `"javascript"` on the dashboard.
+pub fn host() -> String {
+  todo as "bind this to the export host of ./sky.mjs, and give \"native\" here"
+}
+
+/// Reads an altitude typed on the dashboard, such as `"45"` or `"45°"`: a whole number of
+/// degrees from 0 to 90.
+@external(js, "./sky.mjs", "parseAltitude")
+pub fn parse_altitude(text: String) -> Result<Int, String> {
+  todo as "the native body: the same rules as the JavaScript one"
+}
+
+/// The magnitude of the brightest star of `magnitudes`, which is the smallest one, or `None` when
+/// there are none.
+@external(js, "./sky.mjs", "brightest")
+pub fn brightest(magnitudes: List<Float>) -> Option<Float> {
+  todo as "the native body: the smallest magnitude"
+}
+
+/// The names of the stars in a line of the dashboard, separated by commas, without the spaces
+/// around them and without empty names.
+@external(js, "./sky.mjs", "starNames")
+pub fn star_names(line: String) -> List<String> {
+  todo as "the native body: split on commas, trim, and drop the empty names"
+}
+
+/// The forecast for night `night` of the season, from the weather service, which answers later.
+pub fn forecast(night: Int) -> String {
+  todo as "bind this to an async export of ./sky.mjs, and give the forecast here too"
+}

@@ -1,0 +1,44 @@
+//! The booking calendar of one room of the Moon Hotel.
+
+import moon_hotel::stay::{Stay}
+
+/// The stays booked in a room, sorted by their first night, with no night booked twice.
+pub type Calendar {
+  stays: List<Stay>,
+}
+
+/// A calendar with no stay booked.
+pub fn empty() -> Calendar {
+  todo as "a calendar with no stays"
+}
+
+/// Books `wanted`, or tells the first of its nights that is already taken.
+pub fn book(calendar: Calendar, wanted: Stay) -> Result<Calendar, String> {
+  todo as "find the first stay that overlaps, or insert in order"
+}
+
+/// Frees the nights of `freed`, whichever stays they belonged to.
+pub fn cancel(calendar: Calendar, freed: Stay) -> Calendar {
+  todo as "take the nights of freed out of every stay"
+}
+
+/// Whether nobody has booked night `night`.
+pub fn is_free(calendar: Calendar, night: Int) -> Bool {
+  todo as "no stay contains the night"
+}
+
+/// The number of nights booked.
+pub fn booked_nights(calendar: Calendar) -> Int {
+  todo as "add up the nights of the stays"
+}
+
+/// The free nights of the year, as stays in order, each as long as it can be.
+pub fn free_stays(calendar: Calendar) -> List<Stay> {
+  todo as "start from the whole year and take out each stay"
+}
+
+/// The longest free stay, the earliest of them when several are as long, or `None` when the year
+/// is fully booked.
+pub fn longest_free(calendar: Calendar) -> Option<Stay> {
+  todo as "the first of the longest free stays"
+}

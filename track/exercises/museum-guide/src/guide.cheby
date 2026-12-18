@@ -1,0 +1,42 @@
+//! The audio guide of the Museum of Curious Machines: it greets each visitor
+//! in their language, without being told who is listening.
+
+import std::context
+import std::fiber
+import std::list
+
+// TODO: a key whose default is "en".
+/// The language of the visitor who is listening.
+pub const language: context::Key<String> = context::key("")
+
+// TODO: a key without a default.
+/// The name of the visitor who is listening, when the guide knows it.
+pub const visitor: context::Key<Option<String>> = context::key(Some(""))
+
+/// The card of `room` in the language in context.
+pub fn room_card(room: String) -> String {
+  let lang = context::get(language)
+  "[{lang}] {room}"
+}
+
+/// Greets the visitor in context, in the language in context.
+pub fn greeting() -> String {
+  todo as "read both keys"
+}
+
+/// The tour of `rooms` for the visitor `name`, who speaks `lang`: the
+/// greeting, then the card of each room.
+pub fn tour(name: String, lang: String, rooms: List<String>) -> List<String> {
+  todo as "provide both keys, then greet and show the cards"
+}
+
+/// Greets a group that speaks `lang`, each visitor on a headset of their own
+/// fiber, in the order of `names`.
+pub fn group_tour(lang: String, names: List<String>) -> Result<List<String>, fiber::Panic> {
+  todo as "provide the language once, and the visitor in each fiber"
+}
+
+/// Saves the greeting for whoever is listening now, to be played later.
+pub fn bookmark() -> fn() -> String {
+  todo as "capture the context now, use it later"
+}

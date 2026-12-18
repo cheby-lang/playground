@@ -1,0 +1,180 @@
+//! Tests for Blip's memory chip.
+
+import std::gen
+import std::i64
+import std::int
+import std::property
+
+import pocket_pet::pet
+
+test "1. stats that fit stay the same" {
+  assert pet::to_stat(0) == 0
+  assert pet::to_stat(42) == 42
+  assert pet::to_stat(255) == 255
+}
+
+test "1. stats out of range are limited" {
+  assert pet::to_stat(256) == 255
+  assert pet::to_stat(1_000_000) == 255
+  assert pet::to_stat(-1) == 0
+  assert pet::to_stat(-1_000_000) == 0
+}
+
+test "1. a stat is the value limited to 0 and 255" {
+  use value <- property::for_all(gen::int_between(-1000, 1000))
+  assert int::from_u8(pet::to_stat(value)) == int::clamp(value, 0, 255)
+}
+
+test "2. feeding lowers hunger" {
+  assert pet::feed(100, 30) == 70
+  assert pet::feed(30, 30) == 0
+}
+
+test "2. feeding stops at zero" {
+  assert pet::feed(10, 200) == 0
+  assert pet::feed(0, 255) == 0
+}
+
+test "2. playing raises happiness" {
+  assert pet::play(100, 30) == 130
+  assert pet::play(200, 55) == 255
+}
+
+test "2. playing stops at 255" {
+  assert pet::play(200, 100) == 255
+  assert pet::play(255, 255) == 255
+}
+
+test "2. feeding and playing never panic" {
+  let pairs = gen::pair(gen::u8(), gen::u8())
+  use (stat, amount) <- property::for_all(pairs)
+  let a = int::from_u8(stat)
+  let b = int::from_u8(amount)
+  assert int::from_u8(pet::feed(stat, amount)) == int::max(a - b, 0)
+  assert int::from_u8(pet::play(stat, amount)) == int::min(a + b, 255)
+}
+
+test "3. the frame counter moves on" {
+  assert pet::advance(0, 1) == 1
+  assert pet::advance(100, 55) == 155
+}
+
+test "3. the frame counter rolls over" {
+  assert pet::advance(250, 10) == 4
+  assert pet::advance(255, 1) == 0
+  assert pet::advance(255, 255) == 254
+}
+
+test "3. rolling over is addition modulo 256" {
+  let pairs = gen::pair(gen::u8(), gen::u8())
+  use (frame, ticks) <- property::for_all(pairs)
+  let expected = (int::from_u8(frame) + int::from_u8(ticks)) % 256
+  assert int::from_u8(pet::advance(frame, ticks)) == expected
+}
+
+test "4. moods are read from their bits" {
+  let moods = pet::sleepy | pet::sick
+  assert pet::has_mood(moods, pet::sleepy)
+  assert pet::has_mood(moods, pet::sick)
+  assert !pet::has_mood(moods, pet::hungry)
+  assert !pet::has_mood(0, pet::grumpy)
+}
+
+test "4. adding and removing moods" {
+  assert pet::add_mood(0, pet::hungry) == 0b0000_0010
+  assert pet::add_mood(pet::hungry, pet::hungry) == pet::hungry
+  assert pet::add_mood(pet::sleepy, pet::grumpy) == 0b0000_1001
+  assert pet::remove_mood(0b0000_1111, pet::sick) == 0b0000_1011
+  assert pet::remove_mood(pet::sleepy, pet::hungry) == pet::sleepy
+  assert pet::remove_mood(0b1111_1111, pet::sleepy) == 0b1111_1110
+}
+
+test "4. a mood changes only its own bit" {
+  let moods = gen::element(pet::sleepy, [pet::hungry, pet::sick, pet::grumpy])
+  let cases = gen::pair(gen::u8(), moods)
+  use (byte, mood) <- property::for_all(cases)
+  assert pet::has_mood(pet::add_mood(byte, mood), mood)
+  assert !pet::has_mood(pet::remove_mood(byte, mood), mood)
+  assert pet::add_mood(byte, mood) & (mood ^ 255) == byte & (mood ^ 255)
+  assert pet::remove_mood(byte, mood) & (mood ^ 255) == byte & (mood ^ 255)
+}
+
+test "4. counting moods" {
+  assert pet::mood_count(0) == 0
+  assert pet::mood_count(pet::sick) == 1
+  assert pet::mood_count(0b0000_1011) == 3
+  assert pet::mood_count(0b1000_0000) == 1
+  assert pet::mood_count(255) == 8
+}
+
+test "4. adding a new mood counts one more" {
+  let cases = gen::pair(gen::u8(), gen::element(pet::sleepy, [pet::hungry, pet::sick]))
+  use (byte, mood) <- property::for_all(cases)
+  let before = pet::mood_count(pet::remove_mood(byte, mood))
+  assert pet::mood_count(pet::add_mood(byte, mood)) == before + 1
+}
+
+test "5. warm days read the same" {
+  assert pet::celsius(0) == 0
+  assert pet::celsius(21) == 21
+  assert pet::celsius(127) == 127
+}
+
+test "5. cold days come in two's complement" {
+  assert pet::celsius(246) == -10
+  assert pet::celsius(255) == -1
+  assert pet::celsius(128) == -128
+}
+
+test "5. a byte from 128 up is 256 below zero" {
+  use raw <- property::for_all(gen::u8())
+  let n = int::from_u8(raw)
+  let expected = case n < 128 {
+    True => n
+    False => n - 256
+  }
+  assert int::from_i8(pet::celsius(raw)) == expected
+}
+
+test "6. pure colours" {
+  assert pet::pack_colour(255, 255, 255) == 0xFFFF
+  assert pet::pack_colour(0, 0, 0) == 0
+  assert pet::pack_colour(255, 0, 0) == 0xF800
+  assert pet::pack_colour(0, 255, 0) == 0x07E0
+  assert pet::pack_colour(0, 0, 255) == 0x001F
+}
+
+test "6. low bits are dropped" {
+  assert pet::pack_colour(7, 3, 7) == 0
+  assert pet::pack_colour(8, 4, 8) == 0b00001_000001_00001
+}
+
+test "6. red comes back without its low bits" {
+  assert pet::red_of(0xF800) == 248
+  assert pet::red_of(0x07FF) == 0
+  assert pet::red_of(pet::pack_colour(200, 17, 99)) == 200
+}
+
+test "6. red survives packing" {
+  let channels = gen::triple(gen::u8(), gen::u8(), gen::u8())
+  use (red, green, blue) <- property::for_all(channels)
+  assert pet::red_of(pet::pack_colour(red, green, blue)) == red & 0b1111_1000
+}
+
+test "7. a day in milliseconds" {
+  assert pet::lifetime_ms(0) == 0
+  assert pet::lifetime_ms(1) == 86_400_000
+  assert pet::lifetime_ms(13_149) == 1_136_073_600_000
+}
+
+test "7. lifetimes beyond what an Int holds in JavaScript stay exact" {
+  assert pet::lifetime_ms(200_000_000) == 17_280_000_000_000_000
+  assert pet::lifetime_ms(100_000_000_000) == 8_640_000_000_000_000_000
+  assert pet::lifetime_ms(-3) == -259_200_000
+}
+
+test "7. one more day is one more day of milliseconds" {
+  use days <- property::for_all(gen::int_between(0, 100_000_000_000))
+  let today = pet::lifetime_ms(days)
+  assert pet::lifetime_ms(days + 1) - today == i64::from_int(86_400_000)
+}

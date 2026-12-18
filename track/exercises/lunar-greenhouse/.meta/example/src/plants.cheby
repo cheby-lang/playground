@@ -1,0 +1,46 @@
+//! The plants of the greenhouse: one plant at a time.
+
+import std::int
+import std::result
+import std::string
+
+/// One kind of plant, as a line of the catalogue describes it.
+pub type Plant {
+  name: String,
+  days_to_harvest: Int,
+  litres_per_day: Int,
+}
+
+/// The litres of water that `plant` drinks in `days` days.
+pub fn water_needed(plant: Plant, days: Int) -> Int {
+  plant.litres_per_day * days
+}
+
+/// The day on which `plant`, sown on day `sown_on`, is ready to harvest.
+pub fn harvest_day(plant: Plant, sown_on: Int) -> Int {
+  sown_on + plant.days_to_harvest
+}
+
+/// Reads one line of the catalogue, such as `"Moon basil; 30; 2"`.
+pub fn parse(line: String) -> Result<Plant, String> {
+  let guard [name, days, litres] = string::split(line, ";") else {
+    Err("expected 3 fields: {line}")
+  }
+  let trimmed = string::trim(name)
+  guard !string::is_empty(trimmed) else {
+    Err("missing name: {line}")
+  }
+  use days_to_harvest <- result::try(positive(days))
+  use litres_per_day <- result::try(positive(litres))
+  Ok(Plant { name: trimmed, days_to_harvest, litres_per_day })
+}
+
+/// Reads a field that must hold a whole number above zero.
+priv fn positive(field: String) -> Result<Int, String> {
+  let text = string::trim(field)
+  case int::parse(text) {
+    Ok(n) when n > 0 => Ok(n)
+    Ok(_) => Err("not positive: {text}")
+    Err(_) => Err("not a number: {text}")
+  }
+}

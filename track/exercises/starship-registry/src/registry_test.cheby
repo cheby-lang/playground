@@ -1,0 +1,145 @@
+//! Tests for the starship registry.
+
+import std::bigint
+import std::gen
+import std::list
+import std::property
+import std::string
+
+import starship_registry::registry
+
+/// Hull names: capital letters and digits, at least one of them.
+fn hulls() -> gen::Generator<String> {
+  let characters = gen::string_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+  gen::filter(characters, fn(hull) { !string::is_empty(hull) })
+}
+
+fn big(written: String) -> bigint::BigInt {
+  let assert Ok(number) = bigint::parse(written)
+  number
+}
+
+/// `code` with the character at `index` replaced by `replacement`.
+fn replace_at(code: String, index: Int, replacement: String) -> String {
+  let before = string::slice(code, 0, index)
+  let after = string::drop_start(code, index + 1)
+  before + replacement + after
+}
+
+test "1. tidying a code" {
+  assert registry::tidy("sr13 nova7") == "SR13NOVA7"
+  assert registry::tidy("  SR13NOVA7  ") == "SR13NOVA7"
+  assert registry::tidy("Atlas 2024") == "ATLAS2024"
+  assert registry::tidy("") == ""
+}
+
+test "2. digits stand for themselves" {
+  assert registry::to_number("2024") == Ok(big("2024"))
+  assert registry::to_number("007") == Ok(big("7"))
+}
+
+test "2. letters stand for two digits" {
+  assert registry::to_number("A") == Ok(big("10"))
+  assert registry::to_number("Z") == Ok(big("35"))
+  assert registry::to_number("NOVA7") == Ok(big("232431107"))
+}
+
+test "2. numbers too big for an Int" {
+  let expected = big("2413342828143424133428281434")
+  assert registry::to_number("ODYSSEYODYSSEY") == Ok(expected)
+}
+
+test "2. text that is not a hull name" {
+  assert registry::to_number("") == Err(Nil)
+  assert registry::to_number("nova7") == Err(Nil)
+  assert registry::to_number("NOVA-7") == Err(Nil)
+  assert registry::to_number("NOVA 7") == Err(Nil)
+  assert registry::to_number("ÉTOILE") == Err(Nil)
+}
+
+test "3. check digits" {
+  assert registry::check_digits("NOVA7") == Ok("13")
+  assert registry::check_digits("ATLAS2024") == Ok("69")
+  assert registry::check_digits("ODYSSEY") == Ok("91")
+}
+
+test "3. check digits always have two digits" {
+  assert registry::check_digits("X1") == Ok("43")
+  use hull <- property::for_all(hulls())
+  let assert Ok(check) = registry::check_digits(hull)
+  assert string::length(check) == 2
+  assert check >= "02" && check <= "98"
+}
+
+test "3. no check digits for a bad hull name" {
+  assert registry::check_digits("") == Err(Nil)
+  assert registry::check_digits("NOVA?") == Err(Nil)
+}
+
+test "4. registering a ship" {
+  assert registry::register("NOVA7") == Ok("SR13NOVA7")
+  assert registry::register("Luna") == Ok("SR59LUNA")
+  assert registry::register("atlas 2024") == Ok("SR69ATLAS2024")
+  assert registry::register("") == Err(Nil)
+  assert registry::register("STAR*DUST") == Err(Nil)
+}
+
+test "5. valid codes" {
+  assert registry::is_valid("SR13NOVA7")
+  assert registry::is_valid("sr69 atlas 2024")
+  assert registry::is_valid("SR91ODYSSEY")
+}
+
+test "5. codes with a slip of the finger" {
+  assert !registry::is_valid("SR13NOVA8")
+  assert !registry::is_valid("SR31NOVA7")
+  assert !registry::is_valid("SR13NOAV7")
+  assert !registry::is_valid("SR14NOVA7")
+}
+
+test "5. codes of the wrong shape" {
+  assert !registry::is_valid("")
+  assert !registry::is_valid("SR13")
+  assert !registry::is_valid("SR1")
+  assert !registry::is_valid("XR13NOVA7")
+  assert !registry::is_valid("SR13NOVA-7")
+  assert !registry::is_valid("SRXXNOVA7")
+}
+
+test "5. every code issued is valid" {
+  use hull <- property::for_all(hulls())
+  let assert Ok(code) = registry::register(hull)
+  assert registry::is_valid(code)
+  assert string::drop_start(code, 4) == hull
+}
+
+test "5. every wrong digit is caught" {
+  let cases = gen::triple(hulls(), gen::int_between(0, 1_000), gen::int_between(1, 9))
+  use (hull, position, shift) <- property::for_all(cases)
+  let assert Ok(code) = registry::register(hull)
+  let characters = string::to_code_points(code)
+  let digit_places = list::range(2, list::length(characters))
+    |> list::filter(_, fn(index) {
+      let assert Some(character) = list::get(characters, index)
+      string::contains("0123456789", character)
+    })
+  let assert Some(index) = list::get(digit_places, position % list::length(digit_places))
+  let assert Some(character) = list::get(characters, index)
+  let assert Ok(digit) = registry::to_number(character)
+  let wrong = (digit + bigint::from_int(shift)) % bigint::from_int(10)
+  assert !registry::is_valid(replace_at(code, index, bigint::show(wrong)))
+}
+
+test "6. the printed form" {
+  assert registry::printed("sr69 atlas2024") == "SR69 ATLA S202 4"
+  assert registry::printed("SR59LUNA") == "SR59 LUNA"
+  assert registry::printed("SR43X1") == "SR43 X1"
+}
+
+test "6. the printed form is still valid" {
+  use hull <- property::for_all(hulls())
+  let assert Ok(code) = registry::register(hull)
+  let shown = registry::printed(code)
+  assert registry::is_valid(shown)
+  assert registry::tidy(shown) == code
+}

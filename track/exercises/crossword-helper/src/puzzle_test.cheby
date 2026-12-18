@@ -1,0 +1,209 @@
+//! The tests of the Word Games Club's helper.
+
+import std::gen
+import std::list
+import std::map
+import std::property
+import std::string
+
+import crossword_helper::puzzle
+
+/// The club's word list.
+fn club_words() -> List<String> {
+  [
+    "listen",
+    "silent",
+    "enlist",
+    "tinsel",
+    "stone",
+    "notes",
+    "onset",
+    "tones",
+    "night",
+    "thing",
+    "cat",
+    "act",
+    "dog",
+    "god",
+    "bird",
+    "cast",
+    "entails",
+    "tail",
+    "sell",
+  ]
+}
+
+/// Points as Otto's tile set has them.
+fn points() -> map::Map<String, Int> {
+  map::from_list([
+    ("a", 1),
+    ("e", 1),
+    ("i", 1),
+    ("l", 2),
+    ("n", 1),
+    ("s", 1),
+    ("t", 1),
+    ("o", 1),
+    ("d", 2),
+    ("g", 3),
+    ("h", 4),
+    ("c", 3),
+    ("b", 3),
+    ("r", 1),
+  ])
+}
+
+/// Short words of a few letters, so that anagrams come up often.
+fn short_words() -> gen::Generator<String> {
+  let letters = gen::list_between(gen::element("a", ["b", "e", "t"]), 1, 4)
+  gen::map(letters, fn(parts) { string::join(parts, "") })
+}
+
+test "1. a word fits a pattern square by square" {
+  assert puzzle::fits("c?t", "cat")
+  assert puzzle::fits("c?t", "cut")
+  assert puzzle::fits("???", "dog")
+  assert puzzle::fits("dog", "dog")
+}
+
+test "2. a word that differs in a filled square does not fit" {
+  assert !puzzle::fits("c?t", "cab")
+  assert !puzzle::fits("d??", "god")
+}
+
+test "3. a word of another length does not fit" {
+  assert !puzzle::fits("c?t", "cast")
+  assert !puzzle::fits("c?t", "ct")
+  assert !puzzle::fits("", "a")
+  assert puzzle::fits("", "")
+}
+
+test "4. case does not matter in a pattern" {
+  assert puzzle::fits("C?T", "cat")
+  assert puzzle::fits("c?t", "CAT")
+}
+
+test "5. a word fits the pattern of its own letters and of question marks" {
+  use word <- property::for_all(short_words())
+  assert puzzle::fits(word, word)
+  assert puzzle::fits(string::repeat("?", string::length(word)), word)
+  assert !puzzle::fits(word + "?", word)
+}
+
+test "6. candidates are sorted and each comes once" {
+  assert puzzle::candidates("?o?", ["dog", "cat", "god", "dog", "fox"]) == ["dog", "fox", "god"]
+  assert puzzle::candidates("??t", club_words()) == ["act", "cat"]
+  assert puzzle::candidates("n????", club_words()) == ["night", "notes"]
+  assert puzzle::candidates("x", club_words()) == []
+}
+
+test "7. a signature sorts the letters in lower case" {
+  assert puzzle::signature("Listen") == "eilnst"
+  assert puzzle::signature("dog") == "dgo"
+  assert puzzle::signature("") == ""
+}
+
+test "8. anagrams are different words with the same letters" {
+  assert puzzle::are_anagrams("listen", "Silent")
+  assert puzzle::are_anagrams("night", "thing")
+  assert !puzzle::are_anagrams("night", "nights")
+  assert !puzzle::are_anagrams("cast", "cats_")
+}
+
+test "9. a word is not its own anagram" {
+  assert !puzzle::are_anagrams("listen", "listen")
+  assert !puzzle::are_anagrams("Listen", "listen")
+}
+
+test "10. a reversed word is an anagram unless it reads the same" {
+  use word <- property::for_all(short_words())
+  let reversed = string::reverse(word)
+  assert puzzle::are_anagrams(word, reversed) == (word != reversed)
+  assert puzzle::are_anagrams(word, reversed) == puzzle::are_anagrams(reversed, word)
+}
+
+test "11. anagram groups of a short list" {
+  let words = ["stone", "cat", "listen", "notes", "act", "silent", "dog"]
+  let expected = [["act", "cat"], ["listen", "silent"], ["notes", "stone"]]
+  assert puzzle::anagram_groups(words) == expected
+}
+
+test "12. anagram groups of the club's word list" {
+  let expected = [
+    ["act", "cat"],
+    ["dog", "god"],
+    ["enlist", "listen", "silent", "tinsel"],
+    ["night", "thing"],
+    ["notes", "onset", "stone", "tones"],
+  ]
+  assert puzzle::anagram_groups(club_words()) == expected
+}
+
+test "13. a repeated word is not a group" {
+  assert puzzle::anagram_groups(["dog", "dog", "cat"]) == []
+  assert puzzle::anagram_groups(["dog", "god", "dog"]) == [["dog", "god"]]
+  assert puzzle::anagram_groups([]) == []
+}
+
+test "14. every group is made of anagrams" {
+  let lists = gen::list(short_words())
+  use words <- property::for_all(lists)
+  let groups = puzzle::anagram_groups(words)
+  assert list::sort(groups) == groups
+  assert list::all(groups, fn(group) {
+    let pairs = list::pairs(group)
+    list::length(group) >= 2
+      && list::sort(group) == group
+      && list::all(pairs, fn((a, b)) { puzzle::are_anagrams(a, b) })
+  })
+}
+
+test "15. tiles lay words with their letters" {
+  assert puzzle::can_spell("TSENLIA", "silent")
+  assert puzzle::can_spell("TSENLIA", "entails")
+  assert puzzle::can_spell("TSENLIA", "")
+}
+
+test "16. each tile is used once" {
+  assert !puzzle::can_spell("TSENLIA", "sell")
+  assert puzzle::can_spell("TSENLIAL", "sell")
+  assert !puzzle::can_spell("", "a")
+}
+
+test "17. the tiles of a word lay the word and its anagrams" {
+  use word <- property::for_all(short_words())
+  assert puzzle::can_spell(string::uppercase(word), word)
+  assert puzzle::can_spell(word, string::reverse(word))
+  assert !puzzle::can_spell(word, word + "a")
+}
+
+test "18. a score adds the points of the letters" {
+  assert puzzle::score("silent", points()) == 7
+  assert puzzle::score("Bird", points()) == 7
+  assert puzzle::score("", points()) == 0
+}
+
+test "19. a letter without points is worth nothing" {
+  assert puzzle::score("quiz", points()) == 1
+  assert puzzle::score("quiz", map::new()) == 0
+}
+
+test "20. the best word scores the most" {
+  let best = puzzle::best_word("TSENLIA", ["silent", "tail", "sell", "entails"], points())
+  assert best == Some(("entails", 8))
+}
+
+test "21. of equal scores the first in alphabetical order wins" {
+  let best = puzzle::best_word("TSENLIA", ["silent", "tinsel", "listen", "enlist"], points())
+  assert best == Some(("enlist", 7))
+}
+
+test "22. no playable word, no best word" {
+  assert puzzle::best_word("XYZ", club_words(), points()) == None
+  assert puzzle::best_word("TSENLIA", [], points()) == None
+}
+
+test "23. the best word of the club's list" {
+  let best = puzzle::best_word("GODHINTS", club_words(), points())
+  assert best == Some(("night", 10))
+}

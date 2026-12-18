@@ -1,0 +1,9 @@
+slug = "snow-gauge"
+title = "Snow Gauge"
+kind = "concept"
+blurb = "Turn the hourly readings of a mountain snow gauge into reports, one pipeline stage at a time."
+concepts = ["pipes"]
+prerequisites = ["lists", "anonymous-functions", "strings"]
+difficulty = 2
+editable = ["src/gauge.cheby"]
+tests = ["src/gauge_test.cheby"]

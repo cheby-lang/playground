@@ -1,0 +1,42 @@
+//! A stack of anything: pancakes, plates or order tickets.
+
+/// A pile of items where only the top one can be reached.
+pub type Stack<T> {
+  /// The items, the top one first.
+  items: List<T>,
+}
+
+/// An empty stack.
+pub fn new<T>() -> Stack<T> {
+  todo as "a stack with no items"
+}
+
+/// `stack` with `item` on top.
+pub fn push<T>(stack: Stack<T>, item: T) -> Stack<T> {
+  todo as "put the item at the front"
+}
+
+/// The top item, if there is one.
+pub fn peek<T>(stack: Stack<T>) -> Option<T> {
+  todo as "look at the front of the items"
+}
+
+/// The top item and the stack under it, if there is a top item.
+pub fn pop<T>(stack: Stack<T>) -> Option<(T, Stack<T>)> {
+  todo as "take the front of the items"
+}
+
+/// How many items the stack holds.
+pub fn size<T>(stack: Stack<T>) -> Int {
+  todo as "count the items"
+}
+
+/// The stack with `f` applied to every item.
+pub fn map<T, U>(stack: Stack<T>, f: fn(T) -> U) -> Stack<U> {
+  todo as "apply f to every item"
+}
+
+/// The stack with its top `count` items in the opposite order.
+pub fn flip<T>(stack: Stack<T>, count: Int) -> Stack<T> {
+  todo as "reverse the top count items"
+}

@@ -1,0 +1,157 @@
+//! Tests for the plan of the festival's camping field.
+
+import std::gen
+import std::list
+import std::property
+
+import festival_pitches::plan
+import festival_pitches::plan::{Pegs}
+
+fn meadow() -> plan::Field {
+  [("Ivy", 3, 4), ("Oz", 5, 5), ("Pip", 2, 6), ("Wren", 4, 3)]
+}
+
+fn pitches() -> gen::Generator<plan::Pitch> {
+  let name = gen::element("Ivy", ["Oz", "Pip", "Wren", "Bo"])
+  gen::triple(name, gen::int_between(1, 20), gen::int_between(1, 20))
+}
+
+test "1. a small pitch" {
+  assert plan::area(("Ivy", 3, 4)) == 12
+}
+
+test "1. a square pitch" {
+  assert plan::area(("Oz", 5, 5)) == 25
+}
+
+test "1. a pitch the width of a path" {
+  assert plan::area(("Bo", 1, 9)) == 9
+}
+
+test "2. the meadow" {
+  assert plan::total_area(meadow()) == 61
+}
+
+test "2. an empty field" {
+  assert plan::total_area([]) == 0
+}
+
+test "2. the field is the sum of its pitches" {
+  use field <- property::for_all(gen::list(pitches()))
+  let areas = list::map(field, plan::area)
+  assert plan::total_area(field) == list::sum(areas, 0)
+}
+
+test "3. a number by name" {
+  let arrivals: plan::Lookup<Int> = [("Ivy", 2), ("Oz", 1)]
+  assert plan::lookup(arrivals, "Oz") == Some(1)
+}
+
+test "3. a colour by name" {
+  let tents: plan::Lookup<String> = [("Ivy", "orange"), ("Pip", "green")]
+  assert plan::lookup(tents, "Pip") == Some("green")
+}
+
+test "3. a name that is not there" {
+  let tents: plan::Lookup<String> = [("Ivy", "orange")]
+  assert plan::lookup(tents, "Wren") == None
+  let nobody: plan::Lookup<String> = []
+  assert plan::lookup(nobody, "Wren") == None
+}
+
+test "3. the first entry counts" {
+  let arrivals: plan::Lookup<Int> = [("Ivy", 2), ("Ivy", 3)]
+  assert plan::lookup(arrivals, "Ivy") == Some(2)
+}
+
+test "3. a name put in front is found" {
+  let entries = gen::list(gen::pair(gen::ascii_string(), gen::int()))
+  let cases = gen::pair(entries, gen::int())
+  use (table, value) <- property::for_all(cases)
+  assert plan::lookup([("Marguerite", value), ..table], "Marguerite") == Some(value)
+}
+
+test "4. pegs for a pitch" {
+  assert plan::pegs_for(("Ivy", 3, 4)) == Pegs(14)
+}
+
+test "4. pegs for a square pitch" {
+  assert plan::pegs_for(("Oz", 5, 5)) == Pegs(20)
+}
+
+test "4. adding up the pegs" {
+  assert plan::total_pegs([Pegs(14), Pegs(8)]) == Pegs(22)
+}
+
+test "4. no pegs at all" {
+  assert plan::total_pegs([]) == Pegs(0)
+}
+
+test "4. the pegs of a field" {
+  let pegs = list::map(meadow(), plan::pegs_for)
+  assert plan::total_pegs(pegs) == Pegs(64)
+}
+
+test "4. a pitch needs at least four pegs" {
+  use pitch <- property::for_all(pitches())
+  let Pegs(n) = plan::pegs_for(pitch)
+  assert n >= 4
+  assert n % 2 == 0
+}
+
+test "5. big enough" {
+  let rule = plan::at_least(3, 3)
+  assert rule(("Oz", 5, 5))
+  assert rule(("Wren", 4, 3))
+}
+
+test "5. exactly the minimum" {
+  let rule = plan::at_least(3, 4)
+  assert rule(("Ivy", 3, 4))
+}
+
+test "5. too narrow or too shallow" {
+  let rule = plan::at_least(3, 3)
+  assert !rule(("Pip", 2, 6))
+  assert !rule(("Bo", 6, 2))
+}
+
+test "5. a pitch follows the rule of its own size" {
+  use pitch <- property::for_all(pitches())
+  let (_, width, depth) = pitch
+  let rule = plan::at_least(width, depth)
+  let bigger = plan::at_least(width + 1, depth)
+  assert rule(pitch)
+  assert !bigger(pitch)
+}
+
+test "6. one rule" {
+  assert plan::rule_breakers(meadow(), [plan::at_least(3, 3)]) == ["Pip"]
+}
+
+test "6. two rules" {
+  let rules = [plan::at_least(3, 3), plan::at_least(1, 4)]
+  assert plan::rule_breakers(meadow(), rules) == ["Pip", "Wren"]
+}
+
+test "6. a rule of your own" {
+  let no_squares: plan::Rule = fn((_, width, depth)) { width != depth }
+  assert plan::rule_breakers(meadow(), [no_squares]) == ["Oz"]
+}
+
+test "6. no rules, no breakers" {
+  assert plan::rule_breakers(meadow(), []) == []
+}
+
+test "6. breakers come in the order of the field" {
+  use field <- property::for_all(gen::list(pitches()))
+  let rule = plan::at_least(10, 10)
+  let expected = list::filter_map(field, fn(pitch) {
+    let (name, _, _) = pitch
+    case rule(pitch) {
+      True => None
+      False => Some(name)
+    }
+  })
+  assert plan::rule_breakers(field, [rule]) == expected
+}

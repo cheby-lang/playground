@@ -1,0 +1,9 @@
+slug = "hedgehog-hotel"
+title = "Hedgehog Hotel"
+kind = "concept"
+blurb = "Keep the guest book of a hotel for hedgehogs: snacks, long stays and room changes."
+concepts = ["records"]
+prerequisites = ["tuples", "strings"]
+difficulty = 1
+editable = ["src/hotel.cheby"]
+tests = ["src/hotel_test.cheby"]

@@ -1,0 +1,127 @@
+//! The measures of Wort's Apothecary: drops, spoons and flasks.
+//!
+//! A spoon holds 20 drops and a flask holds 12 spoons. Every amount converts to drops, and
+//! every result comes back in the largest measure that holds it exactly.
+//!
+//! ```cheby
+//! import apothecary_handbook::measures::{Drops, Flasks, Spoons}
+//!
+//! let tonic = measures::mix(Flasks(1), Spoons(3))
+//! let left = measures::pour(tonic, 60)
+//! assert left == Flasks(1)
+//! assert measures::describe(measures::to_drops(tonic)) == "1 flask, 3 spoons"
+//! assert measures::to_drops(Drops(3)) == 3
+//! ```
+
+import std::option
+import std::string
+
+/// An amount of liquid in one of the shop's three measures.
+pub exposed type Amount {
+  Drops(Int),
+  Spoons(Int),
+  Flasks(Int),
+}
+
+/// The drops in a spoon.
+pub const drops_per_spoon: Int = 20
+
+/// The spoons in a flask.
+pub const spoons_per_flask: Int = 12
+
+priv const drops_per_flask: Int = drops_per_spoon * spoons_per_flask
+
+/// The number of drops in `amount`.
+///
+/// ```cheby
+/// assert measures::to_drops(measures::Drops(7)) == 7
+/// assert measures::to_drops(measures::Spoons(2)) == 40
+/// assert measures::to_drops(measures::Flasks(1)) == 240
+/// ```
+///
+/// A bare number has no measure, so it is no amount:
+///
+/// ```cheby compile_fail
+/// let _ = measures::to_drops(240)
+/// ```
+pub fn to_drops(amount: Amount) -> Int {
+  case amount {
+    Drops(n) => n
+    Spoons(n) => n * drops_per_spoon
+    Flasks(n) => n * drops_per_flask
+  }
+}
+
+/// `drops` as the shop reads it out: the flasks, the spoons and then the drops, each only when
+/// there are some.
+///
+/// ```cheby
+/// assert measures::describe(1) == "1 drop"
+/// assert measures::describe(40) == "2 spoons"
+/// assert measures::describe(265) == "1 flask, 1 spoon, 5 drops"
+/// assert measures::describe(0) == "nothing"
+/// ```
+///
+/// ```cheby
+/// assert measures::describe(500) == "2 flasks, 1 spoon"
+/// ```
+pub fn describe(drops: Int) -> String {
+  let parts = [
+    count(drops / drops_per_flask, "flask"),
+    count(drops % drops_per_flask / drops_per_spoon, "spoon"),
+    count(drops % drops_per_spoon, "drop"),
+  ]
+  case option::values(parts) {
+    [] => "nothing"
+    named => string::join(named, ", ")
+  }
+}
+
+/// `n` of `unit`, such as `"3 spoons"`, or `None` when `n` is 0.
+priv fn count(n: Int, unit: String) -> Option<String> {
+  case n {
+    0 => None
+    1 => Some("1 {unit}")
+    _ => Some("{n} {unit}s")
+  }
+}
+
+/// `a` and `b` poured together, in the largest measure that holds the mix exactly.
+///
+/// ```cheby
+/// import apothecary_handbook::measures::{Drops, Flasks, Spoons}
+///
+/// assert measures::mix(Spoons(1), Drops(10)) == Drops(30)
+/// assert measures::mix(Spoons(6), Spoons(6)) == Flasks(1)
+/// ```
+pub fn mix(a: Amount, b: Amount) -> Amount {
+  largest(to_drops(a) + to_drops(b))
+}
+
+/// What is left of `amount` after `drops` drops are poured out of it, in the largest measure
+/// that holds it exactly. It panics when `amount` holds fewer than `drops` drops.
+///
+/// ```cheby
+/// assert measures::pour(measures::Flasks(1), 40) == measures::Spoons(10)
+/// ```
+///
+/// ```cheby should_panic
+/// let _ = measures::pour(measures::Spoons(1), 21)
+/// ```
+pub fn pour(amount: Amount, drops: Int) -> Amount {
+  let held = to_drops(amount)
+  guard drops <= held else {
+    panic as "cannot pour {drops} drops out of {held}"
+  }
+  largest(held - drops)
+}
+
+/// `drops` in the largest measure that holds it exactly. Nothing at all is `Drops(0)`.
+priv fn largest(drops: Int) -> Amount {
+  case drops {
+    0 => Drops(0)
+    _ when drops % drops_per_flask == 0 => Flasks(drops / drops_per_flask)
+    _ when drops % drops_per_spoon == 0 => Spoons(drops / drops_per_spoon)
+    _ => Drops(drops)
+  }
+}

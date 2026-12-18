@@ -1,0 +1,9 @@
+slug = "starship-registry"
+title = "Starship Registry"
+kind = "practice"
+blurb = "Issue and check starship registry codes whose check digits need numbers too big for Int."
+concepts = ["bigint", "string-processing", "result"]
+prerequisites = ["bigint", "string-processing", "result", "pipes"]
+difficulty = 3
+editable = ["src/registry.cheby"]
+tests = ["src/registry_test.cheby"]

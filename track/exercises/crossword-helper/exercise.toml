@@ -1,0 +1,9 @@
+slug = "crossword-helper"
+title = "Crossword Helper"
+kind = "practice"
+blurb = "Fill crossword gaps, group anagrams and find the best word on your letter tiles."
+concepts = ["string-processing", "maps", "sets", "sorting", "anonymous-functions"]
+prerequisites = ["string-processing", "maps", "sets", "sorting", "anonymous-functions"]
+difficulty = 4
+editable = ["src/puzzle.cheby"]
+tests = ["src/puzzle_test.cheby"]

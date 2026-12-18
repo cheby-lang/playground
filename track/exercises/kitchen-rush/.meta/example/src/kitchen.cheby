@@ -1,0 +1,142 @@
+//! The kitchen of the Seven Bowls noodle bar during the lunch rush. The
+//! simulation runs a thousand times faster than the real kitchen: one minute
+//! of cooking takes one millisecond.
+
+import std::channel
+import std::duration
+import std::fiber
+import std::int
+import std::list
+import std::result
+import std::selector
+import std::time
+import std::time::instant
+
+/// What the kitchen can make, and how many minutes each dish takes.
+pub const menu: List<(String, Int)> = [
+  ("ramen", 8),
+  ("gyoza", 5),
+  ("curry", 12),
+  ("onigiri", 2),
+  ("tea", 1),
+]
+
+/// A ticket on the rail: its number and the dish ordered.
+pub type Ticket {
+  number: Int,
+  dish: String,
+}
+
+/// A finished dish on the pass, with the number of the cook who made it.
+pub type Bowl {
+  ticket: Int,
+  dish: String,
+  cook: Int,
+}
+
+/// What the lunch rush came to: the bowls served and the tickets refused,
+/// each sorted by ticket.
+pub type Service {
+  served: List<Bowl>,
+  refused: List<Int>,
+}
+
+/// What a cook puts on the pass: the ticket, and the bowl or the reason it
+/// was refused.
+type Plate = (Int, Result<Bowl, String>)
+
+/// How long `dish` takes in the simulation, or why it cannot be made.
+pub fn cook_time(dish: String) -> Result<duration::Duration, String> {
+  case list::find(menu, fn((name, _)) { name == dish }) {
+    Some((_, minutes)) => Ok(duration::milliseconds(minutes))
+    None => Err("not on the menu: {dish}")
+  }
+}
+
+/// The cook numbered `cook_number` makes the dish of `order`, which takes the dish's
+/// time, or refuses at once when the dish is not on the menu.
+pub fn cook(cook_number: Int, order: Ticket) -> Result<Bowl, String> {
+  case cook_time(order.dish) {
+    Ok(takes) => {
+      time::sleep(takes)
+      Ok(Bowl { ticket: order.number, dish: order.dish, cook: cook_number })
+    }
+    Err(reason) => Err(reason)
+  }
+}
+
+/// Runs the lunch rush with `cooks` cooks, numbered from 1, who take the
+/// orders from the rail in order and cook them at the same time.
+pub fn lunch_rush(orders: List<Ticket>, cooks: Int) -> Result<Service, fiber::Panic> {
+  use scope <- fiber::scope()
+  let pass = open_kitchen(scope, orders, cooks)
+  let plated = channel::to_list(pass)
+  Service {
+    served: plated
+      |> list::filter_map(_, fn((_, plate)) { result::to_option(plate) })
+      |> list::sort_with(_, fn(a, b) { int::compare(a.ticket, b.ticket) }),
+    refused: plated
+      |> list::filter(_, fn((_, plate)) { result::is_error(plate) })
+      |> list::map(_, fn((ticket, _)) { ticket })
+      |> list::sort,
+  }
+}
+
+/// Runs the lunch rush like `lunch_rush`, but the kitchen closes `closing`
+/// after it opens, and returns the tickets of the bowls served before then,
+/// sorted.
+pub fn rush_hour(
+  orders: List<Ticket>,
+  cooks: Int,
+  closing: duration::Duration,
+) -> Result<List<Int>, fiber::Panic> {
+  let deadline = instant::add(time::monotonic(), closing)
+  use scope <- fiber::scope()
+  let pass = open_kitchen(scope, orders, cooks)
+  let served = collect(pass, deadline, [])
+  fiber::cancel(scope)
+  list::sort(served)
+}
+
+/// Spawns the cooks and the waiter who puts the orders on the rail, and
+/// returns the pass, which closes once every cook has gone home.
+fn open_kitchen(scope: fiber::Scope, orders: List<Ticket>, cooks: Int) -> channel::Receiver<Plate> {
+  let (rail_tx, rail) = channel::new::<Ticket>(0)
+  let (pass_tx, pass) = channel::new::<Plate>(0)
+  list::each(list::range(1, cooks + 1), fn(number) {
+    let _ = fiber::spawn(scope, fn() { work(number, rail, pass_tx) })
+  })
+  let _ = fiber::spawn(scope, fn() { channel::send_all(rail_tx, orders) })
+  pass
+}
+
+/// A cook's shift: take an order from the rail, cook it and put it on the
+/// pass, until the rail is empty and closed.
+fn work(number: Int, rail: channel::Receiver<Ticket>, pass: channel::Sender<Plate>) {
+  case channel::receive(rail) {
+    Ok(order) => {
+      let _ = channel::send(pass, (order.number, cook(number, order)))
+      work(number, rail, pass)
+    }
+    Err(Nil) => Nil
+  }
+}
+
+/// Takes plates from the pass until it closes or the deadline passes, and
+/// returns the tickets of the bowls served.
+fn collect(
+  pass: channel::Receiver<Plate>,
+  deadline: instant::Instant,
+  served: List<Int>,
+) -> List<Int> {
+  let next = selector::new()
+    |> selector::receive(_, pass, fn(plate) { Some(plate) })
+    |> selector::after(_, time::until(deadline), fn() { None })
+    |> selector::select
+  case next {
+    Some(Ok((ticket, Ok(_)))) => collect(pass, deadline, [ticket, ..served])
+    Some(Ok((_, Err(_)))) => collect(pass, deadline, served)
+    Some(Err(Nil)) => served
+    None => served
+  }
+}

@@ -1,0 +1,198 @@
+//! Tests for the clocks of the station.
+
+import std::context
+import std::duration
+import std::fiber
+import std::gen
+import std::list
+import std::property
+import std::time
+
+import orbital_shifts::station
+
+test "1. a shift is its blocks added up" {
+  let blocks = [duration::hours(3), duration::minutes(90), duration::hours(4)]
+  assert station::shift_length(blocks) == duration::minutes(510)
+}
+
+test "1. no blocks, no shift" {
+  assert station::shift_length([]) == duration::zero
+}
+
+test "1. seconds count too" {
+  let blocks = [duration::seconds(30), duration::milliseconds(500), duration::seconds(29)]
+  assert station::shift_length(blocks) == duration::milliseconds(59_500)
+}
+
+test "1. a shift is as long as its minutes" {
+  let minutes = gen::list(gen::int_between(0, 600))
+  use blocks <- property::for_all(minutes)
+  let total = list::fold(blocks, 0, fn(sum, n) { sum + n })
+  assert station::shift_length(list::map(blocks, duration::minutes)) == duration::minutes(total)
+}
+
+test "2. overtime is what goes past the limit" {
+  assert station::overtime(duration::hours(10), duration::hours(8)) == duration::hours(2)
+}
+
+test "2. no overtime for a short day" {
+  assert station::overtime(duration::hours(6), duration::hours(8)) == duration::zero
+}
+
+test "2. no overtime for an exact day" {
+  assert station::overtime(duration::hours(8), duration::hours(8)) == duration::zero
+}
+
+test "2. overtime is never negative and adds up" {
+  let spans = gen::pair(gen::int_between(0, 100_000), gen::int_between(0, 100_000))
+  use (worked, limit) <- property::for_all(spans)
+  let extra = station::overtime(duration::seconds(worked), duration::seconds(limit))
+  assert duration::compare(extra, duration::zero) != Less
+  assert duration::to_seconds(extra) == int_max(worked - limit, 0)
+}
+
+fn int_max(a: Int, b: Int) -> Int {
+  case a > b {
+    True => a
+    False => b
+  }
+}
+
+test "3. hours and minutes" {
+  assert station::clock_face(duration::minutes(510)) == "8h 30m"
+}
+
+test "3. minutes under ten get a zero" {
+  assert station::clock_face(duration::minutes(485)) == "8h 05m"
+}
+
+test "3. nothing at all" {
+  assert station::clock_face(duration::zero) == "0h 00m"
+}
+
+test "3. seconds are left out" {
+  let span = duration::add(duration::minutes(61), duration::seconds(59))
+  assert station::clock_face(span) == "1h 01m"
+}
+
+test "3. long missions have many hours" {
+  assert station::clock_face(duration::hours(1000)) == "1000h 00m"
+}
+
+test "4. a shift ends later the same day" {
+  let ends = station::shift_end("2031-04-12T06:00:00Z", duration::minutes(510))
+  assert ends == Ok("2031-04-12T14:30:00Z")
+}
+
+test "4. a night shift ends the next day" {
+  let ends = station::shift_end("2031-12-31T22:00:00Z", duration::hours(8))
+  assert ends == Ok("2032-01-01T06:00:00Z")
+}
+
+test "4. a start with an offset is written in UTC" {
+  let ends = station::shift_end("2031-04-12T09:00:00+03:00", duration::hours(1))
+  assert ends == Ok("2031-04-12T07:00:00Z")
+}
+
+test "4. a start that is not a time" {
+  assert station::shift_end("after breakfast", duration::hours(8)) == Err(Nil)
+}
+
+test "5. the log reads the clock in context" {
+  let assert Ok(at) = time::parse("2031-04-12T06:07:00Z")
+  use <- context::provide(time::clock, time::fixed_clock(at))
+  assert station::log_entry("docking clamps released") ==
+    "[2031-04-12T06:07:00Z] docking clamps released"
+}
+
+test "5. the log follows the clock" {
+  let assert Ok(at) = time::parse("2032-02-29T23:59:59Z")
+  use <- context::provide(time::clock, time::fixed_clock(at))
+  assert station::log_entry("leap day ends") == "[2032-02-29T23:59:59Z] leap day ends"
+}
+
+test "6. the stopwatch gives the experiment's result" {
+  let (value, _) = station::measure(fn() { 6 * 7 })
+  assert value == 42
+}
+
+test "6. the stopwatch measures a nap" {
+  let (_, took) = station::measure(fn() { time::sleep(duration::milliseconds(5)) })
+  assert duration::compare(took, duration::milliseconds(5)) != Less
+}
+
+test "6. the stopwatch is exact in simulated time" {
+  use <- property::check()
+  let millis = property::draw(gen::int_between(0, 100_000))
+  let (_, took) = station::measure(fn() { time::sleep(duration::milliseconds(millis)) })
+  assert took == duration::milliseconds(millis)
+}
+
+test "6. the stopwatch reads the clock in context" {
+  // A fixed clock never moves, so nothing seems to take any time.
+  use <- context::provide(time::clock, time::fixed_clock(time::from_unix(duration::zero)))
+  let (_, took) = station::measure(fn() { time::sleep(duration::milliseconds(2)) })
+  assert took == duration::zero
+}
+
+test "7. a quick task finishes" {
+  assert station::with_patience(duration::seconds(1), fn() { "ready" }) == Some("ready")
+}
+
+test "7. a slow task is given up" {
+  let task = fn() {
+    time::sleep(duration::seconds(30))
+    "too late"
+  }
+  assert station::with_patience(duration::milliseconds(5), task) == None
+}
+
+test "7. the limit is kept, in simulated time" {
+  use <- property::check()
+  let takes = property::draw(gen::int_between(0, 100))
+  let limit = property::draw(gen::int_between(0, 100))
+  property::assume(takes != limit)
+  let task = fn() {
+    time::sleep(duration::seconds(takes))
+    takes
+  }
+  let outcome = station::with_patience(duration::seconds(limit), task)
+  assert outcome == case takes < limit {
+    True => Some(takes)
+    False => None
+  }
+}
+
+test "7. a panic is passed on" {
+  let outcome = {
+    use _ <- fiber::scope()
+    station::with_patience(duration::seconds(1), fn() { panic as "hull breach" })
+  }
+  let assert Err(failure) = outcome
+  assert fiber::message(failure) == "hull breach"
+}
+
+test "8. the closest station answers first" {
+  let stations = [
+    ("Svalbard", duration::milliseconds(60)),
+    ("Kourou", duration::milliseconds(1)),
+    ("Canberra", duration::milliseconds(80)),
+  ]
+  assert station::first_reply(stations) == Some("Kourou")
+}
+
+test "8. nobody to call" {
+  assert station::first_reply([]) == None
+}
+
+test "8. the fastest wins, in simulated time" {
+  use <- property::check()
+  let delays = property::draw(gen::non_empty_list(gen::int_between(0, 1000)))
+  // Each station takes a different time: its delay, made unique by its place.
+  let stations = list::map(list::enumerate(delays), fn((place, delay)) {
+    ("station {place}", duration::milliseconds(delay * 100 + place))
+  })
+  let by_delay = fn((_, a), (_, b)) { duration::compare(a, b) }
+  let assert Some((winner, _)) = list::min_with(stations, by_delay)
+  assert station::first_reply(stations) == Some(winner)
+}

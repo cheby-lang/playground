@@ -1,0 +1,125 @@
+//! The stores console of the freighter Dandelion.
+
+import std::int
+import std::list
+import std::map
+import std::result
+import std::string
+
+/// A command typed at the stores console.
+pub type Command {
+  /// Brings a number of pieces of an item aboard.
+  Load(String, Int),
+  /// Takes a number of pieces of an item out of the stores.
+  Use(String, Int),
+  /// Throws every piece of an item out of the airlock.
+  Jettison(String),
+}
+
+/// The number of pieces of each item aboard. An item with no pieces is
+/// not in the map.
+pub type Stores = map::Map<String, Int>
+
+/// The command of `line`, or a message that says what is wrong with it.
+pub fn parse(line: String) -> Result<Command, String> {
+  case string::words(line) {
+    [] => Err("empty command")
+    [word, ..rest] => case string::lowercase(word), rest {
+      "load", _ => parse_amount(rest, Load)
+      "use", _ => parse_amount(rest, Use)
+      "jettison", [] => Err("missing item")
+      "jettison", item => Ok(Jettison(item_name(item)))
+      _, _ => Err("unknown command: {word}")
+    }
+  }
+}
+
+/// Reads `<amount> <item>` and makes a command of them with `make`.
+fn parse_amount(words: List<String>, make: fn(String, Int) -> Command) -> Result<Command, String> {
+  case words {
+    [] => Err("missing amount")
+    [amount, ..item] => case int::parse(amount), item {
+      Ok(n), [_, ..] when n >= 1 => Ok(make(item_name(item), n))
+      Ok(n), [] when n >= 1 => Err("missing item")
+      _, _ => Err("bad amount: {amount}")
+    }
+  }
+}
+
+fn item_name(words: List<String>) -> String {
+  string::lowercase(string::join(words, " "))
+}
+
+/// The stores after `command`, or a message that says why it cannot be
+/// carried out.
+pub fn apply(stores: Stores, command: Command) -> Result<Stores, String> {
+  case command {
+    Load(item, amount) => Ok(map::insert(stores, item, map::get_or(stores, item, 0) + amount))
+    Use(item, amount) => {
+      let aboard = map::get_or(stores, item, 0)
+      case {
+        aboard < amount => Err("not enough {item}: {aboard} aboard, {amount} needed")
+        aboard == amount => Ok(map::remove(stores, item))
+        _ => Ok(map::insert(stores, item, aboard - amount))
+      }
+    }
+    Jettison(item) => case map::has_key(stores, item) {
+      True => Ok(map::remove(stores, item))
+      False => Err("no {item} aboard")
+    }
+  }
+}
+
+/// The stores after every command of `log`, or the message of the first
+/// line that fails.
+pub fn run(stores: Stores, log: String) -> Result<Stores, String> {
+  log
+  |> string::lines
+  |> list::enumerate
+  |> list::try_fold(_, stores, fn(current, (index, line)) {
+    case string::trim(line) {
+      "" => Ok(current)
+      _ => {
+        let number = index + 1
+        parse(line)
+        |> result::try(_, apply(current, _))
+        |> result::map_error(_, fn(message) { "line {number}: {message}" })
+      }
+    }
+  })
+}
+
+/// Each item with fewer pieces aboard than its minimum, with the number of
+/// pieces missing, in alphabetical order.
+pub fn shortages(stores: Stores, minimums: map::Map<String, Int>) -> List<(String, Int)> {
+  minimums
+  |> map::to_sorted_list
+  |> list::map(_, fn((item, least)) { (item, least - map::get_or(stores, item, 0)) })
+  |> list::filter(_, fn((_, missing)) { missing > 0 })
+}
+
+/// The mass of the stores in kilograms, by the mass of one piece of each
+/// item.
+pub fn total_mass(stores: Stores, catalogue: map::Map<String, Int>) -> Result<Int, String> {
+  stores
+  |> map::to_sorted_list
+  |> list::try_fold(_, 0, fn(total, (item, pieces)) {
+    case map::get(catalogue, item) {
+      Some(mass) => Ok(total + pieces * mass)
+      None => Err("unknown mass: {item}")
+    }
+  })
+}
+
+/// The printed list of the stores.
+pub fn manifest(stores: Stores) -> String {
+  case map::is_empty(stores) {
+    True => "(empty)"
+    False => stores
+      |> map::to_sorted_list
+      |> list::map(_, fn((item, pieces)) {
+        string::pad_end(item, 16, ".") + string::pad_start("{pieces}", 6, ".")
+      })
+      |> string::join(_, "\n")
+  }
+}

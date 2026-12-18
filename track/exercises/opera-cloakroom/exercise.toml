@@ -1,0 +1,9 @@
+slug = "opera-cloakroom"
+title = "Opera Cloakroom"
+kind = "concept"
+blurb = "Model an opera house's cloakroom as a state machine, and let property tests hunt for the cloakrooms that lose coats."
+concepts = ["state-machines"]
+prerequisites = ["property-tests", "variants", "records", "tuples", "lists"]
+difficulty = 4
+editable = ["src/cloakroom.cheby"]
+tests = ["src/cloakroom_test.cheby"]

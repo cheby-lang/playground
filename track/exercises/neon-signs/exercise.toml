@@ -1,0 +1,9 @@
+slug = "neon-signs"
+title = "Neon Signs"
+kind = "concept"
+blurb = "Bend glowing words for a sign workshop on the boardwalk, and learn to build and change text."
+concepts = ["strings"]
+prerequisites = ["basics"]
+difficulty = 1
+editable = ["src/signs.cheby"]
+tests = ["src/signs_test.cheby"]

@@ -1,0 +1,49 @@
+//! The night survey of the hilltop observatory: every telescope counts the
+//! stars of one patch of sky, and all of them work at once.
+
+import std::fiber
+import std::list
+
+/// A patch of sky and the brightness of each point of light in it.
+pub type Patch {
+  name: String,
+  readings: List<Int>,
+}
+
+/// Counts the stars of `patch`: the readings of 5 or more. A negative
+/// reading means a cracked lens, and the count panics with a message that
+/// names the patch.
+pub fn count_stars(patch: Patch) -> Int {
+  let name = patch.name
+  case list::any(patch.readings, fn(reading) { reading < 0 }) {
+    True => panic as "cracked lens over {name}"
+    False => list::count(patch.readings, fn(reading) { reading >= 5 })
+  }
+}
+
+/// Starts a fiber in `scope` that counts the stars of `patch`.
+pub fn start_telescope(scope: fiber::Scope, patch: Patch) -> fiber::Fiber<Int> {
+  todo as "spawn a fiber that calls count_stars"
+}
+
+/// Runs every job on a fiber of its own, all at the same time, and returns
+/// their values in the order of `jobs`, or the first panic.
+pub fn all_at_once<T>(jobs: List<fn() -> T>) -> Result<List<T>, fiber::Panic> {
+  todo as "open a scope, spawn every job, then join them all"
+}
+
+/// Counts the stars of every patch at once, in the order of `patches`.
+pub fn survey(patches: List<Patch>) -> Result<List<Int>, fiber::Panic> {
+  todo as "a telescope for each patch"
+}
+
+/// Tells the director how the night went.
+pub fn night_report(patches: List<Patch>) -> String {
+  todo as "survey, then describe the Ok and the Err"
+}
+
+/// Counts the stars of every patch with only `crew` telescopes working at a
+/// time, in the order of `patches`.
+pub fn survey_with_crew(patches: List<Patch>, crew: Int) -> List<Int> {
+  todo as "look up fiber::map"
+}

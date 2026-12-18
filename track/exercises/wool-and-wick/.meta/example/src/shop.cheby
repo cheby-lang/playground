@@ -1,0 +1,116 @@
+//! The till of Wool and Wick, a shop of yarn and candles.
+
+import std::int
+import std::list
+import std::option
+import std::result
+import std::string
+
+/// Something the shop sells.
+pub type Product {
+  /// The short code of the product, such as `"YRN-RED"`.
+  sku: String,
+  name: String,
+  /// The price of one, in pence.
+  price: Int,
+  /// How many the shop has.
+  stock: Int,
+}
+
+/// Everything the shop sells.
+pub type Shelf = List<Product>
+
+/// A product's code and how many of it a customer wants.
+pub type Line = (String, Int)
+
+/// What a customer wants to buy.
+pub type Basket = List<Line>
+
+/// What can go wrong at the till.
+pub type OrderError {
+  EmptyBasket,
+  UnknownProduct(String),
+  NotEnough { sku: String, wanted: Int, available: Int },
+  UnknownCode(String),
+  CodeNotValid(String),
+}
+
+/// A price in pence, written in pounds, such as `"£3.40"`.
+pub fn format_price(pence: Int) -> String {
+  let pounds = pence / 100
+  let rest = string::pad_start(int::show(pence % 100), 2, "0")
+  "£{pounds}.{rest}"
+}
+
+/// The product with the code `sku`.
+pub fn find(shelf: Shelf, sku: String) -> Option<Product> {
+  list::find(shelf, fn(product) { product.sku == sku })
+}
+
+/// The basket with one line per product.
+pub fn combine(basket: Basket) -> Basket {
+  list::fold(basket, [], fn(combined, (sku, quantity)) {
+    case list::any(combined, fn((seen, _)) { seen == sku }) {
+      True => list::map(combined, fn(line) {
+        let (seen, count) = line
+        case seen == sku {
+          True => (seen, count + quantity)
+          False => line
+        }
+      })
+      False => list::push(combined, (sku, quantity))
+    }
+  })
+}
+
+fn price_line(shelf: Shelf, line: Line) -> Result<Int, OrderError> {
+  let (sku, wanted) = line
+  use product <- result::try(option::to_result(find(shelf, sku), UnknownProduct(sku)))
+  guard wanted <= product.stock else {
+    Err(NotEnough { sku, wanted, available: product.stock })
+  }
+  Ok(product.price * wanted)
+}
+
+/// The price of a basket before any discount.
+pub fn subtotal(shelf: Shelf, basket: Basket) -> Result<Int, OrderError> {
+  guard basket != [] else {
+    Err(EmptyBasket)
+  }
+  use total, line <- list::try_fold(combine(basket), 0)
+  use price <- result::try(price_line(shelf, line))
+  Ok(total + price)
+}
+
+/// `amount` after the discount code `code`.
+pub fn apply_code(amount: Int, code: String) -> Result<Int, OrderError> {
+  case code {
+    "" => Ok(amount)
+    "COSY10" => Ok(amount - amount / 10)
+    "BIGKNIT" when amount >= 3000 => Ok(amount - 500)
+    "BIGKNIT" => Err(CodeNotValid(code))
+    _ => Err(UnknownCode(code))
+  }
+}
+
+/// The shelf after the sale, and the price to pay.
+pub fn checkout(shelf: Shelf, basket: Basket, code: String) -> Result<(Shelf, Int), OrderError> {
+  use before <- result::try(subtotal(shelf, basket))
+  use price <- result::try(apply_code(before, code))
+  let bought = combine(basket)
+  let after = list::map(shelf, fn(product) {
+    case list::find(bought, fn((sku, _)) { sku == product.sku }) {
+      Some((_, quantity)) => Product { ..product, stock: product.stock - quantity }
+      None => product
+    }
+  })
+  Ok((after, price))
+}
+
+/// The names of the products with less than `minimum` in stock, the emptiest first.
+pub fn restock(shelf: Shelf, minimum: Int) -> List<String> {
+  shelf
+  |> list::filter(_, fn(product) { product.stock < minimum })
+  |> list::sort_with(_, fn(a, b) { int::compare(a.stock, b.stock) })
+  |> list::map(_, fn(product) { product.name })
+}

@@ -1,0 +1,166 @@
+//! Tests for the numbers of a day's hike.
+
+import std::gen
+import std::int
+import std::list
+import std::property
+
+import summit_log::trail
+
+fn day() -> List<Int> {
+  [1200, 1350, 1300, 1600, 1600, 1450]
+}
+
+fn readings() -> gen::Generator<List<Int>> {
+  gen::list(gen::int_between(0, 3000))
+}
+
+/// A long day that zigzags: 0, 1, 0, 1, …
+fn zigzag(length: Int) -> List<Int> {
+  list::map(list::range(0, length), fn(i) { i % 2 })
+}
+
+test "1. a day's readings" {
+  assert trail::count_readings(day()) == 6
+}
+
+test "1. a rest day has no readings" {
+  assert trail::count_readings([]) == 0
+}
+
+test "1. a single reading" {
+  assert trail::count_readings([700]) == 1
+}
+
+test "1. the count is the length" {
+  use xs <- property::for_all(readings())
+  assert trail::count_readings(xs) == list::length(xs)
+}
+
+test "1. a very long hike" {
+  assert trail::count_readings(list::range(0, 100_000)) == 100_000
+}
+
+test "2. the example day" {
+  assert trail::total_climb(day()) == 450
+}
+
+test "2. downhill all the way" {
+  assert trail::total_climb([900, 800, 700]) == 0
+}
+
+test "2. no readings and one reading climb nothing" {
+  assert trail::total_climb([]) == 0
+  assert trail::total_climb([1000]) == 0
+}
+
+test "2. level ground" {
+  assert trail::total_climb([500, 500, 500]) == 0
+}
+
+test "2. the climb of a day matches its rises" {
+  use xs <- property::for_all(readings())
+  let rises = list::map(list::windows(xs, 2), fn(pair) {
+    case pair {
+      [a, b] => int::max(b - a, 0)
+      _ => 0
+    }
+  })
+  assert trail::total_climb(xs) == list::sum(rises, 0)
+}
+
+test "2. a very long hike" {
+  assert trail::total_climb(zigzag(100_000)) == 50_000
+}
+
+test "3. the example day has one peak" {
+  assert trail::peaks(day()) == 1
+}
+
+test "3. two peaks" {
+  assert trail::peaks([1, 5, 2, 6, 3]) == 2
+}
+
+test "3. the ends are never peaks" {
+  assert trail::peaks([9, 1, 9]) == 0
+  assert trail::peaks([9]) == 0
+  assert trail::peaks([]) == 0
+}
+
+test "3. a plateau is not a peak" {
+  assert trail::peaks([1, 5, 5, 1]) == 0
+}
+
+test "3. a peak right after another" {
+  assert trail::peaks([0, 3, 1, 3, 0]) == 2
+}
+
+test "3. a very long hike" {
+  assert trail::peaks(zigzag(100_000)) == 49_999
+}
+
+test "4. two averages" {
+  assert trail::smooth([100, 200, 250]) == [150, 225]
+}
+
+test "4. averages round towards zero" {
+  assert trail::smooth([1, 2]) == [1]
+}
+
+test "4. short days smooth to nothing" {
+  assert trail::smooth([]) == []
+  assert trail::smooth([1234]) == []
+}
+
+test "4. one average fewer than readings" {
+  use xs <- property::for_all(readings())
+  let smoothed = trail::smooth(xs)
+  assert list::length(smoothed) == int::max(list::length(xs) - 1, 0)
+}
+
+test "4. a flat day stays flat" {
+  let cases = gen::pair(gen::int_between(0, 3000), gen::int_between(2, 50))
+  use (altitude, count) <- property::for_all(cases)
+  let flat = list::repeat(altitude, count)
+  assert trail::smooth(flat) == list::repeat(altitude, count - 1)
+}
+
+test "4. a very long hike" {
+  let smoothed = trail::smooth(list::range(0, 100_000))
+  assert list::length(smoothed) == 99_999
+  assert list::last(smoothed) == Some(99_998)
+}
+
+test "5. the example climb" {
+  assert trail::longest_climb([10, 20, 30, 25, 30, 40, 50, 50]) == 3
+}
+
+test "5. a day that only goes up" {
+  assert trail::longest_climb([1, 2, 3, 4, 5]) == 4
+}
+
+test "5. level steps end a climb" {
+  assert trail::longest_climb([1, 2, 2, 3]) == 1
+}
+
+test "5. no climb at all" {
+  assert trail::longest_climb([5, 4, 3]) == 0
+  assert trail::longest_climb([5]) == 0
+  assert trail::longest_climb([]) == 0
+}
+
+test "5. the best climb comes first" {
+  assert trail::longest_climb([1, 2, 3, 4, 0, 1]) == 3
+}
+
+test "5. a climb is never longer than the day" {
+  use xs <- property::for_all(readings())
+  let climb = trail::longest_climb(xs)
+  assert climb >= 0
+  assert climb <= int::max(list::length(xs) - 1, 0)
+  assert climb <= trail::count_readings(xs)
+}
+
+test "5. a very long hike" {
+  assert trail::longest_climb(list::range(0, 100_000)) == 99_999
+}

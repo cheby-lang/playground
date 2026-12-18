@@ -1,0 +1,9 @@
+slug = "pirate-radio"
+title = "Pirate Radio"
+kind = "practice"
+blurb = "Run a pirate radio station whose programme is built from plug-in segments loaded from JSON."
+concepts = ["interfaces", "json", "lists", "result"]
+prerequisites = ["interfaces", "json", "lists", "anonymous-functions"]
+difficulty = 5
+editable = ["src/song.cheby", "src/weather.cheby", "src/jingle.cheby", "src/station.cheby"]
+tests = ["src/station_test.cheby"]

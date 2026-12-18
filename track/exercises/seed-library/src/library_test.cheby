@@ -1,0 +1,122 @@
+//! Tests for the seed library.
+
+import std::gen
+import std::list
+import std::property
+import std::random
+import std::uuid
+
+import seed_library::library
+
+fn dns_text() -> String {
+  "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+}
+
+test "1. a variety's UUID" {
+  let id = library::variety_id("sweet pea")
+  assert id == uuid::v5(library::fennick(), "sweet pea")
+  assert uuid::version(id) == 5
+  assert uuid::show(library::variety_id("tomato")) == "ff761398-2f80-5f22-b81e-9419ae594277"
+}
+
+test "1. spaces and letter case do not matter" {
+  let id = library::variety_id("sweet pea")
+  assert library::variety_id(" Sweet Pea") == id
+  assert library::variety_id("SWEET PEA  ") == id
+  assert library::variety_id("sweet peas") != id
+}
+
+test "1. different names give different UUIDs" {
+  let names = gen::pair(gen::string_of("abcdef"), gen::string_of("abcdef"))
+  use (a, b) <- property::for_all(names)
+  property::assume(a != b)
+  assert library::variety_id(a) != library::variety_id(b)
+}
+
+test "2. labels in the standard form" {
+  assert library::tidy_label(dns_text()) == Ok(dns_text())
+  assert library::tidy_label("  " + dns_text() + "\n") == Ok(dns_text())
+}
+
+test "2. labels in other forms" {
+  assert library::tidy_label("6BA7B810-9DAD-11D1-80B4-00C04FD430C8") == Ok(dns_text())
+  assert library::tidy_label("6ba7b8109dad11d180b400c04fd430c8") == Ok(dns_text())
+  assert library::tidy_label(r#"{6ba7b810-9dad-11d1-80b4-00c04fd430c8}"#) == Ok(dns_text())
+  assert library::tidy_label("urn:uuid:6ba7b810-9dad-11d1-80b4-00c04fd430c8") == Ok(dns_text())
+}
+
+test "2. labels that are not UUIDs" {
+  assert library::tidy_label("") == Err(Nil)
+  assert library::tidy_label("tomato") == Err(Nil)
+  assert library::tidy_label("6ba7b810-9dad-11d1-80b4-00c04fd430c") == Err(Nil)
+  assert library::tidy_label("6ba7b810-9dad-11d1-80b4-00c04fd430cg") == Err(Nil)
+}
+
+test "2. every UUID's own text is tidy" {
+  let ids = gen::map(gen::string(), library::variety_id)
+  use id <- property::for_all(ids)
+  assert library::tidy_label(uuid::show(id)) == Ok(uuid::show(id))
+}
+
+test "3. loans are random UUIDs of version 4" {
+  let loans = random::with_generator(random::from_seed(2024), fn() {
+    [library::new_loan(), library::new_loan(), library::new_loan()]
+  })
+  assert list::all(loans, fn(id) { uuid::version(id) == 4 })
+  assert list::unique(loans) == loans
+}
+
+test "3. a seeded stream gives the same loans" {
+  let first = random::with_generator(random::from_seed(7), library::new_loan)
+  let again = random::with_generator(random::from_seed(7), library::new_loan)
+  assert first == again
+  assert uuid::show(first) == "59320dd7-f43c-461c-bab1-2a02673e29cb"
+}
+
+test "4. a simple search" {
+  assert library::search_link("carrots", 1) ==
+    "https://seeds.fennick.example/search?q=carrots&page=1"
+}
+
+test "4. words with spaces and symbols" {
+  let link = library::search_link("peas & beans", 2)
+  assert link == "https://seeds.fennick.example/search?q=peas+%26+beans&page=2"
+  let other = library::search_link("100% café?", 10)
+  assert other == "https://seeds.fennick.example/search?q=100%25+caf%C3%A9%3F&page=10"
+}
+
+test "5. a packet's link" {
+  let assert Ok(id) = uuid::parse(dns_text())
+  let expected = "https://seeds.fennick.example/shelves/herbs%2Fspices/" + dns_text()
+  assert library::packet_link("herbs/spices", id) == expected
+}
+
+test "5. a shelf with spaces" {
+  let id = library::variety_id("basil")
+  let link = library::packet_link("window box", id)
+  assert link == "https://seeds.fennick.example/shelves/window%20box/{id}"
+}
+
+test "6. reading a search link" {
+  let link = "https://seeds.fennick.example/search?q=peas+%26+beans&page=2"
+  assert library::read_search(link) == Ok(("peas & beans", 2))
+}
+
+test "6. names in any order, and the first of repeated names" {
+  let link = "https://seeds.fennick.example/search?page=3&q=kale&q=chard&page=4"
+  assert library::read_search(link) == Ok(("kale", 3))
+}
+
+test "6. links that are not searches" {
+  assert library::read_search("https://seeds.fennick.example/search") == Err(Nil)
+  assert library::read_search("https://seeds.fennick.example/search?q=kale") == Err(Nil)
+  assert library::read_search("https://seeds.fennick.example/search?page=2") == Err(Nil)
+  assert library::read_search("https://seeds.fennick.example/search?q=kale&page=two") == Err(Nil)
+  assert library::read_search("https://seeds.fennick.example/search?q=%FF&page=1") == Err(Nil)
+}
+
+test "6. every search link reads back" {
+  let searches = gen::pair(gen::string(), gen::int_between(1, 500))
+  use (words, page) <- property::for_all(searches)
+  assert library::read_search(library::search_link(words, page)) == Ok((words, page))
+}

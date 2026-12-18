@@ -1,0 +1,142 @@
+//! Tests for the night survey.
+
+import std::channel
+import std::fiber
+import std::gen
+import std::list
+import std::property
+
+import sky_survey::survey
+import sky_survey::survey::{Patch}
+
+const orion: Patch = Patch { name: "Orion", readings: [9, 2, 7, 5, 1] }
+
+const lyra: Patch = Patch { name: "Lyra", readings: [6, 6] }
+
+const dark: Patch = Patch { name: "the Coalsack", readings: [0, 1, 4] }
+
+const cracked: Patch = Patch { name: "Cygnus", readings: [8, -1, 9] }
+
+test "1. a telescope counts the stars of its patch" {
+  let outcome = {
+    use scope <- fiber::scope()
+    fiber::join(survey::start_telescope(scope, orion))
+  }
+  assert outcome == Ok(3)
+}
+
+test "1. a fiber can be joined twice" {
+  let outcome = {
+    use scope <- fiber::scope()
+    let telescope = survey::start_telescope(scope, lyra)
+    (fiber::join(telescope), fiber::join(telescope))
+  }
+  assert outcome == Ok((2, 2))
+}
+
+test "1. a cracked lens fails the scope" {
+  let outcome = {
+    use scope <- fiber::scope()
+    fiber::join(survey::start_telescope(scope, cracked))
+  }
+  let assert Err(failure) = outcome
+  assert fiber::message(failure) == "cracked lens over Cygnus"
+}
+
+test "2. the values come back in the order of the jobs" {
+  assert survey::all_at_once([fn() { "a" }, fn() { "b" }, fn() { "c" }]) == Ok(["a", "b", "c"])
+}
+
+test "2. no jobs give an empty list" {
+  assert survey::all_at_once::<Int>([]) == Ok([])
+}
+
+test "2. the jobs run at the same time" {
+  // Capacity 0: a send waits until another fiber receives. If the jobs ran
+  // one after another, the first would wait forever.
+  let (tx, rx) = channel::new::<String>(0)
+  let outcome = survey::all_at_once([
+    fn() {
+      let assert Ok(Nil) = channel::send(tx, "hello")
+      "sent"
+    },
+    fn() {
+      let assert Ok(word) = channel::receive(rx)
+      word
+    },
+  ])
+  assert outcome == Ok(["sent", "hello"])
+}
+
+test "2. the jobs run at the same time, whichever comes first" {
+  let (tx, rx) = channel::new::<Int>(0)
+  let outcome = survey::all_at_once([
+    fn() {
+      let assert Ok(n) = channel::receive(rx)
+      n + 1
+    },
+    fn() {
+      let assert Ok(Nil) = channel::send(tx, 41)
+      0
+    },
+  ])
+  assert outcome == Ok([42, 0])
+}
+
+test "2. a job that panics fails them all" {
+  let outcome = survey::all_at_once([fn() { 1 }, fn() { panic as "dropped the eyepiece" }])
+  let assert Err(failure) = outcome
+  assert fiber::message(failure) == "dropped the eyepiece"
+}
+
+test "3. every patch is counted, in order" {
+  assert survey::survey([orion, lyra, dark]) == Ok([3, 2, 0])
+}
+
+test "3. an empty night counts nothing" {
+  assert survey::survey([]) == Ok([])
+}
+
+test "3. one cracked lens fails the survey" {
+  let assert Err(failure) = survey::survey([orion, cracked, lyra])
+  assert fiber::message(failure) == "cracked lens over Cygnus"
+}
+
+test "3. the survey agrees with counting one patch at a time" {
+  let readings = gen::list(gen::int_between(0, 20))
+  let patches = gen::list(gen::map(readings, fn(points) { Patch { name: "p", readings: points } }))
+  use sky <- property::for_all(patches)
+  assert survey::survey(sky) == Ok(list::map(sky, survey::count_stars))
+}
+
+test "4. a clear night is reported with its total" {
+  assert survey::night_report([orion, lyra, dark]) == "5 stars in 3 patches"
+}
+
+test "4. a night with no patches" {
+  assert survey::night_report([]) == "0 stars in 0 patches"
+}
+
+test "4. a failed night is reported with the reason" {
+  assert survey::night_report([lyra, cracked]) == "survey failed: cracked lens over Cygnus"
+}
+
+test "5. a crew of two counts every patch, in order" {
+  assert survey::survey_with_crew([orion, lyra, dark, orion], 2) == [3, 2, 0, 3]
+}
+
+test "5. a crew of one is enough" {
+  assert survey::survey_with_crew([dark, lyra], 1) == [0, 2]
+}
+
+test "5. a crew larger than the sky is fine" {
+  assert survey::survey_with_crew([lyra], 10) == [2]
+}
+
+test "5. any crew gives the counts of the full survey" {
+  let readings = gen::list(gen::int_between(0, 20))
+  let patches = gen::list(gen::map(readings, fn(points) { Patch { name: "p", readings: points } }))
+  let cases = gen::pair(patches, gen::int_between(1, 5))
+  use (sky, crew) <- property::for_all(cases)
+  assert survey::survey_with_crew(sky, crew) == list::map(sky, survey::count_stars)
+}

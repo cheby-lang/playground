@@ -1,0 +1,56 @@
+//! Lays out the menu of the Owl & Kettle for its printer.
+
+import std::int
+import std::string
+
+/// `cents` written as a price with two decimals.
+pub fn price(cents: Int) -> String {
+  let units = cents / 100
+  let rest = string::pad_start(int::show(cents % 100), 2, "0")
+  "{units}.{rest}"
+}
+
+/// The line of the menu for `item`, exactly `width` characters long.
+pub fn menu_line(item: String, cents: Int, width: Int) -> String {
+  let shown_price = price(cents)
+  let room = width - string::length(shown_price) - 2
+  let shown_item = case string::length(item) > room {
+    True => string::slice(item, 0, room - 1) + "~"
+    False => item
+  }
+  let dots = width - string::length(shown_item) - string::length(shown_price)
+  shown_item + string::repeat(".", dots) + shown_price
+}
+
+/// `text` in the middle of a line of `width` characters.
+pub fn centered(text: String, width: Int) -> String {
+  let spaces = width - string::length(text)
+  case spaces > 0 {
+    True => {
+      let before = spaces / 2
+      let after = spaces - before
+      string::repeat(" ", before) + text + string::repeat(" ", after)
+    }
+    False => text
+  }
+}
+
+/// The header of the menu: `title` between two lines of `=`.
+pub fn header(title: String, width: Int) -> String {
+  let rule = string::repeat("=", width)
+  let middle = centered(string::uppercase(title), width)
+  rule + "\n" + middle + "\n" + rule
+}
+
+/// The line that announces today's special.
+pub fn special(item: String, cents: Int, discount: Int) -> String {
+  let old = price(cents)
+  case discount {
+    0 => "Today: {item} {old}"
+    d when d >= 100 => "Today: {item} {old}, now free!"
+    d => {
+      let new = price(cents * (100 - d) / 100)
+      "Today: {item} {old}, now {new}!"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+slug = "balloon-festival"
+title = "Balloon Festival"
+kind = "concept"
+blurb = "Plan the rides of a hot air balloon festival with numbers that have a point in them."
+concepts = ["floats"]
+prerequisites = ["basics", "strings", "case"]
+difficulty = 2
+editable = ["src/balloon.cheby"]
+tests = ["src/balloon_test.cheby"]

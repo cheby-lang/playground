@@ -1,0 +1,132 @@
+//! Tests for the guest book of the hedgehog hotel.
+
+import std::gen
+import std::property
+
+import hedgehog_hotel::hotel
+import hedgehog_hotel::hotel::{Guest, Room}
+
+fn prickles() -> Guest {
+  Guest {
+    name: "Prickles",
+    favourite_snack: "beetles",
+    nights: 3,
+    hunger: 4,
+    room: Room { wing: "Garden", number: 2 },
+  }
+}
+
+/// Guests with any number of nights and any hunger, in a few rooms.
+fn guests() -> gen::Generator<Guest> {
+  let numbers =
+    gen::triple(gen::int_between(0, 12), gen::int_between(0, 30), gen::int_between(1, 6))
+  let parts = gen::pair(numbers, gen::element("Garden", ["Moss Suite", "Woodpile"]))
+  gen::map(parts, fn(((nights, hunger, number), wing)) {
+    Guest { name: "Snuffle", favourite_snack: "worms", nights, hunger, room: Room { wing, number } }
+  })
+}
+
+test "1. a new guest" {
+  let expected = Guest {
+    name: "Bramble",
+    favourite_snack: "slugs",
+    nights: 0,
+    hunger: 10,
+    room: Room { wing: "Garden", number: 1 },
+  }
+  assert hotel::check_in("Bramble", "slugs") == expected
+}
+
+test "1. the name and the snack come from the arguments" {
+  let guest = hotel::check_in("Conker", "mealworms")
+  assert guest.name == "Conker"
+  assert guest.favourite_snack == "mealworms"
+}
+
+test "2. prickles' door sign" {
+  assert hotel::door_sign(prickles()) == "Prickles loves beetles (night 3)"
+}
+
+test "2. a new guest's door sign" {
+  assert hotel::door_sign(hotel::check_in("Conker", "mealworms")) ==
+    "Conker loves mealworms (night 0)"
+}
+
+test "3. two snacks" {
+  assert hotel::feed(prickles(), 2) == Guest { ..prickles(), hunger: 2 }
+}
+
+test "3. exactly enough snacks" {
+  assert hotel::feed(prickles(), 4).hunger == 0
+}
+
+test "3. too many snacks leave a full hedgehog" {
+  assert hotel::feed(prickles(), 9).hunger == 0
+}
+
+test "3. no snacks change nothing" {
+  assert hotel::feed(prickles(), 0) == prickles()
+}
+
+test "3. feeding changes only the hunger, and never below zero" {
+  let cases = gen::pair(guests(), gen::int_between(0, 40))
+  use (guest, snacks) <- property::for_all(cases)
+  let fed = hotel::feed(guest, snacks)
+  assert fed.hunger >= 0
+  assert fed.hunger <= guest.hunger
+  assert Guest { ..fed, hunger: guest.hunger } == guest
+}
+
+test "4. one more night" {
+  assert hotel::next_night(prickles()) == Guest { ..prickles(), nights: 4 }
+}
+
+test "4. the seventh night earns the moss suite" {
+  let sixth = Guest { ..prickles(), nights: 6 }
+  let seventh = hotel::next_night(sixth)
+  assert seventh.nights == 7
+  assert seventh.room == Room { wing: "Moss Suite", number: 1 }
+  assert seventh.name == "Prickles"
+  assert seventh.hunger == 4
+}
+
+test "4. long stays keep their room" {
+  let long_stay = Guest { ..prickles(), nights: 9, room: Room { wing: "Woodpile", number: 3 } }
+  assert hotel::next_night(long_stay) == Guest { ..long_stay, nights: 10 }
+}
+
+test "4. a night adds exactly one" {
+  use guest <- property::for_all(guests())
+  assert hotel::next_night(guest).nights == guest.nights + 1
+}
+
+test "5. the room next door" {
+  assert hotel::move_next_door(prickles()).room == Room { wing: "Garden", number: 3 }
+}
+
+test "5. moving keeps everything else" {
+  use guest <- property::for_all(guests())
+  let moved = hotel::move_next_door(guest)
+  assert moved.room.number == guest.room.number + 1
+  assert moved.room.wing == guest.room.wing
+  assert Guest { ..moved, room: guest.room } == guest
+}
+
+test "6. the same room" {
+  let conker = Guest { ..hotel::check_in("Conker", "mealworms"), room: prickles().room }
+  assert hotel::roommates(prickles(), conker)
+}
+
+test "6. the room next door is not the same room" {
+  assert !hotel::roommates(prickles(), hotel::move_next_door(prickles()))
+}
+
+test "6. the same number in another wing" {
+  let away = Guest { ..prickles(), room: Room { wing: "Woodpile", number: 2 } }
+  assert !hotel::roommates(prickles(), away)
+}
+
+test "6. a guest is its own roommate" {
+  use guest <- property::for_all(guests())
+  assert hotel::roommates(guest, guest)
+}

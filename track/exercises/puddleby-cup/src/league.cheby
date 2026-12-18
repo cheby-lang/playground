@@ -1,0 +1,26 @@
+//! The score keeping of the Puddleby Cup, where a score is a `(home, away)` tuple.
+
+/// The slices each player gets, and the slices left over for the referee.
+pub fn share_oranges(slices: Int, players: Int) -> (Int, Int) {
+  todo as "divide the slices and keep the remainder"
+}
+
+/// The score after `side` scored.
+pub fn add_goal(score: (Int, Int), side: String) -> (Int, Int) {
+  todo as "take the score apart and add a goal"
+}
+
+/// A description of a final score.
+pub fn verdict(score: (Int, Int)) -> String {
+  todo as "match on the score"
+}
+
+/// The points of the home team and of the away team.
+pub fn points(score: (Int, Int)) -> (Int, Int) {
+  todo as "match on the score"
+}
+
+/// How many matches the home team won, drew and lost.
+pub fn home_record(scores: List<(Int, Int)>) -> (Int, Int, Int) {
+  todo as "fold over the scores"
+}

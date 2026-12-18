@@ -1,0 +1,82 @@
+//! The clocks of the orbital station Kestrel: the crew's shifts, the
+//! station log, the stopwatch of the lab and the radio to the ground.
+
+import std::duration
+import std::fiber
+import std::list
+import std::time
+
+/// The length of a shift made of `blocks` of work.
+pub fn shift_length(blocks: List<duration::Duration>) -> duration::Duration {
+  list::fold(blocks, duration::zero, duration::add)
+}
+
+/// How much longer than `limit` the crew worked, or `duration::zero` when
+/// they did not work longer.
+pub fn overtime(worked: duration::Duration, limit: duration::Duration) -> duration::Duration {
+  duration::max(duration::sub(worked, limit), duration::zero)
+}
+
+/// Writes a span of at least zero as whole hours and minutes, such as
+/// `8h 05m`, leaving out the seconds.
+pub fn clock_face(span: duration::Duration) -> String {
+  let minutes = duration::to_seconds(span) / 60
+  let hours = minutes / 60
+  let rest = minutes % 60
+  case rest < 10 {
+    True => "{hours}h 0{rest}m"
+    False => "{hours}h {rest}m"
+  }
+}
+
+/// The end of a shift that starts at the RFC 3339 time `start` and lasts
+/// `length`, written in UTC, or `Err(Nil)` when `start` is not a time.
+pub fn shift_end(start: String, length: duration::Duration) -> Result<String, Nil> {
+  case time::parse(start) {
+    Ok(begin) => {
+      let finish = time::add(begin, length)
+      Ok(time::show(finish))
+    }
+    Err(Nil) => Err(Nil)
+  }
+}
+
+/// An entry of the station log: the time on the clock in context, in square
+/// brackets, then the message.
+pub fn log_entry(message: String) -> String {
+  let at = time::show(time::now())
+  "[{at}] {message}"
+}
+
+/// Runs `experiment` and returns its result with the time it took on the
+/// monotonic clock.
+pub fn measure<T>(experiment: fn() -> T) -> (T, duration::Duration) {
+  let start = time::monotonic()
+  let value = experiment()
+  (value, time::elapsed(start))
+}
+
+/// Runs `task` and returns `Some` of its value when it finishes within
+/// `limit`, `None` when it does not. A panic in `task` is passed on.
+pub fn with_patience<T>(limit: duration::Duration, task: fn() -> T) -> Option<T> {
+  case fiber::timeout(limit, task) {
+    Ok(value) => Some(value)
+    Err(fiber::TimedOut) => None
+    Err(fiber::Panicked(failure)) => fiber::raise(failure)
+  }
+}
+
+/// Calls every ground station of `stations` at once, each a name and the
+/// time its answer takes, and returns the name of the first to answer.
+pub fn first_reply(stations: List<(String, duration::Duration)>) -> Option<String> {
+  let calls = list::map(stations, fn((name, delay)) {
+    fn() {
+      time::sleep(delay)
+      name
+    }
+  })
+  case fiber::race(calls) {
+    Ok(first) => first
+    Err(failure) => fiber::raise(failure)
+  }
+}

@@ -1,0 +1,98 @@
+//! Tests for the lighthouse controller.
+
+import std::fiber
+import std::gen
+import std::list
+import std::property
+import std::string
+
+import lighthouse_keeper::lighthouse
+
+/// The first line of the message of the panic that `f` raises, or `None` when `f` returns.
+fn panic_line<T>(f: fn() -> T) -> Option<String> {
+  case fiber::scope(fn(_) { f() }) {
+    Ok(_) => None
+    Err(failure) => list::first(string::lines(fiber::message(failure)))
+  }
+}
+
+test "1. the three signals are read" {
+  assert lighthouse::parse_signal("dusk") == Ok(lighthouse::Dusk)
+  assert lighthouse::parse_signal("dawn") == Ok(lighthouse::Dawn)
+  assert lighthouse::parse_signal("fog") == Ok(lighthouse::Fog)
+}
+
+test "1. an unknown word is an error value, not a panic" {
+  assert lighthouse::parse_signal("d#sk") == Err("unknown signal: d#sk")
+  assert lighthouse::parse_signal("") == Err("unknown signal: ")
+  assert lighthouse::parse_signal("Dusk") == Err("unknown signal: Dusk")
+}
+
+test "1. no word makes the radio reader panic" {
+  use word <- property::for_all(gen::ascii_string())
+  assert panic_line(fn() { lighthouse::parse_signal(word) }) == None
+}
+
+test "2. each sector has its colour" {
+  assert lighthouse::sector_colour(0) == "white"
+  assert lighthouse::sector_colour(1) == "red"
+  assert lighthouse::sector_colour(2) == "white"
+  assert lighthouse::sector_colour(3) == "green"
+}
+
+test "2. a sector that does not exist is a bug" {
+  assert panic_line(fn() { lighthouse::sector_colour(4) }) == Some("no sector 4")
+  assert panic_line(fn() { lighthouse::sector_colour(-1) }) == Some("no sector -1")
+}
+
+test "2. bearings within one turn" {
+  assert lighthouse::colour_at(0) == "white"
+  assert lighthouse::colour_at(89) == "white"
+  assert lighthouse::colour_at(90) == "red"
+  assert lighthouse::colour_at(100) == "red"
+  assert lighthouse::colour_at(180) == "white"
+  assert lighthouse::colour_at(359) == "green"
+}
+
+test "2. bearings past a full turn and below zero" {
+  assert lighthouse::colour_at(360) == "white"
+  assert lighthouse::colour_at(460) == "red"
+  assert lighthouse::colour_at(-10) == "green"
+  assert lighthouse::colour_at(-270) == "red"
+}
+
+test "2. a full turn of the motor never changes the colour" {
+  use degrees <- property::for_all(gen::int_between(-100_000, 100_000))
+  assert lighthouse::colour_at(degrees) == lighthouse::colour_at(degrees + 360)
+}
+
+test "3. four turns a minute" {
+  assert lighthouse::rotations(0) == 0
+  assert lighthouse::rotations(1) == 4
+  assert lighthouse::rotations(90) == 360
+}
+
+test "3. negative minutes fail the assertion" {
+  let line = panic_line(fn() { lighthouse::rotations(-3) })
+  assert line == Some("assertion failed: minutes cannot be negative")
+}
+
+test "4. each lamp's wick" {
+  assert lighthouse::wick_length("main") == 120
+  assert lighthouse::wick_length("spare") == 80
+  assert lighthouse::wick_length("storm") == 150
+}
+
+test "4. a lamp that is not in the list is a bug" {
+  assert panic_line(fn() { lighthouse::wick_length("disco") }) == Some("no lamp called disco")
+}
+
+test "5. the time starts the entry" {
+  assert lighthouse::entry_time("21:45 lamp lit") == "21:45"
+  assert lighthouse::entry_time("06:02 fog horn sounded twice") == "06:02"
+}
+
+test "5. an entry without a time fails the let assert" {
+  let line = panic_line(fn() { lighthouse::entry_time("silence") })
+  assert line == Some("`let assert` pattern did not match: entry without a time: silence")
+}

@@ -1,0 +1,62 @@
+//! The self-service kiosk of a seaside bike rental.
+
+/// A bike of the rental, tandem or not.
+pub type Bike {
+  number: Int,
+  /// The price of an hour, in pence.
+  hourly_rate: Int,
+  /// Whether the bike is out on the promenade.
+  rented: Bool,
+}
+
+/// A request that worked.
+pub type Rental {
+  bike: Int,
+  hours: Int,
+  /// The price of the whole rental, in pence.
+  price: Int,
+}
+
+/// Why a request did not work.
+pub type RentalError {
+  BadRequest(String),
+  NotANumber(String),
+  BadHours(Int),
+  NoSuchBike(Int),
+  AlreadyRented(Int),
+}
+
+/// The whole number in `text`, which may have spaces around it.
+pub fn parse_number(text: String) -> Result<Int, RentalError> {
+  todo as "trim, parse, and replace the error"
+}
+
+/// The hours, when a bike may be rented for that long.
+pub fn check_hours(hours: Int) -> Result<Int, RentalError> {
+  todo as "check that the hours are between 1 and 8"
+}
+
+/// The bike with the number `number`, when it is free.
+pub fn find_bike(bikes: List<Bike>, number: Int) -> Result<Bike, RentalError> {
+  todo as "find the bike and check that it is free"
+}
+
+/// The rental that a request such as `"7 3"` gives.
+pub fn rent(bikes: List<Bike>, request: String) -> Result<Rental, RentalError> {
+  todo as "chain the steps with use"
+}
+
+/// The message that the kiosk shows for an error.
+pub fn explain(error: RentalError) -> String {
+  todo as "one message per variant"
+}
+
+/// The rentals of every request, or the first error.
+pub fn rent_all(bikes: List<Bike>, requests: List<String>) -> Result<List<Rental>, RentalError> {
+  todo as "rent every request, all or nothing"
+}
+
+/// The total price of the requests that worked, and how many did not.
+pub fn day_takings(bikes: List<Bike>, requests: List<String>) -> (Int, Int) {
+  todo as "split the successes from the failures"
+}

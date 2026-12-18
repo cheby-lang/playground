@@ -1,0 +1,41 @@
+//! The controller of the lighthouse on Gull Rock.
+
+/// A signal from the harbour radio.
+pub type Signal {
+  Dusk,
+  Dawn,
+  Fog,
+}
+
+/// The lamps of the lighthouse and the length of wick each needs, in millimetres.
+pub const lamps: List<(String, Int)> = [("main", 120), ("spare", 80), ("storm", 150)]
+
+/// Reads one word from the radio.
+pub fn parse_signal(word: String) -> Result<Signal, String> {
+  todo as "return Ok of a Signal, or an Err for words you do not know"
+}
+
+/// The colour of the beam in `sector`, from 0 to 3.
+pub fn sector_colour(sector: Int) -> String {
+  todo as "white, red, white, green, and a panic for anything else"
+}
+
+/// The colour of the beam at a bearing of `degrees`, which may be any number.
+pub fn colour_at(degrees: Int) -> String {
+  todo as "bring the bearing into 0 to 359, then find its sector"
+}
+
+/// How many times the lamp turns in `minutes` minutes.
+pub fn rotations(minutes: Int) -> Int {
+  todo as "assert that the minutes are not negative"
+}
+
+/// The length of wick that the lamp called `name` needs.
+pub fn wick_length(name: String) -> Int {
+  todo as "look the lamp up in `lamps`"
+}
+
+/// The time at the start of a logbook entry.
+pub fn entry_time(entry: String) -> String {
+  todo as "take the entry apart with let assert"
+}

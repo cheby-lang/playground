@@ -1,0 +1,51 @@
+//! The programme of Radio Driftwood, built from plug-in segments.
+
+import std::json
+import std::json::decode
+
+/// A segment of the programme.
+pub interface Segment: Show + json::ToJson {
+  /// How many seconds the segment lasts.
+  fn seconds(Self) -> Int
+}
+
+/// A kind of segment that the station can read: the name in `"type"`, and its decoder.
+pub type Plugin {
+  kind: String,
+  decoder: decode::Decoder<dyn Segment>,
+}
+
+/// The plugin for segments of kind `kind`, read with `decoder`.
+pub fn plugin<S: Segment>(kind: String, decoder: decode::Decoder<S>) -> Plugin {
+  todo as "convert what the decoder gives to dyn Segment"
+}
+
+/// The plugins of songs, weather and jingles.
+pub fn standard_plugins() -> List<Plugin> {
+  todo as "one plugin per module"
+}
+
+/// Reads one segment with the plugin of its `"type"`.
+pub fn segment_decoder(plugins: List<Plugin>) -> decode::Decoder<dyn Segment> {
+  todo as "read the type, then find its plugin"
+}
+
+/// Reads a programme, or gives the problem as text.
+pub fn load(text: String, plugins: List<Plugin>) -> Result<List<dyn Segment>, String> {
+  todo as "decode a list of segments"
+}
+
+/// Writes a programme as compact JSON.
+pub fn save(programme: List<dyn Segment>) -> String {
+  todo as "json::list"
+}
+
+/// One line per segment: its start time and the segment.
+pub fn running_order(programme: List<dyn Segment>) -> List<String> {
+  todo as "keep a running total of the seconds"
+}
+
+/// The segment playing `second` seconds into the programme.
+pub fn on_air(programme: List<dyn Segment>, second: Int) -> Option<dyn Segment> {
+  todo as "find the segment whose time covers the second"
+}

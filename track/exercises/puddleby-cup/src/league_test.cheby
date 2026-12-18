@@ -1,0 +1,128 @@
+//! Tests for the score keeping of the Puddleby Cup.
+
+import std::gen
+import std::list
+import std::property
+
+import puddleby_cup::league
+
+fn scores() -> gen::Generator<(Int, Int)> {
+  gen::pair(gen::int_between(0, 12), gen::int_between(0, 12))
+}
+
+test "1. twenty-five slices for eleven players" {
+  assert league::share_oranges(25, 11) == (2, 3)
+}
+
+test "1. an even share leaves nothing for the referee" {
+  assert league::share_oranges(44, 22) == (2, 0)
+}
+
+test "1. one player gets everything" {
+  assert league::share_oranges(9, 1) == (9, 0)
+}
+
+test "1. too few slices to go round" {
+  assert league::share_oranges(4, 11) == (0, 4)
+}
+
+test "1. no slices at all" {
+  assert league::share_oranges(0, 11) == (0, 0)
+}
+
+test "1. the shares and the leftovers add up to the crate" {
+  let cases = gen::pair(gen::int_between(0, 100_000), gen::int_between(1, 30))
+  use (slices, players) <- property::for_all(cases)
+  let (each, left) = league::share_oranges(slices, players)
+  assert each * players + left == slices
+  assert left >= 0 && left < players
+}
+
+test "2. a home goal" {
+  assert league::add_goal((0, 0), "home") == (1, 0)
+}
+
+test "2. an away goal" {
+  assert league::add_goal((1, 0), "away") == (1, 1)
+}
+
+test "2. a goal that does not count" {
+  assert league::add_goal((2, 2), "offside") == (2, 2)
+  assert league::add_goal((2, 2), "Home") == (2, 2)
+}
+
+test "2. a goal adds exactly one to one side" {
+  let cases = gen::pair(scores(), gen::element("home", ["away"]))
+  use (score, side) <- property::for_all(cases)
+  let (home, away) = score
+  let (new_home, new_away) = league::add_goal(score, side)
+  assert new_home + new_away == home + away + 1
+  assert new_home >= home && new_away >= away
+}
+
+test "3. a goalless draw" {
+  assert league::verdict((0, 0)) == "goalless draw"
+}
+
+test "3. a score draw" {
+  assert league::verdict((2, 2)) == "score draw"
+}
+
+test "3. a home win" {
+  assert league::verdict((3, 1)) == "home win"
+  assert league::verdict((1, 0)) == "home win"
+}
+
+test "3. an away win" {
+  assert league::verdict((0, 4)) == "away win"
+  assert league::verdict((2, 3)) == "away win"
+}
+
+test "4. a home win is three points" {
+  assert league::points((2, 1)) == (3, 0)
+}
+
+test "4. an away win is three points" {
+  assert league::points((0, 5)) == (0, 3)
+}
+
+test "4. a draw is a point each" {
+  assert league::points((1, 1)) == (1, 1)
+  assert league::points((0, 0)) == (1, 1)
+}
+
+test "4. swapping the sides swaps the points" {
+  use (home, away) <- property::for_all(scores())
+  let (a, b) = league::points((home, away))
+  assert league::points((away, home)) == (b, a)
+}
+
+test "4. a match gives two or three points in all" {
+  use score <- property::for_all(scores())
+  let (home, away) = league::points(score)
+  let total = home + away
+  assert total == 2 || total == 3
+}
+
+test "5. a season" {
+  assert league::home_record([(2, 1), (0, 0), (1, 3), (4, 0)]) == (2, 1, 1)
+}
+
+test "5. no matches" {
+  assert league::home_record([]) == (0, 0, 0)
+}
+
+test "5. a season of draws" {
+  assert league::home_record([(1, 1), (0, 0), (3, 3)]) == (0, 3, 0)
+}
+
+test "5. a season of losses" {
+  assert league::home_record([(0, 1), (2, 3)]) == (0, 0, 2)
+}
+
+test "5. every match counts once" {
+  use season <- property::for_all(gen::list(scores()))
+  let (won, drawn, lost) = league::home_record(season)
+  assert won + drawn + lost == list::length(season)
+  assert won == list::count(season, fn((home, away)) { home > away })
+}

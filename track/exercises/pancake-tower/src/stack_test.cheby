@@ -1,0 +1,156 @@
+//! Tests for the diner's stack.
+
+import std::gen
+import std::list
+import std::option
+import std::property
+
+import pancake_tower::stack
+import pancake_tower::stack::{Stack}
+
+/// An order ticket on the spike by the till.
+type Ticket {
+  table: Int,
+  dish: String,
+}
+
+/// The stack with the items of `items` pushed in order, so the last one is on top.
+fn stack_of<T>(items: List<T>) -> Stack<T> {
+  list::fold(items, stack::new(), stack::push)
+}
+
+/// Everything popped off a stack, the top first.
+fn drain<T>(pile: Stack<T>) -> List<T> {
+  case stack::pop(pile) {
+    None => []
+    Some((top, rest)) => [top, ..drain(rest)]
+  }
+}
+
+fn stacks() -> gen::Generator<Stack<Int>> {
+  gen::map(gen::list(gen::int_between(0, 99)), stack_of)
+}
+
+test "1. a new stack is empty" {
+  assert stack::peek(stack::new::<String>()) == None
+}
+
+test "1. push puts on top" {
+  let pile = stack::push(stack::push(stack::new(), "plain"), "blueberry")
+  assert stack::peek(pile) == Some("blueberry")
+}
+
+test "1. pushing does not change the old stack" {
+  let one = stack::push(stack::new(), 1)
+  let _two = stack::push(one, 2)
+  assert stack::peek(one) == Some(1)
+}
+
+test "2. peek at plates" {
+  assert stack::peek(stack_of([4, 8, 15])) == Some(15)
+}
+
+test "2. peek at tickets" {
+  let tickets = stack_of([Ticket { table: 3, dish: "waffles" }, Ticket { table: 5, dish: "eggs" }])
+  assert stack::peek(tickets) == Some(Ticket { table: 5, dish: "eggs" })
+}
+
+test "2. peek shows what pop would take" {
+  use pile <- property::for_all(stacks())
+  assert stack::peek(pile) == option::map(stack::pop(pile), fn((top, _)) { top })
+}
+
+test "3. pop the top pancake" {
+  let pile = stack_of(["plain", "blueberry"])
+  assert stack::pop(pile) == Some(("blueberry", stack_of(["plain"])))
+}
+
+test "3. pop an empty stack" {
+  assert stack::pop(stack::new::<Int>()) == None
+}
+
+test "3. pop gives back what push put" {
+  let cases = gen::pair(stacks(), gen::int_between(0, 99))
+  use (pile, item) <- property::for_all(cases)
+  assert stack::pop(stack::push(pile, item)) == Some((item, pile))
+}
+
+test "3. the last in is the first out" {
+  use items <- property::for_all(gen::list(gen::int_between(0, 99)))
+  assert drain(stack_of(items)) == list::reverse(items)
+}
+
+test "4. an empty stack has no items" {
+  assert stack::size(stack::new::<Ticket>()) == 0
+}
+
+test "4. three plates" {
+  assert stack::size(stack_of([1, 2, 3])) == 3
+}
+
+test "4. a push adds one" {
+  let cases = gen::pair(stacks(), gen::int_between(0, 99))
+  use (pile, item) <- property::for_all(cases)
+  assert stack::size(stack::push(pile, item)) == stack::size(pile) + 1
+}
+
+test "5. syrup on every pancake" {
+  let pile = stack_of(["plain", "banana"])
+  let syrupy = stack::map(pile, fn(pancake) { pancake + " with syrup" })
+  assert drain(syrupy) == ["banana with syrup", "plain with syrup"]
+}
+
+test "5. plate numbers become labels" {
+  let labels = stack::map(stack_of([1, 2]), fn(n) { "plate {n}" })
+  assert stack::peek(labels) == Some("plate 2")
+}
+
+test "5. tickets become their tables" {
+  let tickets = stack_of([Ticket { table: 3, dish: "waffles" }, Ticket { table: 5, dish: "eggs" }])
+  assert drain(stack::map(tickets, fn(ticket: Ticket) { ticket.table })) == [5, 3]
+}
+
+test "5. map keeps the size and the order" {
+  use items <- property::for_all(gen::list(gen::int_between(0, 99)))
+  let doubled = stack::map(stack_of(items), fn(n) { n * 2 })
+  assert drain(doubled) == list::reverse(list::map(items, fn(n) { n * 2 }))
+}
+
+test "6. flip the top three" {
+  let pile = stack_of(["E", "D", "C", "B", "A"])
+  assert drain(stack::flip(pile, 3)) == ["C", "B", "A", "D", "E"]
+}
+
+test "6. flip the whole stack" {
+  let pile = stack_of([1, 2, 3])
+  assert drain(stack::flip(pile, 3)) == [1, 2, 3]
+}
+
+test "6. a big flip flips everything" {
+  let pile = stack_of([1, 2, 3])
+  assert drain(stack::flip(pile, 10)) == [1, 2, 3]
+}
+
+test "6. flipping one or none changes nothing" {
+  let pile = stack_of([1, 2, 3])
+  assert stack::flip(pile, 1) == pile
+  assert stack::flip(pile, 0) == pile
+  assert stack::flip(pile, -2) == pile
+}
+
+test "6. flipping an empty stack" {
+  assert stack::flip(stack::new::<Int>(), 2) == stack::new()
+}
+
+test "6. two flips of the same count undo each other" {
+  let cases = gen::pair(stacks(), gen::int_between(-2, 12))
+  use (pile, count) <- property::for_all(cases)
+  assert stack::flip(stack::flip(pile, count), count) == pile
+}
+
+test "6. a flip keeps every item" {
+  let cases = gen::pair(stacks(), gen::int_between(-2, 12))
+  use (pile, count) <- property::for_all(cases)
+  let flipped = stack::flip(pile, count)
+  assert list::sort(drain(flipped)) == list::sort(drain(pile))
+}

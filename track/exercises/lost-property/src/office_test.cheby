@@ -1,0 +1,139 @@
+//! Tests for the lost-property office.
+
+import std::gen
+import std::list
+import std::option
+import std::property
+
+import lost_property::office
+import lost_property::office::{Item}
+
+fn shelf() -> List<Item> {
+  [
+    Item { tag: 101, what: "umbrella", colour: "red", owner: Some("Ada") },
+    Item { tag: 102, what: "glove", colour: "green", owner: None },
+    Item { tag: 103, what: "tortoise", colour: "brown", owner: Some("Mr Fig") },
+    Item { tag: 104, what: "umbrella", colour: "black", owner: None },
+    Item { tag: 105, what: "scarf", colour: "yellow", owner: Some("Bea") },
+  ]
+}
+
+/// Shelves of items with tags 1 to 20 that may repeat, of three kinds.
+fn shelves() -> gen::Generator<List<Item>> {
+  let owners = gen::option(gen::element("Ada", ["Bea", "Cy"]))
+  let parts =
+    gen::triple(gen::int_between(1, 20), gen::element("umbrella", ["glove", "hat"]), owners)
+  let item = gen::map(parts, fn((tag, what, owner)) { Item { tag, what, colour: "grey", owner } })
+  gen::list(item)
+}
+
+test "1. a tag on the shelf" {
+  let expected = Item { tag: 103, what: "tortoise", colour: "brown", owner: Some("Mr Fig") }
+  assert office::find_item(shelf(), 103) == Some(expected)
+}
+
+test "1. a tag that is not on the shelf" {
+  assert office::find_item(shelf(), 999) == None
+}
+
+test "1. an empty shelf" {
+  assert office::find_item([], 101) == None
+}
+
+test "1. a found item has the tag asked for" {
+  let cases = gen::pair(shelves(), gen::int_between(1, 20))
+  use (items, tag) <- property::for_all(cases)
+  case office::find_item(items, tag) {
+    Some(item) => {
+      assert item.tag == tag
+    }
+    None => {
+      assert !list::any(items, fn(item) { item.tag == tag })
+    }
+  }
+}
+
+test "2. a known owner" {
+  assert office::owner_of(shelf(), 101) == Some("Ada")
+}
+
+test "2. an unknown owner" {
+  assert office::owner_of(shelf(), 102) == None
+}
+
+test "2. no such item" {
+  assert office::owner_of(shelf(), 999) == None
+}
+
+test "3. a label with an owner" {
+  let umbrella = Item { tag: 1, what: "umbrella", colour: "red", owner: Some("Ada") }
+  assert office::label(umbrella) == "red umbrella, owner Ada"
+}
+
+test "3. a label without an owner" {
+  let glove = Item { tag: 2, what: "glove", colour: "green", owner: None }
+  assert office::label(glove) == "green glove, owner unknown"
+}
+
+test "4. the first umbrella" {
+  assert office::first_tag_of(shelf(), "umbrella") == Some(101)
+}
+
+test "4. the only scarf" {
+  assert office::first_tag_of(shelf(), "scarf") == Some(105)
+}
+
+test "4. no penguins today" {
+  assert office::first_tag_of(shelf(), "penguin") == None
+}
+
+test "5. the known owners in order" {
+  assert office::known_owners(shelf()) == ["Ada", "Mr Fig", "Bea"]
+}
+
+test "5. nobody is known" {
+  let items = [
+    Item { tag: 1, what: "hat", colour: "blue", owner: None },
+    Item { tag: 2, what: "hat", colour: "red", owner: None },
+  ]
+  assert office::known_owners(items) == []
+}
+
+test "5. an owner of two items is written twice" {
+  let items = [
+    Item { tag: 1, what: "hat", colour: "blue", owner: Some("Cy") },
+    Item { tag: 2, what: "hat", colour: "red", owner: Some("Cy") },
+  ]
+  assert office::known_owners(items) == ["Cy", "Cy"]
+}
+
+test "5. one name for each item with a known owner" {
+  use items <- property::for_all(shelves())
+  let known = list::count(items, fn(item) { option::is_some(item.owner) })
+  assert list::length(office::known_owners(items)) == known
+}
+
+test "6. a ticket finds its item" {
+  let claimed = office::claim(shelf(), Some(104), "umbrella")
+  assert option::map(claimed, fn(item) { item.tag }) == Some(104)
+}
+
+test "6. a ticket wins over the description" {
+  let claimed = office::claim(shelf(), Some(105), "umbrella")
+  assert option::map(claimed, fn(item) { item.tag }) == Some(105)
+}
+
+test "6. no ticket means the first item of the kind" {
+  let claimed = office::claim(shelf(), None, "umbrella")
+  assert option::map(claimed, fn(item) { item.tag }) == Some(101)
+}
+
+test "6. a ticket for nothing falls back to the description" {
+  let claimed = office::claim(shelf(), Some(999), "glove")
+  assert option::map(claimed, fn(item) { item.tag }) == Some(102)
+}
+
+test "6. nothing matches at all" {
+  assert office::claim(shelf(), Some(999), "penguin") == None
+  assert office::claim(shelf(), None, "penguin") == None
+}

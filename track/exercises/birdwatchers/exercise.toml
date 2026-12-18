@@ -1,0 +1,9 @@
+slug = "birdwatchers"
+title = "Birdwatchers"
+kind = "concept"
+blurb = "Compare the notebooks of an island's birdwatching club with std::set: unions, overlaps and rarities."
+concepts = ["sets"]
+prerequisites = ["lists", "anonymous-functions", "maps"]
+difficulty = 2
+editable = ["src/club.cheby"]
+tests = ["src/club_test.cheby"]

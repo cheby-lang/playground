@@ -1,0 +1,9 @@
+slug = "pigeon-post"
+title = "Pigeon Post"
+kind = "concept"
+blurb = "Pack, seal and check messages for a carrier-pigeon service that counts every byte."
+concepts = ["bytes-and-encodings"]
+prerequisites = ["fixed-width-integers", "result", "variants", "strings"]
+difficulty = 3
+editable = ["src/post.cheby"]
+tests = ["src/post_test.cheby"]

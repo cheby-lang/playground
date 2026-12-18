@@ -1,0 +1,183 @@
+//! The tests of the harbour master's tools.
+
+import std::gen
+import std::heap
+import std::list
+import std::property
+import std::sorted_map
+import std::sorted_multimap
+
+import harbor_master::harbor
+
+fn ship_names() -> gen::Generator<String> {
+  gen::element("Kestrel", ["Lady Jane", "Island Ferry", "Puffin", "Bonny Meg", "Sea Swift"])
+}
+
+fn tides() -> gen::Generator<List<(Int, Int)>> {
+  gen::list(gen::pair(gen::int_between(0, 4000), gen::int_between(250, 450)))
+}
+
+fn saltwick_tides() -> sorted_map::SortedMap<Int, Int> {
+  harbor::tide_table([(1110, 410), (375, 390), (1850, 402)])
+}
+
+test "1. the tide table is in time order" {
+  let table = saltwick_tides()
+  assert sorted_map::to_list(table) == [(375, 390), (1110, 410), (1850, 402)]
+}
+
+test "1. the next tide is the first at or after the time" {
+  let table = saltwick_tides()
+  assert harbor::next_tide(table, 400) == Some((1110, 410))
+  assert harbor::next_tide(table, 0) == Some((375, 390))
+  assert harbor::next_tide(table, 1111) == Some((1850, 402))
+}
+
+test "1. a tide at the very time is the next tide" {
+  assert harbor::next_tide(saltwick_tides(), 1110) == Some((1110, 410))
+}
+
+test "1. after the last tide there is no next one" {
+  assert harbor::next_tide(saltwick_tides(), 1851) == None
+  assert harbor::next_tide(harbor::tide_table([]), 0) == None
+}
+
+test "1. no tide comes between a time and the next tide" {
+  let cases = gen::pair(tides(), gen::int_between(0, 4000))
+  use (readings, time) <- property::for_all(cases)
+  let table = harbor::tide_table(readings)
+  let later = list::filter(sorted_map::to_list(table), fn((at, _)) { at >= time })
+  assert harbor::next_tide(table, time) == list::first(later)
+}
+
+test "1. tides between two times" {
+  let table = saltwick_tides()
+  assert harbor::tides_between(table, 0, 1200) == [(375, 390), (1110, 410)]
+  assert harbor::tides_between(table, 375, 1110) == [(375, 390)]
+  assert harbor::tides_between(table, 400, 1000) == []
+}
+
+test "1. tides between are those of the table in the window" {
+  let cases = gen::triple(tides(), gen::int_between(0, 4000), gen::int_between(0, 4000))
+  use (readings, start, end) <- property::for_all(cases)
+  let table = harbor::tide_table(readings)
+  let inside = list::filter(sorted_map::to_list(table), fn((at, _)) { at >= start && at < end })
+  assert harbor::tides_between(table, start, end) == inside
+}
+
+test "2. the lowest priority number docks first" {
+  let queue = harbor::waiting([(5, "Lady Jane"), (1, "Island Ferry"), (3, "Kestrel")])
+  let assert Some((first, rest)) = harbor::dock_next(queue)
+  assert first == "Island Ferry"
+  assert heap::size(rest) == 2
+}
+
+test "2. no ship waiting, no ship docks" {
+  assert harbor::dock_next(harbor::waiting([])) == None
+}
+
+test "2. the docking order follows priority, then name" {
+  let queue = harbor::waiting([
+    (5, "Lady Jane"),
+    (3, "Puffin"),
+    (1, "Island Ferry"),
+    (3, "Kestrel"),
+  ])
+  assert harbor::docking_order(queue) == ["Island Ferry", "Kestrel", "Puffin", "Lady Jane"]
+  assert harbor::docking_order(harbor::waiting([])) == []
+}
+
+test "2. docking one ship leaves the rest in order" {
+  let ships = gen::non_empty_list(gen::pair(gen::int_between(1, 5), ship_names()))
+  use queue_list <- property::for_all(ships)
+  let queue = harbor::waiting(queue_list)
+  let assert Some((first, rest)) = harbor::dock_next(queue)
+  assert harbor::docking_order(queue) == [first, ..harbor::docking_order(rest)]
+  let expected = list::map(list::sort(queue_list), fn((_, name)) { name })
+  assert harbor::docking_order(queue) == expected
+}
+
+test "3. the log lists the ships in arrival order" {
+  let log = harbor::empty_log()
+    |> harbor::arrive(_, "Kestrel", 4)
+    |> harbor::arrive(_, "Island Ferry", 1)
+  assert harbor::berths(log) == [("Kestrel", 4), ("Island Ferry", 1)]
+}
+
+test "3. an empty log lists nothing" {
+  assert harbor::berths(harbor::empty_log()) == []
+}
+
+test "3. a moved ship keeps its place" {
+  let log = harbor::empty_log()
+    |> harbor::arrive(_, "Kestrel", 4)
+    |> harbor::arrive(_, "Island Ferry", 1)
+    |> harbor::arrive(_, "Kestrel", 6)
+  assert harbor::berths(log) == [("Kestrel", 6), ("Island Ferry", 1)]
+}
+
+test "3. a ship that comes back is a new arrival" {
+  let log = harbor::empty_log()
+    |> harbor::arrive(_, "Kestrel", 4)
+    |> harbor::arrive(_, "Island Ferry", 1)
+    |> harbor::depart(_, "Kestrel")
+  assert harbor::berths(log) == [("Island Ferry", 1)]
+  let back = harbor::arrive(log, "Kestrel", 2)
+  assert harbor::berths(back) == [("Island Ferry", 1), ("Kestrel", 2)]
+}
+
+test "3. a ship that is not in the log can depart without harm" {
+  let log = harbor::arrive(harbor::empty_log(), "Kestrel", 4)
+  assert harbor::berths(harbor::depart(log, "Puffin")) == [("Kestrel", 4)]
+}
+
+test "3. each ship is in the log once, at its last berth" {
+  let arrivals = gen::list(gen::pair(ship_names(), gen::int_between(1, 9)))
+  use moves <- property::for_all(arrivals)
+  let log = list::fold(moves, harbor::empty_log(), fn(so_far, (ship, berth)) {
+    harbor::arrive(so_far, ship, berth)
+  })
+  let listed = harbor::berths(log)
+  let ships = list::map(listed, fn((ship, _)) { ship })
+  assert ships == list::unique(list::map(moves, fn((ship, _)) { ship }))
+  let last_berth = fn(ship) {
+    list::fold(moves, 0, fn(berth, (moved, at)) {
+      case moved == ship {
+        True => at
+        False => berth
+      }
+    })
+  }
+  assert list::all(listed, fn((ship, berth)) { last_berth(ship) == berth })
+}
+
+test "4. the cargo of a ship in unloading order" {
+  let crates = [("Kestrel", "herring"), ("Lady Jane", "wine"), ("Kestrel", "cod")]
+  let cargo = harbor::manifest(crates)
+  assert harbor::cargo_of(cargo, "Kestrel") == ["herring", "cod"]
+  assert harbor::cargo_of(cargo, "Lady Jane") == ["wine"]
+}
+
+test "4. a ship that unloaded nothing has no cargo" {
+  let cargo = harbor::manifest([("Kestrel", "herring")])
+  assert harbor::cargo_of(cargo, "Puffin") == []
+  assert sorted_multimap::count(harbor::manifest([])) == 0
+}
+
+test "4. crate counts in the order of the ships" {
+  let crates = [("Lady Jane", "wine"), ("Kestrel", "herring"), ("Kestrel", "cod")]
+  let cargo = harbor::manifest(crates)
+  assert harbor::crate_counts(cargo) == [("Kestrel", 2), ("Lady Jane", 1)]
+  assert harbor::crate_counts(harbor::manifest([])) == []
+}
+
+test "4. no crate goes missing from the manifest" {
+  let goods = gen::element("cod", ["herring", "wine", "wool", "coal"])
+  let unloaded = gen::list(gen::pair(ship_names(), goods))
+  use crates <- property::for_all(unloaded)
+  let counts = harbor::crate_counts(harbor::manifest(crates))
+  let total = list::fold(counts, 0, fn(sum, (_, n)) { sum + n })
+  assert total == list::length(crates)
+  let ships = list::map(counts, fn((ship, _)) { ship })
+  assert ships == list::sort(list::unique(ships))
+}

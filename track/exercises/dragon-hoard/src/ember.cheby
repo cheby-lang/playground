@@ -1,0 +1,55 @@
+//! The ledger of Ember's hoard.
+
+import std::list
+import std::map
+
+/// The number of pieces of each treasure. A treasure with no pieces is
+/// not in the map.
+pub type Hoard = map::Map<String, Int>
+
+/// A hoard with nothing in it.
+pub fn empty_hoard() -> Hoard {
+  todo as "make an empty map"
+}
+
+/// The number of pieces of `treasure` in `hoard`.
+pub fn count_of(hoard: Hoard, treasure: String) -> Int {
+  todo as "look up the treasure"
+}
+
+/// `hoard` with `pieces` more pieces of `treasure`.
+pub fn stash(hoard: Hoard, treasure: String, pieces: Int) -> Hoard {
+  todo as "add to the count"
+}
+
+/// A hoard of every pair of a treasure and its pieces in `loot`.
+pub fn from_loot(loot: List<(String, Int)>) -> Hoard {
+  todo as "stash each pair"
+}
+
+/// A hoard of one piece for each name in `pile`.
+pub fn from_pile(pile: List<String>) -> Hoard {
+  todo as "count the names"
+}
+
+/// `hoard` with `pieces` fewer pieces of `treasure`, or `None` when there
+/// are not enough.
+pub fn spend(hoard: Hoard, treasure: String, pieces: Int) -> Option<Hoard> {
+  todo as "check, then take the pieces out"
+}
+
+/// The price of the whole hoard, by the price of one piece of each
+/// treasure.
+pub fn worth(hoard: Hoard, prices: map::Map<String, Int>) -> Int {
+  todo as "add up count times price"
+}
+
+/// The treasure of both hoards together.
+pub fn merge_hoards(first: Hoard, second: Hoard) -> Hoard {
+  todo as "stash one hoard into the other"
+}
+
+/// A line `<treasure>: <pieces>` for each treasure, in alphabetical order.
+pub fn ledger(hoard: Hoard) -> List<String> {
+  todo as "sort the entries, then write a line for each"
+}

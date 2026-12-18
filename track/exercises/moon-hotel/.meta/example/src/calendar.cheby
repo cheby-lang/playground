@@ -1,0 +1,66 @@
+//! The booking calendar of one room of the Moon Hotel.
+
+import std::list
+
+import moon_hotel::stay
+import moon_hotel::stay::{Stay}
+
+/// The stays booked in a room, sorted by their first night, with no night booked twice.
+pub type Calendar {
+  stays: List<Stay>,
+}
+
+/// A calendar with no stay booked.
+pub fn empty() -> Calendar {
+  Calendar { stays: [] }
+}
+
+/// Books `wanted`, or tells the first of its nights that is already taken.
+pub fn book(calendar: Calendar, wanted: Stay) -> Result<Calendar, String> {
+  case list::find_map(calendar.stays, fn(booked) { stay::overlap(booked, wanted) }) {
+    Some(taken) => Err("night {taken.first} is taken")
+    None => {
+      let (before, after) = list::partition(calendar.stays, fn(booked) {
+        booked.first < wanted.first
+      })
+      Ok(Calendar { stays: list::flatten([before, [wanted], after]) })
+    }
+  }
+}
+
+/// Frees the nights of `freed`, whichever stays they belonged to.
+pub fn cancel(calendar: Calendar, freed: Stay) -> Calendar {
+  let stays = list::flat_map(calendar.stays, fn(booked) { stay::without(booked, freed) })
+  Calendar { stays }
+}
+
+/// Whether nobody has booked night `night`.
+pub fn is_free(calendar: Calendar, night: Int) -> Bool {
+  !list::any(calendar.stays, fn(booked) { stay::contains(booked, night) })
+}
+
+/// The number of nights booked.
+pub fn booked_nights(calendar: Calendar) -> Int {
+  calendar.stays
+  |> list::map(_, stay::nights)
+  |> list::sum(_, 0)
+}
+
+/// The free nights of the year, as stays in order, each as long as it can be.
+pub fn free_stays(calendar: Calendar) -> List<Stay> {
+  let year = Stay { first: 1, last: 367 }
+  list::fold(calendar.stays, [year], fn(free, booked) {
+    list::flat_map(free, fn(gap) { stay::without(gap, booked) })
+  })
+}
+
+/// The longest free stay, the earliest of them when several are as long, or `None` when the year
+/// is fully booked.
+pub fn longest_free(calendar: Calendar) -> Option<Stay> {
+  list::fold(free_stays(calendar), None, fn(best, gap) {
+    case best {
+      Some(kept) when stay::nights(kept) >= stay::nights(gap) => Some(kept)
+      _ => Some(gap)
+    }
+  })
+}

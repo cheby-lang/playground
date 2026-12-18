@@ -1,0 +1,201 @@
+//! The tests of the squeezer, of its generator and of its properties.
+
+import std::fiber
+import std::gen
+import std::int
+import std::list
+import std::option
+import std::property
+import std::result
+import std::string
+
+import starlight_arcade::sprite
+import starlight_arcade::sprite::{Run}
+
+fn run(count: Int, pixel: String) -> Run {
+  Run { count, pixel }
+}
+
+/// A right squeezer, from which the broken ones of the junk drawer are made.
+fn right_encode(row: String) -> List<Run> {
+  row
+  |> string::to_code_points
+  |> list::fold(_, [], fn(runs, pixel) {
+    case runs {
+      [last, ..rest] when last.pixel == pixel => [run(last.count + 1, pixel), ..rest]
+      _ => [run(1, pixel), ..runs]
+    }
+  })
+  |> list::reverse
+}
+
+fn right_decode(runs: List<Run>) -> String {
+  runs
+  |> list::map(_, fn(r) { string::repeat(r.pixel, r.count) })
+  |> string::join(_, "")
+}
+
+/// Keeps only the last digit of each count.
+fn one_digit_counts(row: String) -> List<Run> {
+  list::map(right_encode(row), fn(r) { run(r.count % 10, r.pixel) })
+}
+
+/// Forgets the last run of a row.
+fn drops_last_run(row: String) -> List<Run> {
+  list::drop_last(right_encode(row), 1)
+}
+
+/// Expands each run one pixel short when it is longer than one.
+fn short_decode(runs: List<Run>) -> String {
+  runs
+  |> list::map(_, fn(r) { run(int::max(1, r.count - 1), r.pixel) })
+  |> right_decode
+}
+
+/// Makes one run per pixel and never merges.
+fn never_merges(row: String) -> List<Run> {
+  row
+  |> string::to_code_points
+  |> list::map(_, fn(pixel) { run(1, pixel) })
+}
+
+/// Splits a run longer than 9 into runs of at most 9.
+fn splits_at_nine(row: String) -> List<Run> {
+  list::flat_map(right_encode(row), split_run)
+}
+
+fn split_run(r: Run) -> List<Run> {
+  case r.count > 9 {
+    True => [run(9, r.pixel), ..split_run(run(r.count - 9, r.pixel))]
+    False => [r]
+  }
+}
+
+/// Squeezes an empty row into one empty run.
+fn empty_run(row: String) -> List<Run> {
+  case row {
+    "" => [run(0, ".")]
+    _ => right_encode(row)
+  }
+}
+
+/// Whether `check` fails, which is how a property rejects what it checks.
+fn fails(check: fn() -> Nil) -> Bool {
+  result::is_error(fiber::scope(fn(_) { check() }))
+}
+
+/// Whether round_trips passes a right squeezer and fails the given one.
+fn round_trips_catches(encode: fn(String) -> List<Run>, decode: fn(List<Run>) -> String) -> Bool {
+  !fails(fn() { sprite::round_trips(right_encode, right_decode) })
+    && fails(fn() { sprite::round_trips(encode, decode) })
+}
+
+/// Whether compact passes a right squeezer and fails `encode`.
+fn compact_catches(encode: fn(String) -> List<Run>) -> Bool {
+  !fails(fn() { sprite::compact(right_encode) }) && fails(fn() { sprite::compact(encode) })
+}
+
+fn longest_run(row: String) -> Int {
+  right_encode(row)
+  |> list::map(_, fn(r) { r.count })
+  |> list::max
+  |> option::unwrap_or(_, 0)
+}
+
+/// 300 rows of the learner's generator, the same on every run.
+fn samples() -> List<String> {
+  gen::sample(sprite::rows(), 2024, 300)
+}
+
+test "1. an empty row has no runs" {
+  assert sprite::encode("") == []
+  assert sprite::decode([]) == ""
+}
+
+test "1. one pixel is one run" {
+  assert sprite::encode("o") == [run(1, "o")]
+}
+
+test "1. equal neighbours share a run" {
+  assert sprite::encode("..##.") == [run(2, "."), run(2, "#"), run(1, ".")]
+  assert sprite::encode("############") == [run(12, "#")]
+}
+
+test "1. a run can come back later" {
+  assert sprite::encode("+.+") == [run(1, "+"), run(1, "."), run(1, "+")]
+}
+
+test "1. runs expand back into their pixels" {
+  assert sprite::decode([run(3, "."), run(1, "o"), run(2, "+")]) == "...o++"
+  assert sprite::decode([run(15, "#")]) == "###############"
+}
+
+test "1. decoding an encoding gives the row back" {
+  use row <- property::for_all(gen::string_of(".#+o"))
+  assert sprite::decode(sprite::encode(row)) == row
+  assert sprite::encode(row) == right_encode(row)
+}
+
+test "2. rows hold only pixels of the palette" {
+  list::each(samples(), fn(row) {
+    let pixels = string::to_code_points(row)
+    assert list::all(pixels, fn(pixel) { string::contains(sprite::palette, pixel) })
+  })
+}
+
+test "2. rows are at most 32 pixels long" {
+  list::each(samples(), fn(row) { assert string::length(row) <= 32 })
+}
+
+test "2. rows come empty, short and long" {
+  let lengths = list::map(samples(), string::length)
+  assert list::contains(lengths, 0)
+  assert list::any(lengths, fn(n) { n > 0 && n < 8 })
+  assert list::any(lengths, fn(n) { n >= 24 })
+}
+
+test "2. rows have long runs as well as short ones" {
+  let longest = list::map(samples(), longest_run)
+  assert list::any(longest, fn(n) { n >= 10 })
+  assert list::any(longest, fn(n) { n == 1 })
+}
+
+test "2. rows use every pixel of the palette" {
+  let pixels = samples()
+    |> list::flat_map(_, string::to_code_points)
+    |> list::unique
+    |> list::sort
+  assert pixels == ["#", "+", ".", "o"]
+}
+
+test "3. round_trips passes a right squeezer" {
+  assert !fails(fn() { sprite::round_trips(right_encode, right_decode) })
+}
+
+test "3. round_trips catches one-digit counts" {
+  assert round_trips_catches(one_digit_counts, right_decode)
+}
+
+test "3. round_trips catches a lost last run" {
+  assert round_trips_catches(drops_last_run, right_decode)
+}
+
+test "3. round_trips catches a decoder that comes up short" {
+  assert round_trips_catches(right_encode, short_decode)
+}
+
+test "4. compact passes a right squeezer" {
+  assert !fails(fn() { sprite::compact(right_encode) })
+}
+
+test "4. compact catches a squeezer that never merges" {
+  assert compact_catches(never_merges)
+}
+
+test "4. compact catches a squeezer that splits long runs" {
+  assert compact_catches(splits_at_nine)
+}
+
+test "4. compact catches an empty run" {
+  assert compact_catches(empty_run)
+}

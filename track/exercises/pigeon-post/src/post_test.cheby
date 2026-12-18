@@ -1,0 +1,149 @@
+//! Tests for the pigeon post.
+
+import std::bytes
+import std::gen
+import std::hex
+import std::property
+import std::string
+
+import pigeon_post::post
+
+/// Bytes from hex text, for writing parcels in tests.
+fn from_hex(text: String) -> bytes::Bytes {
+  let assert Ok(data) = hex::decode(text)
+  data
+}
+
+test "1. plain letters weigh a byte each" {
+  assert post::weight("") == 0
+  assert post::weight("Hi!") == 3
+  assert post::weight("meet at noon") == 12
+}
+
+test "1. other characters weigh more" {
+  assert post::weight("café") == 5
+  assert post::weight("€") == 3
+  assert post::weight("🐦") == 4
+}
+
+test "1. a message never weighs less than its letters" {
+  use message <- property::for_all(gen::string())
+  assert post::weight(message) >= string::length(message)
+}
+
+test "2. engraving" {
+  assert post::engrave("") == ""
+  assert post::engrave("Hi!") == "SGkh"
+  assert post::engrave("Hi") == "SGk"
+  assert post::engrave("ok?>") == "b2s_Pg"
+}
+
+test "2. reading a ring" {
+  assert post::read_ring("SGkh") == Ok("Hi!")
+  assert post::read_ring("b2s_Pg") == Ok("ok?>")
+  assert post::read_ring("") == Ok("")
+}
+
+test "2. scratched rings" {
+  assert post::read_ring("SGk!") == Err(Nil)
+  assert post::read_ring("b2s/Pg") == Err(Nil)
+  assert post::read_ring("_w") == Err(Nil)
+}
+
+test "2. every engraving reads back" {
+  use message <- property::for_all(gen::string())
+  assert post::read_ring(post::engrave(message)) == Ok(message)
+}
+
+test "3. a seal" {
+  let expected = "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8"
+  assert post::seal("The quick brown fox jumps over the lazy dog", "key") == expected
+}
+
+test "3. seals differ with the key and the message" {
+  assert post::seal("attack at dawn", "one") != post::seal("attack at dawn", "two")
+  assert post::seal("attack at dawn", "one") != post::seal("attack at dusk", "one")
+}
+
+test "3. a seal matches its own message" {
+  let stamp = post::seal("meet at noon", "pigeon")
+  assert post::seal_matches("meet at noon", "pigeon", stamp)
+  assert post::seal_matches("meet at noon", "pigeon", string::uppercase(stamp))
+}
+
+test "3. a seal does not match another message or key" {
+  let stamp = post::seal("meet at noon", "pigeon")
+  assert !post::seal_matches("meet at nine", "pigeon", stamp)
+  assert !post::seal_matches("meet at noon", "crow", stamp)
+}
+
+test "3. a seal that is not hex matches nothing" {
+  assert !post::seal_matches("meet at noon", "pigeon", "not a seal")
+  assert !post::seal_matches("meet at noon", "pigeon", "")
+}
+
+test "4. a small parcel" {
+  assert post::pack("Hi") == Ok(from_hex("000248694d170e0e"))
+}
+
+test "4. an empty parcel" {
+  assert post::pack("") == Ok(from_hex("000000000000"))
+}
+
+test "4. the length counts bytes" {
+  let assert Ok(parcel) = post::pack("café")
+  assert bytes::length(parcel) == 11
+  assert bytes::read_u16_be(parcel, 0) == Some(5)
+}
+
+test "4. a message too long for the length field" {
+  let longest = string::repeat("a", 65_535)
+  let assert Ok(parcel) = post::pack(longest)
+  assert bytes::length(parcel) == 65_541
+  assert post::pack(longest + "a") == Err(Nil)
+}
+
+test "5. unpacking a parcel" {
+  assert post::unpack(from_hex("000248694d170e0e")) == Ok("Hi")
+  assert post::unpack(from_hex("000000000000")) == Ok("")
+}
+
+test "5. a parcel too short to read" {
+  assert post::unpack(bytes::new()) == Err(post::TooShort)
+  assert post::unpack(from_hex("00")) == Err(post::TooShort)
+  assert post::unpack(from_hex("0000000000")) == Err(post::TooShort)
+}
+
+test "5. a length that does not match" {
+  assert post::unpack(from_hex("000348694d170e0e")) == Err(post::WrongLength)
+  assert post::unpack(from_hex("00024869214d170e0e")) == Err(post::WrongLength)
+}
+
+test "5. a damaged parcel" {
+  assert post::unpack(from_hex("000248684d170e0e")) == Err(post::Damaged)
+  assert post::unpack(from_hex("000248694d170e0f")) == Err(post::Damaged)
+}
+
+test "5. bytes that are not text" {
+  assert post::unpack(from_hex("0001ffff000000")) == Err(post::NotText)
+}
+
+test "5. every packed message unpacks" {
+  use message <- property::for_all(gen::string())
+  let assert Ok(parcel) = post::pack(message)
+  assert post::unpack(parcel) == Ok(message)
+}
+
+test "5. a flipped bit is always noticed" {
+  let cases = gen::pair(gen::string(), gen::int_between(0, 1000))
+  use (message, position) <- property::for_all(cases)
+  let assert Ok(parcel) = post::pack(message)
+  let index = position % bytes::length(parcel)
+  let assert Some(byte) = bytes::get(parcel, index)
+  let damaged = bytes::concat([
+    bytes::slice(parcel, 0, index),
+    bytes::from_list([byte ^ 1]),
+    bytes::slice(parcel, index + 1, bytes::length(parcel)),
+  ])
+  assert post::unpack(damaged) != Ok(message)
+}

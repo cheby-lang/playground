@@ -1,0 +1,97 @@
+//! A helper for the Elmbridge Word Games Club: crossword patterns,
+//! anagrams and letter tiles.
+
+import std::int
+import std::list
+import std::map
+import std::order
+import std::set
+import std::string
+
+/// The letters of `text` in lower case.
+fn letters(text: String) -> List<String> {
+  string::to_graphemes(string::lowercase(text))
+}
+
+/// Tells whether `word` fits `pattern`, in which `?` is an empty square.
+pub fn fits(pattern: String, word: String) -> Bool {
+  let squares = letters(pattern)
+  let word_letters = letters(word)
+  list::length(squares) == list::length(word_letters)
+    && list::all(list::zip(squares, word_letters), fn((square, letter)) {
+      square == "?" || square == letter
+    })
+}
+
+/// The words of `words` that fit `pattern`, in alphabetical order, each
+/// once.
+pub fn candidates(pattern: String, words: List<String>) -> List<String> {
+  words
+  |> list::filter(_, fits(pattern, _))
+  |> list::unique
+  |> list::sort
+}
+
+/// The letters of `word` in lower case and in alphabetical order.
+pub fn signature(word: String) -> String {
+  word
+  |> letters
+  |> list::sort
+  |> string::join(_, "")
+}
+
+/// Tells whether two different words have the same letters.
+pub fn are_anagrams(first: String, second: String) -> Bool {
+  string::lowercase(first) != string::lowercase(second) && signature(first) == signature(second)
+}
+
+/// The groups of at least two words of `words` that are anagrams of each
+/// other.
+pub fn anagram_groups(words: List<String>) -> List<List<String>> {
+  words
+  |> set::from_list
+  |> set::fold(_, map::new(), fn(groups, word) {
+    map::upsert(groups, signature(word), fn(group) {
+      case group {
+        Some(others) => [word, ..others]
+        None => [word]
+      }
+    })
+  })
+  |> map::values
+  |> list::filter(_, fn(group) { list::length(group) >= 2 })
+  |> list::map(_, list::sort)
+  |> list::sort
+}
+
+/// Tells whether `word` can be laid with the letter tiles `tiles`.
+pub fn can_spell(tiles: String, word: String) -> Bool {
+  let have = map::frequencies(letters(tiles))
+  let need = map::frequencies(letters(word))
+  map::all(need, fn(letter, count) { count <= map::get_or(have, letter, 0) })
+}
+
+/// The points of the letters of `word`.
+pub fn score(word: String, points: map::Map<String, Int>) -> Int {
+  word
+  |> letters
+  |> list::map(_, map::get_or(points, _, 0))
+  |> list::sum(_, 0)
+}
+
+/// The word of `words` that `tiles` can lay and that scores the most,
+/// with its score.
+pub fn best_word(
+  tiles: String,
+  words: List<String>,
+  points: map::Map<String, Int>,
+) -> Option<(String, Int)> {
+  words
+  |> list::filter(_, can_spell(tiles, _))
+  |> list::map(_, fn(word) { (word, score(word, points)) })
+  |> list::sort_with(_, fn((word_a, score_a), (word_b, score_b)) {
+    int::compare(score_b, score_a)
+    |> order::then(_, fn() { string::compare(word_a, word_b) })
+  })
+  |> list::first
+}

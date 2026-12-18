@@ -1,0 +1,163 @@
+//! Packets of the Nautilette deep-sea probe.
+
+import std::bytes
+import std::digest
+import std::i16
+import std::int
+import std::list
+import std::result
+import std::string
+import std::u16
+import std::u32
+
+/// One reading of the probe.
+pub type Reading {
+  /// The depth, in centimetres.
+  Depth(Int),
+  /// The water temperature, in hundredths of a degree Celsius.
+  Temperature(Int),
+  /// Echo distances, in metres.
+  Sonar(List<Int>),
+  /// A line of text from the probe's computer.
+  Log(String),
+}
+
+/// What is wrong with a packet.
+pub type ProbeError {
+  Truncated,
+  TrailingBytes,
+  BadMagic(U8),
+  BadChecksum,
+  UnknownKind(U8),
+  BadPayload,
+}
+
+const magic: U8 = 0xAB
+
+/// The packet of `reading`, or `Err(Nil)` when a value does not fit its field.
+pub fn encode(reading: Reading) -> Result<bytes::Bytes, Nil> {
+  use (kind, payload) <- result::try(encode_payload(reading))
+  use length <- result::try(u16::from_int(bytes::length(payload)))
+  let body = bytes::new()
+    |> bytes::push(_, magic)
+    |> bytes::push(_, kind)
+    |> bytes::push_u16_be(_, length)
+    |> bytes::append(_, payload)
+  Ok(bytes::push_u32_be(body, digest::crc32(body)))
+}
+
+/// The kind and the payload of `reading`.
+fn encode_payload(reading: Reading) -> Result<(U8, bytes::Bytes), Nil> {
+  case reading {
+    Depth(centimetres) => {
+      use depth <- result::try(u32::from_int(centimetres))
+      Ok((1, bytes::push_u32_be(bytes::new(), depth)))
+    }
+    Temperature(hundredths) => {
+      use temperature <- result::try(i16::from_int(hundredths))
+      Ok((2, bytes::push_i16_be(bytes::new(), temperature)))
+    }
+    Sonar(distances) => {
+      use payload <- result::try(list::try_fold(distances, bytes::new(), fn(data, distance) {
+        result::map(u16::from_int(distance), bytes::push_u16_be(data, _))
+      }))
+      Ok((3, payload))
+    }
+    Log(text) => Ok((4, bytes::from_string(text)))
+  }
+}
+
+/// The reading in `packet`, or what is wrong with it.
+pub fn decode(packet: bytes::Bytes) -> Result<Reading, ProbeError> {
+  let guard Some(length) = bytes::read_u16_be(packet, 2) else {
+    Err(Truncated)
+  }
+  let end = 4 + int::from_u16(length)
+  let size = bytes::length(packet)
+  guard size >= end + 4 else {
+    Err(Truncated)
+  }
+  guard size == end + 4 else {
+    Err(TrailingBytes)
+  }
+  let first = bytes::get_or(packet, 0, 0)
+  guard first == magic else {
+    Err(BadMagic(first))
+  }
+  let guard Some(crc) = bytes::read_u32_be(packet, end) else {
+    Err(Truncated)
+  }
+  guard digest::crc32(bytes::slice(packet, 0, end)) == crc else {
+    Err(BadChecksum)
+  }
+  let kind = bytes::get_or(packet, 1, 0)
+  decode_payload(kind, bytes::slice(packet, 4, end))
+}
+
+/// The reading of kind `kind` whose payload is `payload`.
+fn decode_payload(kind: U8, payload: bytes::Bytes) -> Result<Reading, ProbeError> {
+  let size = bytes::length(payload)
+  case kind {
+    1 => {
+      let guard Some(depth) = bytes::read_u32_be(payload, 0) else {
+        Err(BadPayload)
+      }
+      guard size == 4 else {
+        Err(BadPayload)
+      }
+      Ok(Depth(int::from_u32(depth)))
+    }
+    2 => {
+      let guard Some(temperature) = bytes::read_i16_be(payload, 0) else {
+        Err(BadPayload)
+      }
+      guard size == 2 else {
+        Err(BadPayload)
+      }
+      Ok(Temperature(int::from_i16(temperature)))
+    }
+    3 => {
+      guard size % 2 == 0 else {
+        Err(BadPayload)
+      }
+      list::range(0, size / 2)
+      |> list::filter_map(_, fn(index) { bytes::read_u16_be(payload, index * 2) })
+      |> list::map(_, int::from_u16)
+      |> Sonar
+      |> Ok
+    }
+    4 => result::replace_error(result::map(string::from_bytes(payload), Log), BadPayload)
+    _ => Err(UnknownKind(kind))
+  }
+}
+
+/// Every reading of a recording of packets, one after another.
+pub fn decode_stream(recording: bytes::Bytes) -> Result<List<Reading>, ProbeError> {
+  decode_all(recording, [])
+}
+
+fn decode_all(rest: bytes::Bytes, found: List<Reading>) -> Result<List<Reading>, ProbeError> {
+  case bytes::is_empty(rest) {
+    True => Ok(found)
+    False => {
+      let guard Some(length) = bytes::read_u16_be(rest, 2) else {
+        Err(Truncated)
+      }
+      let end = 8 + int::from_u16(length)
+      use reading <- result::try(decode(bytes::slice(rest, 0, end)))
+      decode_all(bytes::slice(rest, end, bytes::length(rest)), list::push(found, reading))
+    }
+  }
+}
+
+/// The greatest depth among `readings`, in centimetres.
+pub fn deepest(readings: List<Reading>) -> Option<Int> {
+  readings
+  |> list::filter_map(_, fn(reading) {
+    case reading {
+      Depth(centimetres) => Some(centimetres)
+      _ => None
+    }
+  })
+  |> list::max
+}

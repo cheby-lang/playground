@@ -1,0 +1,274 @@
+//! The tests of the model of the cloakroom, and the hunt for broken cloakrooms.
+
+import std::channel
+import std::fiber
+import std::gen
+import std::list
+import std::property
+import std::result
+
+import opera_cloakroom::cloakroom
+import opera_cloakroom::cloakroom::{
+  Coat,
+  Coats,
+  Collect,
+  Count,
+  Full,
+  HandIn,
+  Model,
+  NoCoat,
+  Ticket,
+}
+import opera_cloakroom::cloakroom::{Command, Reply}
+
+const empty: Model = Model { hooks: 2, next_ticket: 1, coats: [] }
+
+const busy: Model = Model { hooks: 3, next_ticket: 7, coats: [(2, "fur coat"), (5, "top hat")] }
+
+/// A flaw of one of the cloakrooms that the hunt must find.
+type Flaw {
+  NoFlaw,
+  ReusesTickets,
+  OneHookShort,
+  KeepsTheCoat,
+  GivesTheNewestCoat,
+  CountsEveryCoatEver,
+}
+
+/// The desk of a cloakroom with a flaw: `ever` counts every coat ever handed in.
+type FlawedDesk {
+  hooks: Int,
+  next_ticket: Int,
+  ever: Int,
+  coats: List<(Int, String)>,
+}
+
+/// A cloakroom of `hooks` hooks with `flaw`, as the function that performs a command on it.
+fn flawed(hooks: Int, flaw: Flaw) -> fn(Command) -> Reply {
+  let (sender, receiver) = channel::new::<FlawedDesk>(1)
+  let desk = FlawedDesk { hooks, next_ticket: 1, ever: 0, coats: [] }
+  let assert Ok(_) = channel::send(sender, desk)
+  fn(command) {
+    let assert Ok(before) = channel::receive(receiver)
+    let (after, reply) = step(before, flaw, command)
+    let _ = channel::send(sender, after)
+    reply
+  }
+}
+
+fn step(desk: FlawedDesk, flaw: Flaw, command: Command) -> (FlawedDesk, Reply) {
+  case command {
+    HandIn(coat) => hand_in(desk, flaw, coat)
+    Collect(ticket) => collect(desk, flaw, ticket)
+    Count => case flaw {
+      CountsEveryCoatEver => (desk, Coats(desk.ever))
+      _ => (desk, Coats(list::length(desk.coats)))
+    }
+  }
+}
+
+fn hand_in(desk: FlawedDesk, flaw: Flaw, coat: String) -> (FlawedDesk, Reply) {
+  let hooks = case flaw {
+    OneHookShort => desk.hooks - 1
+    _ => desk.hooks
+  }
+  let held = list::length(desk.coats)
+  let ticket = case flaw {
+    ReusesTickets => held + 1
+    _ => desk.next_ticket
+  }
+  case held < hooks {
+    True => {
+      let coats = list::append(desk.coats, [(ticket, coat)])
+      let next = FlawedDesk {
+        ..desk,
+        next_ticket: desk.next_ticket + 1,
+        ever: desk.ever + 1,
+        coats,
+      }
+      (next, Ticket(ticket))
+    }
+    False => (desk, Full)
+  }
+}
+
+fn collect(desk: FlawedDesk, flaw: Flaw, ticket: Int) -> (FlawedDesk, Reply) {
+  let (mine, others) = list::partition(desk.coats, fn(hung) {
+    let (held, _) = hung
+    held == ticket
+  })
+  case mine, flaw {
+    [(_, coat)], KeepsTheCoat => (desk, Coat(coat))
+    [(_, coat)], GivesTheNewestCoat => {
+      let assert Some((_, newest)) = list::last(desk.coats)
+      let _ = coat
+      (FlawedDesk { ..desk, coats: others }, Coat(newest))
+    }
+    [(_, coat)], _ => (FlawedDesk { ..desk, coats: others }, Coat(coat))
+    _, _ => (desk, NoCoat)
+  }
+}
+
+/// Whether the machine of 3 hooks finds no difference between the model and the cloakroom
+/// that `make` opens in each case.
+fn agrees(make: fn() -> fn(Command) -> Reply) -> Bool {
+  let outcome = fiber::scope(fn(_) {
+    use <- property::check()
+    let perform = make()
+    property::run_sequential(cloakroom::machine(3), perform)
+  })
+  result::is_ok(outcome)
+}
+
+/// Whether the machine agrees with a right cloakroom and finds the flaw of `flaw`.
+fn finds(flaw: Flaw) -> Bool {
+  agrees(fn() { flawed(3, NoFlaw) }) && !agrees(fn() { flawed(3, flaw) })
+}
+
+fn commands_of(model: Model) -> List<Command> {
+  gen::sample(cloakroom::commands(model), 99, 300)
+}
+
+fn collected(commands: List<Command>) -> List<Int> {
+  list::filter_map(commands, fn(command) {
+    case command {
+      Collect(ticket) => Some(ticket)
+      _ => None
+    }
+  })
+}
+
+test "1. a coat handed in gets the next ticket" {
+  let after = Model { ..empty, next_ticket: 2, coats: [(1, "raincoat")] }
+  assert cloakroom::expect(empty, HandIn("raincoat")) == (after, Ticket(1))
+}
+
+test "1. new coats hang after the old ones" {
+  let expected = Model {
+    ..busy,
+    next_ticket: 8,
+    coats: [(2, "fur coat"), (5, "top hat"), (7, "raincoat")],
+  }
+  assert cloakroom::expect(busy, HandIn("raincoat")) == (expected, Ticket(7))
+}
+
+test "1. a full cloakroom refuses a coat and stays as it was" {
+  let full = Model { hooks: 2, next_ticket: 3, coats: [(1, "fur coat"), (2, "raincoat")] }
+  assert cloakroom::expect(full, HandIn("top hat")) == (full, Full)
+}
+
+test "1. a ticket gives back its coat and frees its hook" {
+  let after = Model { ..busy, coats: [(5, "top hat")] }
+  assert cloakroom::expect(busy, Collect(2)) == (after, Coat("fur coat"))
+  let later = Model { ..busy, coats: [(2, "fur coat")] }
+  assert cloakroom::expect(busy, Collect(5)) == (later, Coat("top hat"))
+}
+
+test "1. a ticket with no coat gives nothing and changes nothing" {
+  assert cloakroom::expect(busy, Collect(3)) == (busy, NoCoat)
+  assert cloakroom::expect(busy, Collect(7)) == (busy, NoCoat)
+  assert cloakroom::expect(empty, Collect(1)) == (empty, NoCoat)
+}
+
+test "1. counting changes nothing" {
+  assert cloakroom::expect(busy, Count) == (busy, Coats(2))
+  assert cloakroom::expect(empty, Count) == (empty, Coats(0))
+}
+
+test "1. tickets are never given twice" {
+  let collects = gen::map(gen::int_between(1, 9), Collect)
+  let steps = gen::list(gen::one_of(gen::constant(HandIn("cape")), [collects]))
+  use commands <- property::for_all(steps)
+  let start = Model { hooks: 3, next_ticket: 1, coats: [] }
+  let (_, tickets) = list::fold(commands, (start, []), fn(state, command) {
+    let (model, given) = state
+    case cloakroom::expect(model, command) {
+      (next, Ticket(ticket)) => (next, [ticket, ..given])
+      (next, _) => (next, given)
+    }
+  })
+  assert list::length(list::unique(tickets)) == list::length(tickets)
+}
+
+test "2. an empty cloakroom gets coats of the wardrobe" {
+  let commands = commands_of(empty)
+  let coats = list::filter_map(commands, fn(command) {
+    case command {
+      HandIn(coat) => Some(coat)
+      _ => None
+    }
+  })
+  assert list::all(coats, fn(coat) { list::contains(cloakroom::wardrobe, coat) })
+  assert list::length(list::unique(coats)) == 4
+}
+
+test "2. guests hand in, collect and count" {
+  let commands = commands_of(busy)
+  assert list::any(commands, fn(command) { command == Count })
+  assert list::length(collected(commands)) >= 30
+  assert list::count(commands, fn(command) { command != Count }) >= 150
+}
+
+test "2. guests collect the tickets that are held" {
+  let tickets = collected(commands_of(busy))
+  assert list::contains(tickets, 2)
+  assert list::contains(tickets, 5)
+  assert list::count(tickets, fn(ticket) { ticket == 2 || ticket == 5 }) * 2 >=
+    list::length(tickets)
+}
+
+test "2. guests also try tickets that hold no coat" {
+  let tickets = collected(commands_of(busy))
+  assert list::all(tickets, fn(ticket) { ticket >= 1 && ticket <= 7 })
+  assert list::any(tickets, fn(ticket) { ticket == 7 })
+  assert list::any(tickets, fn(ticket) { ticket != 2 && ticket != 5 && ticket != 7 })
+}
+
+test "3. the machine starts with every hook free" {
+  let machine = cloakroom::machine(5)
+  assert machine.start == Model { hooks: 5, next_ticket: 1, coats: [] }
+}
+
+test "3. the machine uses the model's commands and expectations" {
+  let machine = cloakroom::machine(3)
+  assert gen::sample(machine.command(busy), 4, 50) == gen::sample(cloakroom::commands(busy), 4, 50)
+  assert machine.expect(busy, Collect(2)) == cloakroom::expect(busy, Collect(2))
+}
+
+test "4. perform runs each command on the real cloakroom" {
+  let room = cloakroom::open(2)
+  assert cloakroom::perform(room, HandIn("fur coat")) == Ticket(1)
+  assert cloakroom::perform(room, HandIn("raincoat")) == Ticket(2)
+  assert cloakroom::perform(room, HandIn("top hat")) == Full
+  assert cloakroom::perform(room, Count) == Coats(2)
+  assert cloakroom::perform(room, Collect(1)) == Coat("fur coat")
+  assert cloakroom::perform(room, Collect(1)) == NoCoat
+  assert cloakroom::perform(room, Count) == Coats(1)
+}
+
+test "5. the real cloakroom agrees with the model" {
+  assert agrees(fn() {
+    let room = cloakroom::open(3)
+    fn(command) { cloakroom::perform(room, command) }
+  })
+}
+
+test "5. the hunt finds a cloakroom that gives a ticket twice" {
+  assert finds(ReusesTickets)
+}
+
+test "5. the hunt finds a cloakroom that is a hook short" {
+  assert finds(OneHookShort)
+}
+
+test "5. the hunt finds a cloakroom that keeps a coat after giving it back" {
+  assert finds(KeepsTheCoat)
+}
+
+test "5. the hunt finds a cloakroom that gives the newest coat for any ticket" {
+  assert finds(GivesTheNewestCoat)
+}
+
+test "5. the hunt finds a cloakroom that counts every coat ever" {
+  assert finds(CountsEveryCoatEver)
+}

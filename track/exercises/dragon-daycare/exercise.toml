@@ -1,0 +1,9 @@
+slug = "dragon-daycare"
+title = "Dragon Daycare"
+kind = "concept"
+blurb = "Keep the young dragons of a daycare fed, rested and out of the rain with yes-or-no questions."
+concepts = ["booleans"]
+prerequisites = ["basics", "strings"]
+difficulty = 1
+editable = ["src/daycare.cheby"]
+tests = ["src/daycare_test.cheby"]

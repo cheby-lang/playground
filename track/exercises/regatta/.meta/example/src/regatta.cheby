@@ -1,0 +1,102 @@
+//! The Autumn Regatta of the Bay of Wrens: boats race around the buoys in
+//! gusty wind, and the committee ranks them as they come in.
+
+import std::channel
+import std::duration
+import std::fiber
+import std::int
+import std::list
+import std::log
+import std::random
+import std::string
+
+/// A boat and its speed in calm water, in metres per minute.
+pub type Boat {
+  name: String,
+  speed: Int,
+}
+
+/// Sails one leg of `metres` metres in a gust drawn from `generator`, and
+/// returns the time it took with the generator for the next leg.
+pub fn leg_time(
+  generator: random::Generator,
+  boat: Boat,
+  metres: Int,
+) -> (duration::Duration, random::Generator) {
+  let (gust, next) = random::next_int_between(generator, -20, 20)
+  let speed = int::max(boat.speed + gust, 1)
+  (duration::milliseconds(metres * 60_000 / speed), next)
+}
+
+/// Sails every leg of the course, in order, and returns the total time.
+pub fn sail(generator: random::Generator, boat: Boat, legs: List<Int>) -> duration::Duration {
+  let (total, _) = list::fold(legs, (duration::zero, generator), fn((sum, wind), metres) {
+    let (took, next) = leg_time(wind, boat, metres)
+    (duration::add(sum, took), next)
+  })
+  total
+}
+
+/// The generators of `count` boats in a race with the seed `seed`, in the
+/// order of the boats.
+pub fn crews(seed: Int, count: Int) -> List<random::Generator> {
+  more_crews(random::from_seed(seed), count)
+}
+
+/// Races `boats` around the course, each on a fiber of its own with its own
+/// generator, and returns the finishers ranked: fastest first, and boats with
+/// the same time by name.
+pub fn race(
+  seed: Int,
+  boats: List<Boat>,
+  legs: List<Int>,
+) -> Result<List<(String, duration::Duration)>, fiber::Panic> {
+  use scope <- fiber::scope()
+  let (finish_tx, finish_line) = channel::new::<(String, duration::Duration)>(0)
+  let entries = list::zip(boats, crews(seed, list::length(boats)))
+  list::each(entries, fn((boat, generator)) {
+    let _ = fiber::spawn(scope, fn() {
+      channel::send(finish_tx, (boat.name, sail(generator, boat, legs)))
+    })
+  })
+  channel::to_list(finish_line)
+  |> list::sort_with(_, by_time)
+}
+
+/// Announces the ranked results of a race in the log.
+pub fn announce(results: List<(String, duration::Duration)>) {
+  case results {
+    [] => log::warn("no finishers")
+    [(winner, best), ..rest] => {
+      let time = duration::show(best)
+      log::info_with("winner", [log::field("boat", winner), log::field("time", time)])
+      list::each(rest, fn((name, took)) {
+        case duration::compare(took, duration::scale(best, 2)) {
+          Greater => log::warn_with("far behind", [log::field("boat", name)])
+          _ => Nil
+        }
+      })
+    }
+  }
+}
+
+/// The generators of `count` boats, split off `rest` one by one.
+fn more_crews(rest: random::Generator, count: Int) -> List<random::Generator> {
+  case count {
+    0 => []
+    _ => {
+      let (crew, after) = random::split(rest)
+      [crew, ..more_crews(after, count - 1)]
+    }
+  }
+}
+
+/// Orders finishers by time, then by name.
+fn by_time(a: (String, duration::Duration), b: (String, duration::Duration)) -> Order {
+  let (first_name, first_time) = a
+  let (second_name, second_time) = b
+  case duration::compare(first_time, second_time) {
+    Equal => string::compare(first_name, second_name)
+    order => order
+  }
+}

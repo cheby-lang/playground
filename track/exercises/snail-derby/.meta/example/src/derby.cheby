@@ -1,0 +1,82 @@
+//! The results board of the Mossbottom Snail Derby.
+//!
+//! A crawl log lists the centimetres one snail crawled in each minute of
+//! the race.
+
+import std::int
+import std::list
+
+/// The number of minutes that `log` covers.
+pub fn minutes_raced(log: List<Int>) -> Int {
+  list::length(log)
+}
+
+/// The centimetres crawled in all.
+pub fn total_distance(log: List<Int>) -> Int {
+  list::sum(log, 0)
+}
+
+/// The largest distance of one minute, or `None` for an empty log.
+pub fn best_minute(log: List<Int>) -> Option<Int> {
+  list::max(log)
+}
+
+/// The distance of the minute numbered `number`, counting from 1.
+pub fn minute(log: List<Int>, number: Int) -> Option<Int> {
+  list::get(log, number - 1)
+}
+
+/// The lane numbers for `snails` snails: 1, 2, and so on.
+pub fn lane_numbers(snails: Int) -> List<Int> {
+  list::range(1, snails + 1)
+}
+
+/// `log` with one more minute at its end.
+pub fn record(log: List<Int>, centimetres: Int) -> List<Int> {
+  list::push(log, centimetres)
+}
+
+/// The log with its last minute first.
+pub fn replay(log: List<Int>) -> List<Int> {
+  list::reverse(log)
+}
+
+/// Tells whether the snail crawled 0 centimetres in some minute.
+pub fn napped(log: List<Int>) -> Bool {
+  list::contains(log, 0)
+}
+
+/// The number of minutes of 5 centimetres or more.
+pub fn sprints(log: List<Int>) -> Int {
+  list::count(log, fn(centimetres) { centimetres >= 5 })
+}
+
+/// The log without its minutes of 0 centimetres.
+pub fn awake_minutes(log: List<Int>) -> List<Int> {
+  list::filter(log, fn(centimetres) { centimetres != 0 })
+}
+
+/// The distance crawled by the end of each minute.
+pub fn progress(log: List<Int>) -> List<Int> {
+  list::scan(log, 0, fn(total, centimetres) { total + centimetres })
+}
+
+/// The minute, counting from 1, at the end of which the snail first had
+/// crawled at least `finish_line` centimetres.
+pub fn finish_minute(log: List<Int>, finish_line: Int) -> Option<Int> {
+  case list::position(progress(log), fn(total) { total >= finish_line }) {
+    Some(index) => Some(index + 1)
+    None => None
+  }
+}
+
+/// The largest number of minutes of 0 centimetres in a row.
+pub fn longest_nap(log: List<Int>) -> Int {
+  let (_, longest) = list::fold(log, (0, 0), fn((current, longest), centimetres) {
+    case centimetres {
+      0 => (current + 1, int::max(longest, current + 1))
+      _ => (0, longest)
+    }
+  })
+  longest
+}

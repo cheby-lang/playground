@@ -1,0 +1,26 @@
+//! Follows the clues of Captain Marrow's treasure map.
+
+/// The position `paces` paces in `direction` from `position`.
+pub fn walk(position: (Int, Int), direction: String, paces: Int) -> (Int, Int) {
+  todo as "take the position apart, then case on the direction"
+}
+
+/// The paces along the grid from `from` to `to`.
+pub fn distance(from: (Int, Int), to: (Int, Int)) -> Int {
+  todo as "east-west paces plus north-south paces"
+}
+
+/// Where the two legs of a clue lead from `start`.
+pub fn follow(start: (Int, Int), first: (String, Int), second: (String, Int)) -> (Int, Int) {
+  todo as "walk the first leg, then the second"
+}
+
+/// The direction in which `to` lies, seen from `from`.
+pub fn bearing(from: (Int, Int), to: (Int, Int)) -> String {
+  todo as "a north-south word and an east-west word"
+}
+
+/// Where to dig for a clue of two legs from the landing.
+pub fn dig_report(first: (String, Int), second: (String, Int)) -> String {
+  todo as "follow the clue, then describe the spot"
+}

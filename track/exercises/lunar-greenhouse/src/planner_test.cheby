@@ -1,0 +1,151 @@
+//! The tests of the greenhouse's two modules.
+
+import std::gen
+import std::list
+import std::property
+
+import lunar_greenhouse::planner
+import lunar_greenhouse::plants
+import lunar_greenhouse::plants::{Plant}
+
+const basil: Plant = Plant { name: "Moon basil", days_to_harvest: 30, litres_per_day: 2 }
+
+const radish: Plant = Plant { name: "Crater radish", days_to_harvest: 25, litres_per_day: 1 }
+
+const catalogue: List<String> = [
+  "# leafy",
+  "Moon basil; 30; 2",
+  "Dust lettuce;45;3",
+  "",
+  "# roots",
+  "  Crater radish ; 25 ; 1  ",
+  "Tranquility potato; 90; 4",
+]
+
+test "1. basil drinks 2 litres a day" {
+  assert plants::water_needed(basil, 1) == 2
+  assert plants::water_needed(basil, 10) == 20
+}
+
+test "1. no days, no water" {
+  assert plants::water_needed(radish, 0) == 0
+}
+
+test "1. the harvest comes days_to_harvest after sowing" {
+  assert plants::harvest_day(basil, 0) == 30
+  assert plants::harvest_day(radish, 100) == 125
+}
+
+test "1. water and harvest follow the record's fields" {
+  let cases =
+    gen::triple(gen::int_between(1, 400), gen::int_between(1, 50), gen::int_between(0, 1000))
+  use (days, litres, day) <- property::for_all(cases)
+  let plant = Plant { name: "Test sprout", days_to_harvest: days, litres_per_day: litres }
+  assert plants::water_needed(plant, day) == litres * day
+  assert plants::harvest_day(plant, day) == day + days
+}
+
+test "2. a plain line" {
+  assert plants::parse("Moon basil;30;2") == Ok(basil)
+}
+
+test "2. spaces around the fields do not count" {
+  assert plants::parse("  Crater radish ;  25;1 ") == Ok(radish)
+}
+
+test "2. a name keeps its inner spaces" {
+  let expected = Plant { name: "Sea of Rains rye", days_to_harvest: 120, litres_per_day: 5 }
+  assert plants::parse("Sea of Rains rye; 120; 5") == Ok(expected)
+}
+
+test "2. a line needs exactly three fields" {
+  assert plants::parse("Moon basil; 30") == Err("expected 3 fields: Moon basil; 30")
+  assert plants::parse("Moon basil; 30; 2; 7") == Err("expected 3 fields: Moon basil; 30; 2; 7")
+  assert plants::parse("") == Err("expected 3 fields: ")
+}
+
+test "2. a line needs a name" {
+  assert plants::parse("  ; 30; 2") == Err("missing name:   ; 30; 2")
+}
+
+test "2. the numbers must be numbers" {
+  assert plants::parse("Moon basil; thirty; 2") == Err("not a number: thirty")
+  assert plants::parse("Moon basil; 30; ") == Err("not a number: ")
+}
+
+test "2. the numbers must be above zero" {
+  assert plants::parse("Moon basil; 0; 2") == Err("not positive: 0")
+  assert plants::parse("Moon basil; 30; -1") == Err("not positive: -1")
+}
+
+test "2. the days are read before the litres" {
+  assert plants::parse("Moon basil; x; y") == Err("not a number: x")
+}
+
+test "2. a written plant reads back" {
+  let cases = gen::pair(gen::int_between(1, 1000), gen::int_between(1, 1000))
+  use (days, litres) <- property::for_all(cases)
+  let line = "Star fruit;{days};{litres}"
+  let expected = Plant { name: "Star fruit", days_to_harvest: days, litres_per_day: litres }
+  assert plants::parse(line) == Ok(expected)
+}
+
+test "3. the calendar lists each plant by its harvest day" {
+  let expected = [
+    "day 35: Crater radish",
+    "day 40: Moon basil",
+    "day 55: Dust lettuce",
+    "day 100: Tranquility potato",
+  ]
+  assert planner::harvest_calendar(catalogue, 10) == Ok(expected)
+}
+
+test "3. plants ready on the same day come by name" {
+  let lines = ["Zinnia; 20; 1", "Aster; 20; 1", "Mint; 10; 1"]
+  let expected = ["day 10: Mint", "day 20: Aster", "day 20: Zinnia"]
+  assert planner::harvest_calendar(lines, 0) == Ok(expected)
+}
+
+test "3. an empty catalogue gives an empty calendar" {
+  assert planner::harvest_calendar([], 5) == Ok([])
+  assert planner::harvest_calendar(["", "# nothing yet", "   "], 5) == Ok([])
+}
+
+test "3. the first bad line spoils the calendar" {
+  let lines = ["Moon basil; 30; 2", "Dust lettuce; 45", "Mint; 0; 1"]
+  assert planner::harvest_calendar(lines, 0) == Err("expected 3 fields: Dust lettuce; 45")
+}
+
+test "3. the calendar has a line for each plant" {
+  let names = gen::list(gen::element("Basil", ["Rye", "Mint", "Kale"]))
+  use plants_sown <- property::for_all(names)
+  let lines = list::map(plants_sown, fn(name) { "{name}; 7; 1" })
+  let assert Ok(calendar) = planner::harvest_calendar(lines, 1)
+  assert list::length(calendar) == list::length(plants_sown)
+}
+
+test "4. the tank holds 900 litres" {
+  assert planner::tank_litres == 900
+}
+
+test "4. the water bill adds up every plant" {
+  assert planner::water_bill(catalogue, 1) == Ok(10)
+  assert planner::water_bill(catalogue, 30) == Ok(300)
+}
+
+test "4. no plants, no bill" {
+  assert planner::water_bill(["# empty"], 30) == Ok(0)
+}
+
+test "4. a bad line spoils the bill" {
+  assert planner::water_bill(["Mint; 10; lots"], 3) == Err("not a number: lots")
+}
+
+test "4. one tank lasts 90 days but not 91" {
+  assert planner::fits_tank(catalogue, 90) == Ok(True)
+  assert planner::fits_tank(catalogue, 91) == Ok(False)
+}
+
+test "4. a bad line spoils the check too" {
+  assert planner::fits_tank(["; 1; 1"], 1) == Err("missing name: ; 1; 1")
+}

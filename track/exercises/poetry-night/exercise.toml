@@ -1,0 +1,9 @@
+slug = "poetry-night"
+title = "Poetry Night"
+kind = "practice"
+blurb = "Count the words, find the favourites and work out the rhyme scheme of the poems read at an open mic."
+concepts = ["string-processing", "maps", "sets", "sorting", "pipes"]
+prerequisites = ["string-processing", "maps", "sets", "sorting", "pipes"]
+difficulty = 3
+editable = ["src/poem.cheby"]
+tests = ["src/poem_test.cheby"]

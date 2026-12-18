@@ -1,0 +1,46 @@
+//! The game master's toolkit of the Dungeon Club: dice, decks and loot, all
+//! drawn from seeds, so that any disputed game can be replayed.
+
+import std::fiber
+import std::list
+import std::random
+
+/// Rolls one die of `sides` sides: a number from 1 to `sides`.
+pub fn roll(generator: random::Generator, sides: Int) -> (Int, random::Generator) {
+  todo as "look up random::next_int_between"
+}
+
+/// Rolls `count` dice of `sides` sides, one after another, and returns the
+/// rolls in order with the generator after the last one.
+pub fn roll_many(
+  generator: random::Generator,
+  count: Int,
+  sides: Int,
+) -> (List<Int>, random::Generator) {
+  todo as "roll once, then roll the rest with the next generator"
+}
+
+/// Shuffles the deck of `cards` for the game with the seed `seed`.
+pub fn shuffle_deck(seed: Int, cards: List<String>) -> List<String> {
+  todo as "make a generator from the seed, then shuffle"
+}
+
+/// Draws the item that drops from `table`, a list of items and their weights.
+pub fn loot(
+  generator: random::Generator,
+  table: List<(String, Int)>,
+) -> (Option<String>, random::Generator) {
+  todo as "draw a ticket, then walk the table"
+}
+
+/// The damage of a goblin's attack: two four-sided dice, drawn from the
+/// seeded stream in context.
+pub fn goblin_attack() -> Int {
+  todo as "look up random::int_between"
+}
+
+/// Every hero rolls a twenty-sided die for initiative, each on a fiber of
+/// their own, under the seed `seed`.
+pub fn initiative(seed: Int, heroes: List<String>) -> Result<List<(String, Int)>, fiber::Panic> {
+  todo as "a seeded stream around a scope of fibers"
+}

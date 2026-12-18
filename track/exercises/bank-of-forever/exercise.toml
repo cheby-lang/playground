@@ -1,0 +1,9 @@
+slug = "bank-of-forever"
+title = "Bank of Forever"
+kind = "concept"
+blurb = "Keep the accounts of a bank that has paid interest since the year 1124."
+concepts = ["bigint"]
+prerequisites = ["fixed-width-integers", "string-processing", "lists", "result"]
+difficulty = 3
+editable = ["src/vault.cheby"]
+tests = ["src/vault_test.cheby"]

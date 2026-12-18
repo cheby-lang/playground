@@ -1,0 +1,45 @@
+//! The shipping weather.
+
+import std::json
+import std::json::decode
+
+/// The weather for a sea area.
+pub type Weather {
+  area: String,
+  /// The wind on the Beaufort scale.
+  wind: Int,
+}
+
+/// The weather for `area`, with a wind of force `wind`.
+pub fn new(area: String, wind: Int) -> Weather {
+  Weather { area, wind }
+}
+
+/// Writes the weather, as in `Weather for Dogger, wind 6`.
+pub fn show(weather: Weather) -> String {
+  "Weather for {weather.area}, wind {weather.wind}"
+}
+
+/// 45 seconds, or 60 with a gale warning when the wind is 8 or more.
+pub fn seconds(weather: Weather) -> Int {
+  case weather.wind >= 8 {
+    True => 60
+    False => 45
+  }
+}
+
+/// Writes the weather as JSON, with `"type": "weather"` first.
+pub fn to_json(weather: Weather) -> json::Value {
+  json::Object([
+    ("type", json::String("weather")),
+    ("area", json::String(weather.area)),
+    ("wind", json::Int(weather.wind)),
+  ])
+}
+
+/// Reads the weather written by `to_json`.
+pub fn decoder() -> decode::Decoder<Weather> {
+  use area <- decode::field("area", decode::string())
+  use wind <- decode::field("wind", decode::int())
+  decode::success(Weather { area, wind })
+}

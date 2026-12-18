@@ -1,0 +1,32 @@
+# The order of the track: its sections, each with its exercises in the order
+# a learner does them. FORMAT.md says what an exercise holds.
+
+[[section]]
+title = "Foundations"
+blurb = "Functions, numbers, text, decisions and names: enough to write small programs."
+exercises = ["garden-robot", "neon-signs", "dragon-daycare", "summit-weather", "balloon-festival", "treasure-map", "mini-golf", "cafe-menu-board", "clocktower-calendar"]
+
+[[section]]
+title = "Modelling data"
+blurb = "Tuples, records, variants, Option and Result, recursion, generics and patterns: types that say what a program means."
+exercises = ["puddleby-cup", "hedgehog-hotel", "scoop-shop", "summit-log", "lost-property", "tandem-rentals", "pancake-tower", "festival-pitches", "sorting-office", "moonjack", "snowplough-night", "wool-and-wick"]
+
+[[section]]
+title = "Collections and functions"
+blurb = "Lists, functions as values, pipelines, maps, sets, text processing and sorting with the standard library."
+exercises = ["snail-derby", "alchemists-bench", "snow-gauge", "dragon-hoard", "birdwatchers", "sign-painter", "talent-show", "harbor-master", "poetry-night", "crossword-helper", "starship-quartermaster"]
+
+[[section]]
+title = "Errors, numbers, formats and interfaces"
+blurb = "When to panic, integers of every width, big numbers, bytes and their encodings, JSON, interfaces and handles."
+exercises = ["lighthouse-keeper", "pocket-pet", "bank-of-forever", "pigeon-post", "haunted-manor", "clockwork-circus", "patient-typewriter", "seed-library", "abyss-probe", "starship-registry", "pirate-radio"]
+
+[[section]]
+title = "Concurrency, time and randomness"
+blurb = "Fibers, channels, selectors, context values, time, seeded randomness and logs."
+exercises = ["sky-survey", "sushi-belt", "switchboard", "museum-guide", "orbital-shifts", "dungeon-dice", "lighthouse-log", "kitchen-rush", "regatta"]
+
+[[section]]
+title = "Programs, tests and JavaScript"
+blurb = "Modules, tests, documentation examples, property tests, state machines and code that calls JavaScript."
+exercises = ["lunar-greenhouse", "kettle-hill-railway", "apothecary-handbook", "starlight-arcade", "opera-cloakroom", "mirador-observatory", "moon-hotel", "clockwork-calculator"]

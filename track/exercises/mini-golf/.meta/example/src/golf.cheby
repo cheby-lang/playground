@@ -1,0 +1,60 @@
+//! The score cards of the crazy golf course at Windmill Cove.
+
+import std::float
+import std::int
+
+/// The name of a score of `strokes` on a hole of par `par`.
+pub fn score_name(par: Int, strokes: Int) -> String {
+  case strokes, strokes - par {
+    1, _ => "hole in one"
+    _, under when under <= -3 => "albatross"
+    _, -2 => "eagle"
+    _, -1 => "birdie"
+    _, 0 => "par"
+    _, 1 => "bogey"
+    _, 2 => "double bogey"
+    _, 3 => "triple bogey"
+    _, over => "{over} over par"
+  }
+}
+
+/// The strokes that a hole counts, when the ball is picked up after 7.
+pub fn counted_strokes(strokes: Int) -> Int {
+  int::min(strokes, 7)
+}
+
+/// The points of `strokes` counted strokes on a hole of par `par`.
+pub fn points(par: Int, strokes: Int) -> Int {
+  let plain = int::max(2 + par - strokes, 0)
+  let bonus = case strokes {
+    1 => 2
+    _ => 0
+  }
+  plain + bonus
+}
+
+/// The line of the card for hole `hole`.
+pub fn card_line(hole: Int, par: Int, strokes: Int) -> String {
+  let counted = counted_strokes(strokes)
+  let name = score_name(par, counted)
+  let stroke_text = count_of(counted, "stroke")
+  let point_text = count_of(points(par, counted), "point")
+  "Hole {hole}, par {par}: {stroke_text}, {name}, {point_text}"
+}
+
+/// `n` and `word`, with an `s` for any number but 1.
+fn count_of(n: Int, word: String) -> String {
+  case n {
+    1 => "1 {word}"
+    _ => "{n} {word}s"
+  }
+}
+
+/// The total of a round, lowered by three quarters of `handicap`.
+pub fn net_total(total: Int, handicap: Float) -> Int {
+  let allowance = case float::round(handicap * 0.75) {
+    Ok(strokes) => strokes
+    Err(_) => 0
+  }
+  int::max(total - allowance, 18)
+}

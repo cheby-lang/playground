@@ -1,0 +1,174 @@
+//! Tests of the clues of Captain Marrow's treasure map.
+
+import std::gen
+import std::property
+
+import treasure_map::treasure
+
+/// Positions on the island, up to a thousand paces from the landing.
+fn positions() -> gen::Generator<(Int, Int)> {
+  gen::pair(gen::int_between(-1000, 1000), gen::int_between(-1000, 1000))
+}
+
+/// One of the four directions.
+fn directions() -> gen::Generator<String> {
+  gen::element("north", ["south", "east", "west"])
+}
+
+/// The direction that undoes `direction`.
+fn opposite(direction: String) -> String {
+  case direction {
+    "north" => "south"
+    "south" => "north"
+    "east" => "west"
+    _ => "east"
+  }
+}
+
+test "1. north from the landing" {
+  assert treasure::walk((0, 0), "north", 3) == (0, 3)
+}
+
+test "1. south" {
+  assert treasure::walk((4, 1), "south", 3) == (4, -2)
+}
+
+test "1. east" {
+  assert treasure::walk((4, 1), "east", 6) == (10, 1)
+}
+
+test "1. west past the landing" {
+  assert treasure::walk((2, 3), "west", 5) == (-3, 3)
+}
+
+test "1. zero paces stay put" {
+  assert treasure::walk((7, -7), "north", 0) == (7, -7)
+}
+
+test "1. a smudged direction stays put" {
+  assert treasure::walk((7, -7), "up", 4) == (7, -7)
+  assert treasure::walk((7, -7), "North", 4) == (7, -7)
+}
+
+test "1. walking back undoes walking there" {
+  let walks = gen::triple(positions(), directions(), gen::int_between(0, 500))
+  use (start, direction, paces) <- property::for_all(walks)
+  let there = treasure::walk(start, direction, paces)
+  assert treasure::walk(there, opposite(direction), paces) == start
+}
+
+test "2. to a spot south-east" {
+  assert treasure::distance((0, 0), (3, -4)) == 7
+}
+
+test "2. between two spots away from the landing" {
+  assert treasure::distance((-2, 5), (4, 1)) == 10
+}
+
+test "2. along one line" {
+  assert treasure::distance((3, 3), (3, 9)) == 6
+}
+
+test "2. no distance to yourself" {
+  use spot <- property::for_all(positions())
+  assert treasure::distance(spot, spot) == 0
+}
+
+test "2. there is as far as back" {
+  use (a, b) <- property::for_all(gen::pair(positions(), positions()))
+  assert treasure::distance(a, b) == treasure::distance(b, a)
+}
+
+test "2. a walk covers its paces" {
+  let walks = gen::triple(positions(), directions(), gen::int_between(0, 500))
+  use (start, direction, paces) <- property::for_all(walks)
+  let there = treasure::walk(start, direction, paces)
+  assert treasure::distance(start, there) == paces
+}
+
+test "3. north, then east" {
+  assert treasure::follow((0, 0), ("north", 5), ("east", 2)) == (2, 5)
+}
+
+test "3. from somewhere else" {
+  assert treasure::follow((10, 10), ("south", 12), ("west", 3)) == (7, -2)
+}
+
+test "3. two legs the same way" {
+  assert treasure::follow((0, 0), ("east", 4), ("east", 4)) == (8, 0)
+}
+
+test "3. a smudged leg is skipped" {
+  assert treasure::follow((1, 1), ("sideways", 9), ("north", 1)) == (1, 2)
+}
+
+test "3. there and back again" {
+  let clues = gen::triple(positions(), directions(), gen::int_between(0, 500))
+  use (start, direction, paces) <- property::for_all(clues)
+  let back = treasure::follow(start, (direction, paces), (opposite(direction), paces))
+  assert back == start
+}
+
+test "4. north-east" {
+  assert treasure::bearing((0, 0), (3, 4)) == "north-east"
+}
+
+test "4. north-west" {
+  assert treasure::bearing((0, 0), (-3, 4)) == "north-west"
+}
+
+test "4. south-east" {
+  assert treasure::bearing((5, 5), (6, 1)) == "south-east"
+}
+
+test "4. south-west" {
+  assert treasure::bearing((5, 5), (-6, -1)) == "south-west"
+}
+
+test "4. straight south" {
+  assert treasure::bearing((1, 1), (1, -6)) == "south"
+}
+
+test "4. straight north" {
+  assert treasure::bearing((1, -6), (1, 1)) == "north"
+}
+
+test "4. straight east and west" {
+  assert treasure::bearing((0, 2), (9, 2)) == "east"
+  assert treasure::bearing((9, 2), (0, 2)) == "west"
+}
+
+test "4. here" {
+  assert treasure::bearing((4, 4), (4, 4)) == "here"
+}
+
+test "4. a walk points the way it went" {
+  let walks = gen::triple(positions(), directions(), gen::int_between(1, 500))
+  use (start, direction, paces) <- property::for_all(walks)
+  assert treasure::bearing(start, treasure::walk(start, direction, paces)) == direction
+}
+
+test "5. north, then east" {
+  let report = treasure::dig_report(("north", 5), ("east", 2))
+  assert report == "Dig 7 paces north-east of the landing, at (2, 5)."
+}
+
+test "5. straight west" {
+  let report = treasure::dig_report(("west", 3), ("west", 1))
+  assert report == "Dig 4 paces west of the landing, at (-4, 0)."
+}
+
+test "5. south, then a little back" {
+  let report = treasure::dig_report(("south", 9), ("north", 2))
+  assert report == "Dig 7 paces south of the landing, at (0, -7)."
+}
+
+test "5. back to the boat" {
+  let report = treasure::dig_report(("east", 6), ("west", 6))
+  assert report == "Dig right at the landing, at (0, 0)."
+}
+
+test "5. a map of smudges" {
+  let report = treasure::dig_report(("left", 6), ("right", 6))
+  assert report == "Dig right at the landing, at (0, 0)."
+}

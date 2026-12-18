@@ -1,0 +1,183 @@
+//! The cloakroom of the Teatro Lumière, and a model of it for property tests.
+
+import std::channel
+import std::gen
+import std::list
+import std::map
+import std::property
+
+// The real cloakroom. This part is already written.
+
+/// The desk of the cloakroom: its hooks, the next ticket it gives out, and the coats on its
+/// hooks by ticket.
+type Desk {
+  hooks: Int,
+  next_ticket: Int,
+  coats: map::Map<Int, String>,
+}
+
+/// A cloakroom. Everyone who holds it shares its one desk, which waits in a channel: each
+/// function takes the desk out, works on it and puts it back.
+pub type Cloakroom {
+  sender: channel::Sender<Desk>,
+  receiver: channel::Receiver<Desk>,
+}
+
+/// Opens a cloakroom with `hooks` hooks, all of them free.
+pub fn open(hooks: Int) -> Cloakroom {
+  let (sender, receiver) = channel::new::<Desk>(1)
+  let assert Ok(_) = channel::send(sender, Desk { hooks, next_ticket: 1, coats: map::new() })
+  Cloakroom { sender, receiver }
+}
+
+/// Hangs `coat` on a free hook and gives its ticket, or `None` when every hook is taken.
+pub fn hand_in(room: Cloakroom, coat: String) -> Option<Int> {
+  let desk = take(room)
+  case map::size(desk.coats) < desk.hooks {
+    True => {
+      let ticket = desk.next_ticket
+      let coats = map::insert(desk.coats, ticket, coat)
+      put_back(room, Desk { ..desk, next_ticket: ticket + 1, coats })
+      Some(ticket)
+    }
+    False => {
+      put_back(room, desk)
+      None
+    }
+  }
+}
+
+/// Gives back the coat of `ticket` and frees its hook, or `None` when no coat hangs on it.
+pub fn collect(room: Cloakroom, ticket: Int) -> Option<String> {
+  let desk = take(room)
+  let (coat, coats) = map::pop(desk.coats, ticket)
+  put_back(room, Desk { ..desk, coats })
+  coat
+}
+
+/// The number of coats on the hooks.
+pub fn count_coats(room: Cloakroom) -> Int {
+  let desk = take(room)
+  put_back(room, desk)
+  map::size(desk.coats)
+}
+
+priv fn take(room: Cloakroom) -> Desk {
+  let assert Ok(desk) = channel::receive(room.receiver)
+  desk
+}
+
+/// Puts the desk back for the next guest. When this was the last use of the cloakroom, nobody can
+/// take the desk again: the channel has lost its receiver, and the send hands the desk back to be
+/// dropped.
+priv fn put_back(room: Cloakroom, desk: Desk) {
+  let _ = channel::send(room.sender, desk)
+}
+
+// The model. This part is yours.
+
+/// What a guest asks of the cloakroom.
+pub type Command {
+  HandIn(String),
+  Collect(Int),
+  Count,
+}
+
+/// What the cloakroom answers.
+pub type Reply {
+  Ticket(Int),
+  Full,
+  Coat(String),
+  NoCoat,
+  Coats(Int),
+}
+
+/// The model's state: the hooks, the next ticket, and the coats on the hooks with their tickets,
+/// oldest first.
+pub type Model {
+  hooks: Int,
+  next_ticket: Int,
+  coats: List<(Int, String)>,
+}
+
+/// The coats that guests bring.
+pub const wardrobe: List<String> = ["velvet cape", "fur coat", "raincoat", "top hat"]
+
+/// What the model expects of `command` in the state `model`: its next state and the reply.
+pub fn expect(model: Model, command: Command) -> (Model, Reply) {
+  case command {
+    HandIn(coat) => case list::length(model.coats) < model.hooks {
+      True => {
+        let ticket = model.next_ticket
+        let coats = list::append(model.coats, [(ticket, coat)])
+        (Model { ..model, next_ticket: ticket + 1, coats }, Ticket(ticket))
+      }
+      False => (model, Full)
+    }
+    Collect(ticket) => {
+      let (mine, others) = list::partition(model.coats, fn(hung) {
+        let (held, _) = hung
+        held == ticket
+      })
+      case mine {
+        [(_, coat)] => (Model { ..model, coats: others }, Coat(coat))
+        _ => (model, NoCoat)
+      }
+    }
+    Count => (model, Coats(list::length(model.coats)))
+  }
+}
+
+/// The commands that a guest may give when the cloakroom is in the state `model`.
+pub fn commands(model: Model) -> gen::Generator<Command> {
+  let assert [first, ..others] = wardrobe
+  let handing_in = gen::map(gen::element(first, others), HandIn)
+  let any_ticket = gen::map(gen::int_between(1, model.next_ticket), Collect)
+  let count = gen::constant(Count)
+  case list::map(model.coats, ticket_of) {
+    [] => gen::frequency((4, handing_in), [(1, any_ticket), (1, count)])
+    [ticket, ..tickets] => {
+      let held = gen::map(gen::element(ticket, tickets), Collect)
+      gen::frequency((4, handing_in), [(3, held), (1, any_ticket), (1, count)])
+    }
+  }
+}
+
+priv fn ticket_of(hung: (Int, String)) -> Int {
+  let (ticket, _) = hung
+  ticket
+}
+
+/// The model of a cloakroom of `hooks` hooks, as a machine for `property::run_sequential`.
+pub fn machine(hooks: Int) -> property::Machine<Model, Command, Reply> {
+  property::Machine { start: Model { hooks, next_ticket: 1, coats: [] }, command: commands, expect }
+}
+
+/// Runs `command` on the real cloakroom `room`, and gives its reply.
+pub fn perform(room: Cloakroom, command: Command) -> Reply {
+  case command {
+    HandIn(coat) => case hand_in(room, coat) {
+      Some(ticket) => Ticket(ticket)
+      None => Full
+    }
+    Collect(ticket) => case collect(room, ticket) {
+      Some(coat) => Coat(coat)
+      None => NoCoat
+    }
+    Count => Coats(count_coats(room))
+  }
+}
+
+test "the cloakroom agrees with its model" {
+  use <- property::check()
+  let room = open(3)
+  property::run_sequential(machine(3), fn(command) { perform(room, command) })
+}
+
+test "a full cloakroom refuses a coat, and takes one once a hook is free" {
+  let room = open(1)
+  assert perform(room, HandIn("raincoat")) == Ticket(1)
+  assert perform(room, HandIn("top hat")) == Full
+  assert perform(room, Collect(1)) == Coat("raincoat")
+  assert perform(room, HandIn("top hat")) == Ticket(2)
+}

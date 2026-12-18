@@ -1,0 +1,221 @@
+//! Tests for the referee of Moonjack.
+
+import std::gen
+import std::list
+import std::option
+import std::property
+import std::string
+
+import moonjack::table
+
+/// A hand that the test knows to be well written.
+fn hand(text: String) -> List<table::Card> {
+  let assert Some(cards) = table::parse_hand(text)
+  cards
+}
+
+fn rank_texts() -> gen::Generator<String> {
+  gen::element("A", ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"])
+}
+
+fn card_texts() -> gen::Generator<String> {
+  gen::map(gen::pair(rank_texts(), gen::element("M", ["S", "C", "R"])), fn((rank, suit)) {
+    rank + suit
+  })
+}
+
+test "1. a queen and a ten read" {
+  assert option::is_some(table::parse_card("QR"))
+  assert option::is_some(table::parse_card("10M"))
+}
+
+test "2. different cards read differently" {
+  assert table::parse_card("QR") != table::parse_card("QM")
+  assert table::parse_card("QR") != table::parse_card("KR")
+  assert table::parse_card("2C") == table::parse_card("2C")
+}
+
+test "3. things that are not cards" {
+  assert table::parse_card("") == None
+  assert table::parse_card("Q") == None
+  assert table::parse_card("1M") == None
+  assert table::parse_card("11M") == None
+  assert table::parse_card("QX") == None
+  assert table::parse_card("qr") == None
+  assert table::parse_card("Q R") == None
+  assert table::parse_card("QRR") == None
+}
+
+test "4. every rank in every suit reads" {
+  use text <- property::for_all(card_texts())
+  assert option::is_some(table::parse_card(text))
+}
+
+test "5. the queen of rockets" {
+  let assert Some(card) = table::parse_card("QR")
+  assert table::card_name(card) == "Queen of Rockets"
+}
+
+test "6. number cards" {
+  let assert Some(ten) = table::parse_card("10M")
+  let assert Some(two) = table::parse_card("2C")
+  assert table::card_name(ten) == "10 of Moons"
+  assert table::card_name(two) == "2 of Comets"
+}
+
+test "7. faces and aces" {
+  let names = list::map(hand("JS KC AS"), table::card_name)
+  assert names == ["Jack of Suns", "King of Comets", "Ace of Suns"]
+}
+
+test "8. a name says the suit" {
+  use text <- property::for_all(card_texts())
+  let assert Some(card) = table::parse_card(text)
+  let name = table::card_name(card)
+  let suit = case string::last(text) {
+    Some("M") => "Moons"
+    Some("S") => "Suns"
+    Some("C") => "Comets"
+    _ => "Rockets"
+  }
+  assert string::ends_with(name, " of " + suit)
+}
+
+test "9. a hand of three" {
+  let assert Some(cards) = table::parse_hand("AS KR 6M")
+  assert list::length(cards) == 3
+  assert list::first(cards) == table::parse_card("AS")
+}
+
+test "10. one bad card spoils the hand" {
+  assert table::parse_hand("AS KX 6M") == None
+}
+
+test "11. an empty hand" {
+  assert table::parse_hand("") == Some([])
+}
+
+test "12. a hand keeps its order" {
+  use texts <- property::for_all(gen::list(card_texts()))
+  let cards = list::map(texts, table::parse_card)
+  assert table::parse_hand(string::join(texts, " ")) == option::all(cards)
+}
+
+test "13. a plain hand" {
+  assert table::hand_value(hand("KR 9M")) == 19
+}
+
+test "14. an ace worth eleven" {
+  assert table::hand_value(hand("AS KR 6M")) == 27
+}
+
+test "15. an ace worth one" {
+  assert table::hand_value(hand("AS KR QM")) == 21
+}
+
+test "16. two aces" {
+  assert table::hand_value(hand("AS AM KR")) == 22
+  assert table::hand_value(hand("AS AM")) == 22
+}
+
+test "17. four aces" {
+  assert table::hand_value(hand("AS AM AC AR")) == 24
+}
+
+test "18. a bust hand" {
+  assert table::hand_value(hand("KR QM 9S")) == 29
+}
+
+test "19. no cards" {
+  assert table::hand_value([]) == 0
+}
+
+test "20. a hand is worth between its low and its high count" {
+  use texts <- property::for_all(gen::list(card_texts()))
+  let cards = hand(string::join(texts, " "))
+  let aces = list::count(texts, fn(text) { string::starts_with(text, "A") })
+  let value = table::hand_value(cards)
+  let low = table::hand_value(list::filter(cards, fn(card) { table::hand_value([card]) != 11 }))
+  assert value >= low + aces
+  assert value <= low + 11 * aces
+}
+
+test "21. the better hand wins" {
+  assert table::winner(hand("KR 9M"), hand("KS 8M")) == "player"
+  assert table::winner(hand("KR 7M"), hand("KS 8M")) == "dealer"
+}
+
+test "22. equal hands push" {
+  assert table::winner(hand("KR 9M"), hand("9S KC")) == "push"
+}
+
+test "23. a bust player loses even to a bust dealer" {
+  assert table::winner(hand("KR QM 9S"), hand("KS QC 8M")) == "dealer"
+}
+
+test "24. a bust dealer loses" {
+  assert table::winner(hand("2M 3S"), hand("KS QC 8M")) == "player"
+}
+
+test "25. a moonjack beats another 27" {
+  assert table::winner(hand("AS KR 6M"), hand("KS QC 5M 2R")) == "player"
+  assert table::winner(hand("KS QC 5M 2R"), hand("AS KR 6M")) == "dealer"
+}
+
+test "26. two moonjacks push" {
+  assert table::winner(hand("AS KR 6M"), hand("JC AC 6S")) == "push"
+  assert table::winner(hand("9S 9C 9M"), hand("AS KR 6M")) == "push"
+}
+
+test "27. the same hand never wins" {
+  use texts <- property::for_all(gen::list(card_texts()))
+  let cards = hand(string::join(texts, " "))
+  let result = table::winner(cards, cards)
+  case table::hand_value(cards) > 27 {
+    True => {
+      assert result == "dealer"
+    }
+    False => {
+      assert result == "push"
+    }
+  }
+}
+
+test "28. the dealer draws to 23" {
+  assert table::dealer_plays(hand("5M 6S"), hand("4C 9R 2M")) == hand("5M 6S 4C 9R")
+}
+
+test "29. the dealer stands on 23" {
+  assert table::dealer_plays(hand("KM 9S 4C"), hand("2R")) == hand("KM 9S 4C")
+}
+
+test "30. the dealer may go bust" {
+  assert table::dealer_plays(hand("KM 9S"), hand("QC 2R")) == hand("KM 9S QC")
+}
+
+test "31. the deck runs out" {
+  assert table::dealer_plays(hand("2M"), hand("3S 4C")) == hand("2M 3S 4C")
+  assert table::dealer_plays([], []) == []
+}
+
+test "32. aces help the dealer reach 23" {
+  assert table::dealer_plays(hand("AM"), hand("KS 2C")) == hand("AM KS 2C")
+}
+
+test "33. the dealer stops as soon as she may" {
+  let cases = gen::pair(gen::list(card_texts()), gen::list(card_texts()))
+  use (start, deck) <- property::for_all(cases)
+  let hand_cards = hand(string::join(start, " "))
+  let deck_cards = hand(string::join(deck, " "))
+  let final = table::dealer_plays(hand_cards, deck_cards)
+  let drawn = list::drop(final, list::length(hand_cards))
+  assert list::take(final, list::length(hand_cards)) == hand_cards
+  assert drawn == list::take(deck_cards, list::length(drawn))
+  case drawn {
+    [] => Nil
+    [_, ..] => {
+      assert table::hand_value(list::drop_last(final, 1)) < 23
+    }
+  }
+  assert table::hand_value(final) >= 23 || list::length(drawn) == list::length(deck_cards)
+}

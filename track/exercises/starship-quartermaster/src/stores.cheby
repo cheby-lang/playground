@@ -1,0 +1,55 @@
+//! The stores console of the freighter Dandelion.
+
+import std::int
+import std::list
+import std::map
+import std::result
+import std::string
+
+/// A command typed at the stores console.
+pub type Command {
+  /// Brings a number of pieces of an item aboard.
+  Load(String, Int),
+  /// Takes a number of pieces of an item out of the stores.
+  Use(String, Int),
+  /// Throws every piece of an item out of the airlock.
+  Jettison(String),
+}
+
+/// The number of pieces of each item aboard. An item with no pieces is
+/// not in the map.
+pub type Stores = map::Map<String, Int>
+
+/// The command of `line`, or a message that says what is wrong with it.
+pub fn parse(line: String) -> Result<Command, String> {
+  todo as "split the line into words and look at them"
+}
+
+/// The stores after `command`, or a message that says why it cannot be
+/// carried out.
+pub fn apply(stores: Stores, command: Command) -> Result<Stores, String> {
+  todo as "load, use or jettison"
+}
+
+/// The stores after every command of `log`, or the message of the first
+/// line that fails.
+pub fn run(stores: Stores, log: String) -> Result<Stores, String> {
+  todo as "parse and apply each line in order"
+}
+
+/// Each item with fewer pieces aboard than its minimum, with the number of
+/// pieces missing, in alphabetical order.
+pub fn shortages(stores: Stores, minimums: map::Map<String, Int>) -> List<(String, Int)> {
+  todo as "compare each minimum with the stores"
+}
+
+/// The mass of the stores in kilograms, by the mass of one piece of each
+/// item.
+pub fn total_mass(stores: Stores, catalogue: map::Map<String, Int>) -> Result<Int, String> {
+  todo as "add up the masses, in alphabetical order"
+}
+
+/// The printed list of the stores.
+pub fn manifest(stores: Stores) -> String {
+  todo as "a dotted line for each item"
+}

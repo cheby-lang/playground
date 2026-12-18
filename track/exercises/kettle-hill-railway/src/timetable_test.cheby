@@ -1,0 +1,272 @@
+//! The tests of the timetable, and of the inspections you write for it.
+
+import std::fiber
+import std::gen
+import std::int
+import std::list
+import std::property
+import std::result
+import std::string
+
+import kettle_hill_railway::timetable
+
+/// How a parser of the apprentices reads a time. The right rules are those of `right`.
+type Rules {
+  lowest_hour: Int,
+  highest_hour: Int,
+  highest_minute: Int,
+  one_digit_hours: Bool,
+  swapped: Bool,
+  ignores_minutes: Bool,
+  takes_seconds: Bool,
+  short_message: Bool,
+}
+
+const right: Rules = Rules {
+  lowest_hour: 0,
+  highest_hour: 23,
+  highest_minute: 59,
+  one_digit_hours: False,
+  swapped: False,
+  ignores_minutes: False,
+  takes_seconds: False,
+  short_message: False,
+}
+
+fn parser(rules: Rules) -> fn(String) -> Result<Int, String> {
+  fn(text) {
+    let bad = case rules.short_message {
+      True => Err("bad time")
+      False => Err("bad time: {text}")
+    }
+    let parts = case string::split(text, ":"), rules.takes_seconds {
+      [h, m], _ => Some((h, m))
+      [h, m, _], True => Some((h, m))
+      _, _ => None
+    }
+    case parts {
+      Some((h, m)) => case number(h, rules.one_digit_hours), number(m, False) {
+        Ok(hours), Ok(minutes) when hours >= rules.lowest_hour
+          && hours <= rules.highest_hour
+          && minutes <= rules.highest_minute => Ok(combine(rules, hours, minutes))
+        _, _ => bad
+      }
+      None => bad
+    }
+  }
+}
+
+fn number(text: String, one_digit: Bool) -> Result<Int, Nil> {
+  case int::digits(text) {
+    Ok([tens, ones]) => Ok(tens * 10 + ones)
+    Ok([ones]) when one_digit => Ok(ones)
+    _ => Err(Nil)
+  }
+}
+
+fn combine(rules: Rules, hours: Int, minutes: Int) -> Int {
+  case rules.swapped, rules.ignores_minutes {
+    True, _ => minutes * 60 + hours
+    False, True => hours * 60
+    False, False => hours * 60 + minutes
+  }
+}
+
+fn right_gap(from: Int, to: Int) -> Int {
+  case to - from {
+    gap when gap < 0 => gap + 1440
+    gap => gap
+  }
+}
+
+/// Whether `inspection` panics, which is how an inspection rejects what it inspects.
+fn rejects(inspection: fn() -> Nil) -> Bool {
+  result::is_error(fiber::scope(fn(_) { inspection() }))
+}
+
+fn rejects_parser(rules: Rules) -> Bool {
+  rejects(fn() { timetable::inspect_parser(parser(rules)) })
+}
+
+/// Whether the inspection passes the right parser and rejects the one of `rules`.
+fn catches_parser(rules: Rules) -> Bool {
+  !rejects_parser(right) && rejects_parser(rules)
+}
+
+fn rejects_gap(gap: fn(Int, Int) -> Int) -> Bool {
+  rejects(fn() { timetable::inspect_gap(gap) })
+}
+
+/// Whether the inspection passes the right gap and rejects `gap`.
+fn catches_gap(gap: fn(Int, Int) -> Int) -> Bool {
+  !rejects_gap(right_gap) && rejects_gap(gap)
+}
+
+/// Writes `minutes` since midnight as `"HH:MM"`.
+fn clock(minutes: Int) -> String {
+  let hours = string::pad_start(int::show(minutes / 60), 2, "0")
+  let rest = string::pad_start(int::show(minutes % 60), 2, "0")
+  "{hours}:{rest}"
+}
+
+test "1. midnight is minute 0" {
+  assert timetable::parse_time("00:00") == Ok(0)
+}
+
+test "1. the hours count 60 minutes each" {
+  assert timetable::parse_time("01:00") == Ok(60)
+  assert timetable::parse_time("09:45") == Ok(585)
+  assert timetable::parse_time("13:07") == Ok(787)
+}
+
+test "1. the last minute of the day" {
+  assert timetable::parse_time("23:59") == Ok(1439)
+}
+
+test "1. every minute of the day reads back" {
+  list::each(list::range(0, 1440), fn(minute) {
+    assert timetable::parse_time(clock(minute)) == Ok(minute)
+  })
+}
+
+test "1. hours stop at 23 and minutes at 59" {
+  assert timetable::parse_time("24:00") == Err("bad time: 24:00")
+  assert timetable::parse_time("12:60") == Err("bad time: 12:60")
+  assert timetable::parse_time("99:99") == Err("bad time: 99:99")
+}
+
+test "1. each part has exactly two digits" {
+  assert timetable::parse_time("7:30") == Err("bad time: 7:30")
+  assert timetable::parse_time("07:3") == Err("bad time: 07:3")
+  assert timetable::parse_time("007:30") == Err("bad time: 007:30")
+  assert timetable::parse_time("-1:30") == Err("bad time: -1:30")
+  assert timetable::parse_time("+1:30") == Err("bad time: +1:30")
+}
+
+test "1. a time has exactly two parts" {
+  assert timetable::parse_time("") == Err("bad time: ")
+  assert timetable::parse_time("0730") == Err("bad time: 0730")
+  assert timetable::parse_time("07:30:00") == Err("bad time: 07:30:00")
+  assert timetable::parse_time(" 07:30") == Err("bad time:  07:30")
+}
+
+test "1. any text reads by the same rules" {
+  let texts = gen::ascii_string()
+  use text <- property::for_all(texts)
+  assert timetable::parse_time(text) == parser(right)(text)
+}
+
+test "2. a gap within the day" {
+  assert timetable::minutes_between(540, 600) == 60
+  assert timetable::minutes_between(0, 1439) == 1439
+}
+
+test "2. no time passes between a time and itself" {
+  assert timetable::minutes_between(600, 600) == 0
+}
+
+test "2. a gap that crosses midnight" {
+  assert timetable::minutes_between(1439, 0) == 1
+  assert timetable::minutes_between(600, 540) == 1380
+}
+
+test "2. a gap is always under a day, and adds up with its return" {
+  let minutes = gen::int_between(0, 1439)
+  use (from, to) <- property::for_all(gen::pair(minutes, minutes))
+  let there = timetable::minutes_between(from, to)
+  let back = timetable::minutes_between(to, from)
+  assert there >= 0 && there < 1440
+  assert (there + back) % 1440 == 0
+}
+
+test "3. a right parser passes the inspection" {
+  assert !rejects_parser(right)
+}
+
+test "3. the inspection catches a parser that takes hour 24" {
+  assert catches_parser(Rules { ..right, highest_hour: 24 })
+}
+
+test "3. the inspection catches a parser that takes minute 60" {
+  assert catches_parser(Rules { ..right, highest_minute: 60 })
+}
+
+test "3. the inspection catches a parser that refuses hour 23" {
+  assert catches_parser(Rules { ..right, highest_hour: 22 })
+}
+
+test "3. the inspection catches a parser that refuses hour 0" {
+  assert catches_parser(Rules { ..right, lowest_hour: 1 })
+}
+
+test "3. the inspection catches a parser that takes one-digit hours" {
+  assert catches_parser(Rules { ..right, one_digit_hours: True })
+}
+
+test "3. the inspection catches a parser that swaps hours and minutes" {
+  assert catches_parser(Rules { ..right, swapped: True })
+}
+
+test "3. the inspection catches a parser that forgets the minutes" {
+  assert catches_parser(Rules { ..right, ignores_minutes: True })
+}
+
+test "3. the inspection catches a parser that takes seconds" {
+  assert catches_parser(Rules { ..right, takes_seconds: True })
+}
+
+test "3. the inspection catches a parser with a short message" {
+  assert catches_parser(Rules { ..right, short_message: True })
+}
+
+test "4. a right gap passes the inspection" {
+  assert !rejects_gap(right_gap)
+}
+
+test "4. the inspection catches a gap that forgets midnight" {
+  assert catches_gap(fn(from, to) { to - from })
+}
+
+test "4. the inspection catches a gap that is a minute short past midnight" {
+  assert catches_gap(fn(from, to) {
+    case to - from {
+      gap when gap < 0 => gap + 1439
+      gap => gap
+    }
+  })
+}
+
+test "4. the inspection catches a gap of a whole day between equal times" {
+  assert catches_gap(fn(from, to) {
+    case to - from {
+      gap when gap <= 0 => gap + 1440
+      gap => gap
+    }
+  })
+}
+
+test "4. the inspection catches a gap that ignores the direction" {
+  assert catches_gap(fn(from, to) { int::abs(to - from) })
+}
+
+test "4. the inspection catches a gap that runs backwards" {
+  assert catches_gap(fn(from, to) { right_gap(to, from) })
+}
+
+test "4. the inspection catches a gap that stops at zero" {
+  assert catches_gap(fn(from, to) { int::max(0, to - from) })
+}
+
+test "5. a morning journey" {
+  assert timetable::journey("09:15", "09:40") == Ok(25)
+}
+
+test "5. the night train arrives the next day" {
+  assert timetable::journey("23:50", "00:20") == Ok(30)
+}
+
+test "5. the first bad time is reported" {
+  assert timetable::journey("9:15", "09:40") == Err("bad time: 9:15")
+  assert timetable::journey("09:15", "noon") == Err("bad time: noon")
+  assert timetable::journey("late", "never") == Err("bad time: late")
+}

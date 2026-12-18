@@ -1,0 +1,30 @@
+//! Plans the morning of Pip, the robot that waters the garden.
+
+/// The litres of water that one plant needs.
+pub const litres_per_plant: Int = 2
+
+/// The litres that Pip's tank holds.
+pub const tank_litres: Int = 15
+
+/// The litres of water that `plants` plants need together.
+pub fn water_needed(plants: Int) -> Int {
+  plants * litres_per_plant
+}
+
+/// The number of times Pip fills its tank to water `plants` plants.
+pub fn trips(plants: Int) -> Int {
+  (water_needed(plants) + tank_litres - 1) / tank_litres
+}
+
+/// The litres left in the tank after the last of `plants` plants.
+pub fn leftover(plants: Int) -> Int {
+  let carried = trips(plants) * tank_litres
+  carried - water_needed(plants)
+}
+
+/// The minutes that Pip works to water `plants` plants.
+pub fn morning_minutes(plants: Int) -> Int {
+  let watering = plants * 3
+  let walking = trips(plants) * 4
+  watering + walking
+}

@@ -1,0 +1,9 @@
+slug = "talent-show"
+title = "Talent Show"
+kind = "concept"
+blurb = "Rank the acts of a seaside talent show with Order values, comparison functions and stable sorts."
+concepts = ["sorting"]
+prerequisites = ["lists", "anonymous-functions", "records", "variants"]
+difficulty = 3
+editable = ["src/judges.cheby"]
+tests = ["src/judges_test.cheby"]

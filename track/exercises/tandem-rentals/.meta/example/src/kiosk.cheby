@@ -1,0 +1,91 @@
+//! The self-service kiosk of a seaside bike rental.
+
+import std::int
+import std::list
+import std::option
+import std::result
+import std::string
+
+/// A bike of the rental, tandem or not.
+pub type Bike {
+  number: Int,
+  /// The price of an hour, in pence.
+  hourly_rate: Int,
+  /// Whether the bike is out on the promenade.
+  rented: Bool,
+}
+
+/// A request that worked.
+pub type Rental {
+  bike: Int,
+  hours: Int,
+  /// The price of the whole rental, in pence.
+  price: Int,
+}
+
+/// Why a request did not work.
+pub type RentalError {
+  BadRequest(String),
+  NotANumber(String),
+  BadHours(Int),
+  NoSuchBike(Int),
+  AlreadyRented(Int),
+}
+
+/// The whole number in `text`, which may have spaces around it.
+pub fn parse_number(text: String) -> Result<Int, RentalError> {
+  result::replace_error(int::parse(string::trim(text)), NotANumber(text))
+}
+
+/// The hours, when a bike may be rented for that long.
+pub fn check_hours(hours: Int) -> Result<Int, RentalError> {
+  case {
+    hours >= 1 && hours <= 8 => Ok(hours)
+    _ => Err(BadHours(hours))
+  }
+}
+
+/// The bike with the number `number`, when it is free.
+pub fn find_bike(bikes: List<Bike>, number: Int) -> Result<Bike, RentalError> {
+  let found = list::find(bikes, fn(bike) { bike.number == number })
+  use bike <- result::try(option::to_result(found, NoSuchBike(number)))
+  case bike.rented {
+    True => Err(AlreadyRented(number))
+    False => Ok(bike)
+  }
+}
+
+/// The rental that a request such as `"7 3"` gives.
+pub fn rent(bikes: List<Bike>, request: String) -> Result<Rental, RentalError> {
+  let parts = option::to_result(string::split_once(request, " "), BadRequest(request))
+  use (number_text, hours_text) <- result::try(parts)
+  use number <- result::try(parse_number(number_text))
+  use asked <- result::try(parse_number(hours_text))
+  use hours <- result::try(check_hours(asked))
+  use bike <- result::try(find_bike(bikes, number))
+  Ok(Rental { bike: number, hours, price: bike.hourly_rate * hours })
+}
+
+/// The message that the kiosk shows for an error.
+pub fn explain(error: RentalError) -> String {
+  case error {
+    BadRequest(text) => "Please type a bike and hours: {text}"
+    NotANumber(text) => "Not a number: {text}"
+    BadHours(hours) => "Rentals last 1 to 8 hours, not {hours}"
+    NoSuchBike(number) => "There is no bike {number}"
+    AlreadyRented(number) => "Bike {number} is already out"
+  }
+}
+
+/// The rentals of every request, or the first error.
+pub fn rent_all(bikes: List<Bike>, requests: List<String>) -> Result<List<Rental>, RentalError> {
+  list::try_map(requests, fn(request) { rent(bikes, request) })
+}
+
+/// The total price of the requests that worked, and how many did not.
+pub fn day_takings(bikes: List<Bike>, requests: List<String>) -> (Int, Int) {
+  let results = list::map(requests, fn(request) { rent(bikes, request) })
+  let (rentals, errors) = result::partition(results)
+  let total = list::fold(rentals, 0, fn(sum, rental) { sum + rental.price })
+  (total, list::length(errors))
+}

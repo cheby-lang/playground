@@ -1,0 +1,241 @@
+//! Tests for the program runner of the snowplough.
+
+import std::gen
+import std::list
+import std::property
+import std::result
+import std::string
+
+import snowplough_night::plough
+import snowplough_night::plough::{
+  BladeDown,
+  BladeUp,
+  Crash,
+  East,
+  Forward,
+  Left,
+  North,
+  OffMap,
+  Plough,
+  Right,
+  South,
+  Town,
+  UnknownCommand,
+  West,
+}
+
+/// A town of 5 by 5 corners with two parked cars.
+fn frostholm() -> Town {
+  Town { width: 5, height: 5, cars: [(1, 1), (3, 4)] }
+}
+
+/// A town with no cars, big enough for any short program from the middle.
+fn open_field() -> Town {
+  Town { width: 101, height: 101, cars: [] }
+}
+
+fn headings() -> gen::Generator<plough::Heading> {
+  gen::element(North, [East, South, West])
+}
+
+fn programs() -> gen::Generator<String> {
+  gen::string_of("FLRDU ")
+}
+
+test "1. a new plough" {
+  let expected = Plough { position: (2, 0), heading: North, blade_down: False, cleared: [] }
+  assert plough::start((2, 0)) == expected
+}
+
+test "2. turning left" {
+  assert plough::turn_left(North) == West
+  assert plough::turn_left(West) == South
+  assert plough::turn_left(South) == East
+  assert plough::turn_left(East) == North
+}
+
+test "3. turning right" {
+  assert plough::turn_right(North) == East
+  assert plough::turn_right(East) == South
+  assert plough::turn_right(South) == West
+  assert plough::turn_right(West) == North
+}
+
+test "4. left then right faces the same way" {
+  use heading <- property::for_all(headings())
+  assert plough::turn_right(plough::turn_left(heading)) == heading
+  assert plough::turn_left(plough::turn_left(plough::turn_left(heading))) ==
+    plough::turn_right(heading)
+}
+
+test "5. one step in each direction" {
+  assert plough::ahead((2, 2), North) == (2, 3)
+  assert plough::ahead((2, 2), East) == (3, 2)
+  assert plough::ahead((2, 2), South) == (2, 1)
+  assert plough::ahead((2, 2), West) == (1, 2)
+}
+
+test "6. a step can leave the town" {
+  assert plough::ahead((0, 0), West) == (-1, 0)
+}
+
+test "7. reading a program" {
+  assert plough::parse("DFLRU") == Ok([BladeDown, Forward, Left, Right, BladeUp])
+}
+
+test "8. spaces are skipped" {
+  assert plough::parse(" FF R ") == Ok([Forward, Forward, Right])
+}
+
+test "9. an empty program" {
+  assert plough::parse("") == Ok([])
+  assert plough::parse("   ") == Ok([])
+}
+
+test "10. an unknown command" {
+  assert plough::parse("FFX") == Err(UnknownCommand { character: "X", at: 2 })
+}
+
+test "11. positions count the spaces" {
+  assert plough::parse("FF RF z") == Err(UnknownCommand { character: "z", at: 6 })
+}
+
+test "12. the first unknown command is reported" {
+  assert plough::parse("F?!") == Err(UnknownCommand { character: "?", at: 1 })
+}
+
+test "13. a program without spaces has one command per letter" {
+  use program <- property::for_all(gen::string_of("FLRDU"))
+  let assert Ok(commands) = plough::parse(program)
+  assert list::length(commands) == string::length(program)
+}
+
+test "14. turning changes only the heading" {
+  let start = plough::start((2, 2))
+  assert plough::step(start, frostholm(), Left) == Ok(Plough { ..start, heading: West })
+  assert plough::step(start, frostholm(), Right) == Ok(Plough { ..start, heading: East })
+}
+
+test "15. lowering the blade clears the corner" {
+  let start = plough::start((2, 2))
+  let expected = Plough { ..start, blade_down: True, cleared: [(2, 2)] }
+  assert plough::step(start, frostholm(), BladeDown) == Ok(expected)
+}
+
+test "16. raising the blade" {
+  let down = Plough { ..plough::start((2, 2)), blade_down: True, cleared: [(2, 2)] }
+  assert plough::step(down, frostholm(), BladeUp) == Ok(Plough { ..down, blade_down: False })
+}
+
+test "17. driving with the blade up clears nothing" {
+  let start = plough::start((2, 2))
+  assert plough::step(start, frostholm(), Forward) == Ok(Plough { ..start, position: (2, 3) })
+}
+
+test "18. driving with the blade down clears the new corner" {
+  let down = Plough { ..plough::start((2, 2)), blade_down: True, cleared: [(2, 2)] }
+  let expected = Plough { ..down, position: (2, 3), cleared: [(2, 2), (2, 3)] }
+  assert plough::step(down, frostholm(), Forward) == Ok(expected)
+}
+
+test "19. a corner is cleared once" {
+  let down = Plough { ..plough::start((2, 2)), blade_down: True, cleared: [(2, 3), (2, 2)] }
+  let expected = Plough { ..down, position: (2, 3) }
+  assert plough::step(down, frostholm(), Forward) == Ok(expected)
+}
+
+test "20. off the edge of town" {
+  let corner = plough::start((0, 4))
+  assert plough::step(corner, frostholm(), Forward) == Err(OffMap(0, 5))
+  let west = Plough { ..corner, heading: West }
+  assert plough::step(west, frostholm(), Forward) == Err(OffMap(-1, 4))
+}
+
+test "21. into a parked car" {
+  let below = plough::start((1, 0))
+  assert plough::step(below, frostholm(), Forward) == Err(Crash(1, 1))
+}
+
+test "22. running a program" {
+  let assert Ok(done) = plough::run(plough::start((0, 0)), frostholm(), "DFF RFF")
+  assert done.position == (2, 2)
+  assert done.heading == East
+  assert done.cleared == [(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)]
+}
+
+test "23. a program with the blade raised halfway" {
+  let assert Ok(done) = plough::run(plough::start((0, 0)), frostholm(), "DF UFF DF")
+  assert done.cleared == [(0, 0), (0, 1), (0, 3), (0, 4)]
+  assert done.blade_down
+}
+
+test "24. a program stops at the first error" {
+  let start = plough::start((1, 0))
+  assert plough::run(start, frostholm(), "FFFF") == Err(Crash(1, 1))
+  assert plough::run(start, frostholm(), "LFF") == Err(OffMap(-1, 0))
+}
+
+test "25. a bad program does not run at all" {
+  assert plough::run(plough::start((1, 0)), frostholm(), "F F X") == Err(UnknownCommand {
+    character: "X",
+    at: 4,
+  })
+}
+
+test "26. an empty program changes nothing" {
+  let start = plough::start((3, 3))
+  assert plough::run(start, frostholm(), "") == Ok(start)
+}
+
+test "27. every cleared corner is cleared once" {
+  use program <- property::for_all(programs())
+  let start = plough::start((50, 50))
+  let assert Ok(done) = plough::run(start, open_field(), program)
+  assert list::unique(done.cleared) == done.cleared
+  case done.blade_down {
+    True => {
+      assert list::contains(done.cleared, done.position)
+    }
+    False => Nil
+  }
+}
+
+test "28. running a program in two halves is the same as all at once" {
+  let cases = gen::pair(programs(), programs())
+  use (first, second) <- property::for_all(cases)
+  let start = plough::start((50, 50))
+  let halves = result::try(plough::run(start, open_field(), first), fn(middle) {
+    plough::run(middle, open_field(), second)
+  })
+  assert halves == plough::run(start, open_field(), first + second)
+}
+
+test "29. a good night" {
+  let line = plough::report(plough::start((0, 0)), frostholm(), "DFF RFF R")
+  assert line == "Cleared 5 corners, ended at (2, 2) facing south"
+}
+
+test "30. one corner" {
+  let line = plough::report(plough::start((0, 0)), frostholm(), "D L")
+  assert line == "Cleared 1 corner, ended at (0, 0) facing west"
+}
+
+test "31. nothing cleared" {
+  let line = plough::report(plough::start((4, 4)), frostholm(), "")
+  assert line == "Cleared 0 corners, ended at (4, 4) facing north"
+}
+
+test "32. an unknown command" {
+  let line = plough::report(plough::start((0, 0)), frostholm(), "FF Z")
+  assert line == "Unknown command Z at 3"
+}
+
+test "33. off the map" {
+  let line = plough::report(plough::start((0, 0)), frostholm(), "LF")
+  assert line == "Drove off the map at (-1, 0)"
+}
+
+test "34. a crash" {
+  let line = plough::report(plough::start((0, 1)), frostholm(), "RF")
+  assert line == "Crashed into a car at (1, 1)"
+}

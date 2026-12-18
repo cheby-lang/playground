@@ -1,0 +1,21 @@
+//! The calculator: it works out an expression, and prints one back.
+
+import clockwork_calculator::parser::{Expr}
+
+/// The largest size of a number on the fifteen wheels.
+pub const limit: Int = 999_999_999_999_999
+
+/// The value of `expr`, or why the wheels jammed.
+pub fn evaluate(expr: Expr) -> Result<Int, String> {
+  todo as "one arm per kind of expression, left side first"
+}
+
+/// The value of the sum typed as `text`.
+pub fn calculate(text: String) -> Result<Int, String> {
+  todo as "tokenize, parse and evaluate, stopping at the first error"
+}
+
+/// `expr` as it would be typed, with only the parentheses that it needs.
+pub fn show(expr: Expr) -> String {
+  todo as "write each side, in parentheses when it binds less tightly"
+}

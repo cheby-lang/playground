@@ -1,0 +1,79 @@
+//! The game master's toolkit of the Dungeon Club: dice, decks and loot, all
+//! drawn from seeds, so that any disputed game can be replayed.
+
+import std::fiber
+import std::list
+import std::random
+
+/// Rolls one die of `sides` sides: a number from 1 to `sides`.
+pub fn roll(generator: random::Generator, sides: Int) -> (Int, random::Generator) {
+  random::next_int_between(generator, 1, sides)
+}
+
+/// Rolls `count` dice of `sides` sides, one after another, and returns the
+/// rolls in order with the generator after the last one.
+pub fn roll_many(
+  generator: random::Generator,
+  count: Int,
+  sides: Int,
+) -> (List<Int>, random::Generator) {
+  case count {
+    0 => ([], generator)
+    _ => {
+      let (first, next) = roll(generator, sides)
+      let (rest, last) = roll_many(next, count - 1, sides)
+      ([first, ..rest], last)
+    }
+  }
+}
+
+/// Shuffles the deck of `cards` for the game with the seed `seed`.
+pub fn shuffle_deck(seed: Int, cards: List<String>) -> List<String> {
+  let (deck, _) = random::shuffle(random::from_seed(seed), cards)
+  deck
+}
+
+/// Draws the item that drops from `table`, a list of items and their weights.
+pub fn loot(
+  generator: random::Generator,
+  table: List<(String, Int)>,
+) -> (Option<String>, random::Generator) {
+  let total = list::fold(table, 0, fn(sum, (_, weight)) { sum + weight })
+  case total {
+    0 => (None, generator)
+    _ => {
+      let (ticket, next) = random::next_int_between(generator, 1, total)
+      (pick(table, ticket), next)
+    }
+  }
+}
+
+/// The damage of a goblin's attack: two four-sided dice, drawn from the
+/// seeded stream in context.
+pub fn goblin_attack() -> Int {
+  let first = random::int_between(1, 4)
+  let second = random::int_between(1, 4)
+  first + second
+}
+
+/// Every hero rolls a twenty-sided die for initiative, each on a fiber of
+/// their own, under the seed `seed`.
+pub fn initiative(seed: Int, heroes: List<String>) -> Result<List<(String, Int)>, fiber::Panic> {
+  use <- random::with_generator(random::from_seed(seed))
+  use scope <- fiber::scope()
+  let rolls = list::map(heroes, fn(hero) {
+    fiber::spawn(scope, fn() { (hero, random::int_between(1, 20)) })
+  })
+  list::map(rolls, fiber::join)
+}
+
+/// The item of `table` that the ticket `ticket` falls on.
+fn pick(table: List<(String, Int)>, ticket: Int) -> Option<String> {
+  case table {
+    [] => None
+    [(item, weight), ..rest] => case ticket <= weight {
+      True => Some(item)
+      False => pick(rest, ticket - weight)
+    }
+  }
+}

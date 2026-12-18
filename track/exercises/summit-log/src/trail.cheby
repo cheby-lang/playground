@@ -1,0 +1,26 @@
+//! Numbers about a day's hike, from the altitudes of a hiker's watch.
+
+/// How many readings there are.
+pub fn count_readings(readings: List<Int>) -> Int {
+  todo as "recur over the list with an accumulator"
+}
+
+/// The sum of every rise from one reading to the next.
+pub fn total_climb(readings: List<Int>) -> Int {
+  todo as "look at two neighbours at a time"
+}
+
+/// How many readings are higher than both of their neighbours.
+pub fn peaks(readings: List<Int>) -> Int {
+  todo as "look at three neighbours at a time"
+}
+
+/// The averages of each pair of neighbouring readings.
+pub fn smooth(readings: List<Int>) -> List<Int> {
+  todo as "build a new list"
+}
+
+/// The number of steps of the longest stretch that rises at every step.
+pub fn longest_climb(readings: List<Int>) -> Int {
+  todo as "carry the current climb and the best one"
+}

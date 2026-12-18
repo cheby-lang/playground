@@ -1,0 +1,187 @@
+//! The tests of the poetry night's statistics.
+
+import std::gen
+import std::list
+import std::property
+import std::set
+import std::string
+
+import poetry_night::poem
+
+/// The poem that opened the evening.
+const harbour: String = "Down by the harbour the lanterns glow,
+the tide comes in, the tide runs low.
+A cat on the wall, a gull on the mast --
+the evening is slow, and the night comes fast.
+
+Who painted the moon and made it so bright?
+\"Not I,\" said the cat, \"I was out for the night.\"
+"
+
+/// Text made of a few words, spaces, line breaks and punctuation.
+fn scribbles() -> gen::Generator<String> {
+  let piece = gen::element("moon", [
+    "Moon",
+    "tide,",
+    "(sea)",
+    "\"hush\"",
+    "--",
+    " ",
+    "\n",
+    "well-worn",
+  ])
+  gen::map(gen::list(piece), fn(pieces) { string::join(pieces, " ") })
+}
+
+test "1. words lose the punctuation at their ends" {
+  let text = "Hush -- \"Who's there?\" (the wind.)"
+  assert poem::words(text) == ["hush", "who's", "there", "the", "wind"]
+}
+
+test "2. words are in lower case and keep their inner marks" {
+  assert poem::words("WELL-WORN Boots!") == ["well-worn", "boots"]
+  assert poem::words("") == []
+  assert poem::words(" -- ... !") == []
+}
+
+test "3. the words of the harbour poem" {
+  let first_line = list::take(poem::words(harbour), 7)
+  assert first_line == ["down", "by", "the", "harbour", "the", "lanterns", "glow"]
+  assert poem::word_count(harbour) == 54
+}
+
+test "4. a word has no punctuation at its ends" {
+  use text <- property::for_all(scribbles())
+  let found = poem::words(text)
+  assert list::length(found) == poem::word_count(text)
+  let clean = fn(word) {
+    word != ""
+      && word == string::lowercase(word)
+      && !string::starts_with(word, "\"")
+      && !string::ends_with(word, ",")
+      && !string::ends_with(word, ")")
+  }
+  assert list::all(found, clean)
+}
+
+test "5. the vocabulary counts each word once" {
+  assert poem::vocabulary("The tide comes in, the tide runs low.") == 6
+  assert poem::vocabulary("") == 0
+  assert poem::vocabulary(harbour) == 36
+}
+
+test "6. the vocabulary is never larger than the word count" {
+  use text <- property::for_all(scribbles())
+  let words = poem::words(text)
+  assert poem::vocabulary(text) == set::size(set::from_list(words))
+  assert poem::vocabulary(text) <= poem::word_count(text)
+}
+
+test "7. favourites come most frequent first" {
+  let text = "the tide comes in, the tide runs low"
+  assert poem::favourites(text, 3) == [("the", 2), ("tide", 2), ("comes", 1)]
+}
+
+test "8. the favourites of the harbour poem" {
+  let expected = [("the", 11), ("a", 2), ("and", 2), ("cat", 2), ("comes", 2), ("i", 2)]
+  assert poem::favourites(harbour, 6) == expected
+}
+
+test "9. there are never more favourites than words" {
+  assert poem::favourites("hush", 3) == [("hush", 1)]
+  assert poem::favourites("", 3) == []
+  assert poem::favourites("hush hush", 0) == []
+}
+
+test "10. favourites are in order and add up" {
+  let cases = gen::pair(scribbles(), gen::int_between(0, 10))
+  use (text, count) <- property::for_all(cases)
+  let favourites = poem::favourites(text, count)
+  assert list::length(favourites) <= count
+  let all = poem::favourites(text, 1000)
+  assert list::fold(all, 0, fn(sum, (_, n)) { sum + n }) == poem::word_count(text)
+  assert list::take(all, count) == favourites
+  let in_order = fn(((word_a, count_a), (word_b, count_b))) {
+    count_a > count_b || count_a == count_b && word_a < word_b
+  }
+  assert list::all(list::zip(all, list::drop(all, 1)), in_order)
+}
+
+test "11. the longest line is trimmed" {
+  let text = "Hush.\n  The tide comes in.  \nLow."
+  assert poem::longest_line(text) == Some("The tide comes in.")
+}
+
+test "12. the longest line of the harbour poem" {
+  let expected = "\"Not I,\" said the cat, \"I was out for the night.\""
+  assert poem::longest_line(harbour) == Some(expected)
+}
+
+test "13. of several longest lines the first wins" {
+  assert poem::longest_line("moon\ntide\nsea") == Some("moon")
+}
+
+test "14. characters are counted as a reader sees them" {
+  let text = "cafe\u{301}s\ncakes"
+  assert poem::longest_line(text) == Some("cafe\u{301}s")
+}
+
+test "15. a text without lines has no longest line" {
+  assert poem::longest_line("") == None
+  assert poem::longest_line("\n  \n") == None
+}
+
+test "16. stanzas are separated by blank lines" {
+  let text = "One line\nand two\n\n\nThree\n"
+  assert poem::stanzas(text) == [["One line", "and two"], ["Three"]]
+}
+
+test "17. blank lines at the ends make no stanza" {
+  assert poem::stanzas("\n  \nOnly\n \n") == [["Only"]]
+  assert poem::stanzas("") == []
+}
+
+test "18. the harbour poem has two stanzas" {
+  let verses = poem::stanzas(harbour)
+  assert list::map(verses, list::length) == [4, 2]
+}
+
+test "19. lines rhyme on the last two letters of their last words" {
+  assert poem::rhymes("the lanterns glow,", "the tide runs low.")
+  assert poem::rhymes("made it so bright?", "out for the night.\"")
+  assert !poem::rhymes("on the mast", "the tide runs low")
+}
+
+test "20. short words and empty lines" {
+  assert poem::rhymes("I saw a", "a")
+  assert !poem::rhymes("I saw a", "sea")
+  assert !poem::rhymes("", "")
+  assert !poem::rhymes("--", "glow")
+}
+
+test "21. a line rhymes with itself when it has words" {
+  use text <- property::for_all(scribbles())
+  assert poem::rhymes(text, text) == (poem::words(text) != [])
+}
+
+test "22. the rhyme scheme of the harbour poem" {
+  let schemes = list::map(poem::stanzas(harbour), poem::rhyme_scheme)
+  assert schemes == ["AABB", "AA"]
+}
+
+test "23. crossed rhymes and lines that rhyme with nothing" {
+  let stanza = [
+    "the lanterns glow,",
+    "a gull on the mast,",
+    "the tide runs low.",
+    "the night comes fast.",
+  ]
+  assert poem::rhyme_scheme(stanza) == "ABAB"
+  assert poem::rhyme_scheme(["moon", "tide", "sea", "bay"]) == "ABCD"
+  assert poem::rhyme_scheme(["glow", "sea", "low", "tea", "slow"]) == "ABABA"
+}
+
+test "24. a scheme has one letter per line" {
+  assert poem::rhyme_scheme([]) == ""
+  assert poem::rhyme_scheme(["hush"]) == "A"
+}

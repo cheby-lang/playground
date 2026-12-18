@@ -1,0 +1,33 @@
+//! The vault of the Bank of Forever, whose balances outgrew every Int long ago.
+
+import std::bigint
+
+/// Reads an amount written with spaces between groups of three digits.
+pub fn read_amount(line: String) -> Result<bigint::BigInt, Nil> {
+  todo as "remove the spaces, then parse"
+}
+
+/// The money of every account together.
+pub fn total(accounts: List<bigint::BigInt>) -> bigint::BigInt {
+  todo as "add the accounts up"
+}
+
+/// The balance after `centuries` centuries, doubling every century.
+pub fn after_centuries(balance: bigint::BigInt, centuries: Int) -> bigint::BigInt {
+  todo as "double once per century"
+}
+
+/// Each heir's share of `balance`, and the pennies left over.
+pub fn share(balance: bigint::BigInt, heirs: Int) -> Result<(bigint::BigInt, bigint::BigInt), Nil> {
+  todo as "divide among the heirs"
+}
+
+/// The amount as an `Int`, when it fits an `Int` on every target.
+pub fn wallet(amount: bigint::BigInt) -> Option<Int> {
+  todo as "compare with the safe limits of Int"
+}
+
+/// Writes an amount with spaces between groups of three digits.
+pub fn write_amount(amount: bigint::BigInt) -> String {
+  todo as "group the digits from the right"
+}

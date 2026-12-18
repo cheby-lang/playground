@@ -1,0 +1,76 @@
+//! The measures of Wort's Apothecary: drops, spoons and flasks.
+//!
+//! A spoon holds 20 drops and a flask holds 12 spoons. Every amount converts to drops, and
+//! every result comes back in the largest measure that holds it exactly.
+//!
+//! ```cheby
+//! todo as "task 5: show the measures at work in a short example"
+//! ```
+
+/// An amount of liquid in one of the shop's three measures.
+pub exposed type Amount {
+  Drops(Int),
+  Spoons(Int),
+  Flasks(Int),
+}
+
+/// The drops in a spoon.
+pub const drops_per_spoon: Int = 20
+
+/// The spoons in a flask.
+pub const spoons_per_flask: Int = 12
+
+/// The number of drops in `amount`.
+///
+/// ```cheby
+/// assert measures::to_drops(measures::Drops(7)) == 7
+/// assert measures::to_drops(measures::Spoons(2)) == 40
+/// assert measures::to_drops(measures::Flasks(1)) == 240
+/// ```
+///
+/// ```cheby
+/// todo as "task 5: show that a bare number is no amount, with a tag that expects a compile error"
+/// ```
+pub fn to_drops(amount: Amount) -> Int {
+  todo as "multiply by the drops of the measure"
+}
+
+/// `drops` as the shop reads it out: the flasks, the spoons and then the drops, each only when
+/// there are some.
+///
+/// ```cheby
+/// assert measures::describe(1) == "1 drop"
+/// assert measures::describe(40) == "2 spoons"
+/// assert measures::describe(265) == "1 flask, 1 spoon, 5 drops"
+/// assert measures::describe(0) == "nothing"
+/// ```
+///
+/// ```cheby
+/// assert measures::describe(500) == todo as "task 2: what does the shop say for 500 drops?"
+/// ```
+pub fn describe(drops: Int) -> String {
+  todo as "divide into flasks, spoons and drops, and join the parts that are not zero"
+}
+
+/// `a` and `b` poured together, in the largest measure that holds the mix exactly.
+///
+/// ```cheby
+/// todo as "task 3: show two mixes, one that comes out in drops and one in flasks"
+/// ```
+pub fn mix(a: Amount, b: Amount) -> Amount {
+  todo as "add the drops, then pick the largest measure"
+}
+
+/// What is left of `amount` after `drops` drops are poured out of it, in the largest measure
+/// that holds it exactly. It panics when `amount` holds fewer than `drops` drops.
+///
+/// ```cheby
+/// assert measures::pour(measures::Flasks(1), 40) == measures::Spoons(10)
+/// ```
+///
+/// ```cheby
+/// todo as "task 4: pour out more than there is, with a tag that expects a panic"
+/// ```
+pub fn pour(amount: Amount, drops: Int) -> Amount {
+  todo as "panic when there is too little, otherwise subtract"
+}

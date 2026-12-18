@@ -1,0 +1,35 @@
+//! The station's jingles.
+
+import std::json
+import std::json::decode
+
+/// A jingle.
+pub type Jingle {
+  text: String,
+}
+
+/// A jingle that sings `text`.
+pub fn new(text: String) -> Jingle {
+  Jingle { text }
+}
+
+/// Writes the jingle, as in `Jingle: Radio Driftwood!`.
+pub fn show(jingle: Jingle) -> String {
+  "Jingle: {jingle.text}"
+}
+
+/// Five seconds.
+pub fn seconds(_jingle: Jingle) -> Int {
+  5
+}
+
+/// Writes the jingle as JSON, with `"type": "jingle"` first.
+pub fn to_json(jingle: Jingle) -> json::Value {
+  json::Object([("type", json::String("jingle")), ("text", json::String(jingle.text))])
+}
+
+/// Reads a jingle written by `to_json`.
+pub fn decoder() -> decode::Decoder<Jingle> {
+  use text <- decode::field("text", decode::string())
+  decode::success(Jingle { text })
+}

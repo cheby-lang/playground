@@ -1,0 +1,190 @@
+//! Tests for the game master's toolkit.
+
+import std::gen
+import std::list
+import std::property
+import std::random
+
+import dungeon_dice::dice
+
+/// Rolls two dice by hand, threading the generator.
+fn two_rolls(seed: Int, sides: Int) -> (Int, Int) {
+  let (first, next) = random::next_int_between(random::from_seed(seed), 1, sides)
+  let (second, _) = random::next_int_between(next, 1, sides)
+  (first, second)
+}
+
+test "1. the club's recorded roll replays" {
+  let (rolled, _) = dice::roll(random::from_seed(42), 6)
+  assert rolled == 2
+  let (big, _) = dice::roll(random::from_seed(1), 20)
+  assert big == 6
+}
+
+test "1. a roll hands on the next generator" {
+  let (first, next) = dice::roll(random::from_seed(77), 12)
+  let (second, _) = dice::roll(next, 12)
+  assert (first, second) == two_rolls(77, 12)
+}
+
+test "1. a one-sided die always shows 1" {
+  let (rolled, _) = dice::roll(random::from_seed(5), 1)
+  assert rolled == 1
+}
+
+test "1. a roll stays on the die" {
+  let cases = gen::pair(gen::int(), gen::int_between(1, 100))
+  use (seed, sides) <- property::for_all(cases)
+  let (rolled, _) = dice::roll(random::from_seed(seed), sides)
+  assert rolled >= 1 && rolled <= sides
+}
+
+test "2. five recorded rolls replay" {
+  let (rolls, _) = dice::roll_many(random::from_seed(42), 5, 6)
+  assert rolls == [2, 2, 1, 1, 5]
+}
+
+test "2. no dice, no rolls" {
+  let (rolls, _) = dice::roll_many(random::from_seed(42), 0, 6)
+  assert rolls == []
+}
+
+test "2. the generator after the last roll is handed on" {
+  let (three, _) = dice::roll_many(random::from_seed(8), 3, 10)
+  let (two, after) = dice::roll_many(random::from_seed(8), 2, 10)
+  let (third, _) = dice::roll(after, 10)
+  assert three == list::append(two, [third])
+}
+
+test "2. many rolls, all on the die" {
+  let cases = gen::triple(gen::int(), gen::int_between(0, 30), gen::int_between(1, 20))
+  use (seed, count, sides) <- property::for_all(cases)
+  let (rolls, _) = dice::roll_many(random::from_seed(seed), count, sides)
+  assert list::length(rolls) == count
+  assert list::all(rolls, fn(rolled) { rolled >= 1 && rolled <= sides })
+}
+
+test "2. the same seed rolls the same" {
+  let seeds = gen::int()
+  use seed <- property::for_all(seeds)
+  let (once, _) = dice::roll_many(random::from_seed(seed), 10, 8)
+  let (twice, _) = dice::roll_many(random::from_seed(seed), 10, 8)
+  assert once == twice
+}
+
+test "3. the recorded deck replays" {
+  let deck = dice::shuffle_deck(9, ["dragon", "knight", "witch", "troll", "bard"])
+  assert deck == ["knight", "bard", "dragon", "witch", "troll"]
+}
+
+test "3. everyone with the same seed gets the same deck" {
+  let cards = ["sun", "moon", "star", "comet", "void"]
+  assert dice::shuffle_deck(31, cards) == dice::shuffle_deck(31, cards)
+}
+
+test "3. an empty deck stays empty" {
+  assert dice::shuffle_deck(1, []) == []
+}
+
+test "3. a shuffled deck has the same cards" {
+  let cases = gen::pair(gen::int(), gen::list(gen::string_of("abc")))
+  use (seed, cards) <- property::for_all(cases)
+  let deck = dice::shuffle_deck(seed, cards)
+  assert list::sort(deck) == list::sort(cards)
+}
+
+test "4. the recorded drops replay" {
+  let table = [("gold", 5), ("gem", 1), ("rat", 4)]
+  let (first_drop, _) = dice::loot(random::from_seed(3), table)
+  let (second_drop, _) = dice::loot(random::from_seed(4), table)
+  assert (first_drop, second_drop) == (Some("gold"), Some("rat"))
+}
+
+test "4. tickets fall on the items in order" {
+  // Seed 3 draws ticket 4 of 10, and seed 4 draws ticket 9 of 10.
+  let (ticket_3, _) = random::next_int_between(random::from_seed(3), 1, 10)
+  let (ticket_4, _) = random::next_int_between(random::from_seed(4), 1, 10)
+  assert (ticket_3, ticket_4) == (4, 9)
+  let (low, _) = dice::loot(random::from_seed(3), [("a", 3), ("b", 1), ("c", 6)])
+  let (high, _) = dice::loot(random::from_seed(4), [("a", 3), ("b", 1), ("c", 6)])
+  assert (low, high) == (Some("b"), Some("c"))
+}
+
+test "4. an empty table drops nothing" {
+  let (dropped, _) = dice::loot(random::from_seed(3), [])
+  assert dropped == None
+}
+
+test "4. a table of zero weights drops nothing and draws nothing" {
+  let start = random::from_seed(12)
+  let (dropped, after) = dice::loot(start, [("air", 0), ("dust", 0)])
+  assert dropped == None
+  assert dice::roll(after, 100) == dice::roll(start, 100)
+}
+
+test "4. an item of weight zero never drops" {
+  let cases = gen::pair(gen::int(), gen::int_between(1, 50))
+  use (seed, weight) <- property::for_all(cases)
+  let table = [("nothing", 0), ("coin", weight), ("never", 0)]
+  let (dropped, _) = dice::loot(random::from_seed(seed), table)
+  assert dropped == Some("coin")
+}
+
+test "4. heavy items drop more often" {
+  let table = [("copper", 3), ("silver", 1)]
+  let (drops, _) = list::fold(list::range(0, 2000), ([], random::from_seed(2026)), fn(state, _) {
+    let (found, generator) = state
+    let (dropped, next) = dice::loot(generator, table)
+    ([dropped, ..found], next)
+  })
+  let copper = list::count(drops, fn(dropped) { dropped == Some("copper") })
+  let silver = list::count(drops, fn(dropped) { dropped == Some("silver") })
+  assert copper + silver == 2000
+  assert copper > 1350 && copper < 1650
+}
+
+test "5. a recorded goblin attack replays" {
+  assert random::with_generator(random::from_seed(13), dice::goblin_attack) == 6
+}
+
+test "5. a goblin rolls two four-sided dice from the stream" {
+  let seeds = gen::int()
+  use seed <- property::for_all(seeds)
+  let expected = random::with_generator(random::from_seed(seed), fn() {
+    let first = random::int_between(1, 4)
+    let second = random::int_between(1, 4)
+    first + second
+  })
+  assert random::with_generator(random::from_seed(seed), dice::goblin_attack) == expected
+}
+
+test "5. a goblin hits for 2 to 8" {
+  let seeds = gen::int()
+  use seed <- property::for_all(seeds)
+  let damage = random::with_generator(random::from_seed(seed), dice::goblin_attack)
+  assert damage >= 2 && damage <= 8
+}
+
+test "6. every hero rolls, in the order of the party" {
+  let assert Ok(rolls) = dice::initiative(99, ["Ilsa", "Brom", "Wren"])
+  assert list::map(rolls, fn((hero, _)) { hero }) == ["Ilsa", "Brom", "Wren"]
+  assert list::all(rolls, fn((_, rolled)) { rolled >= 1 && rolled <= 20 })
+}
+
+test "6. an empty party rolls nothing" {
+  assert dice::initiative(99, []) == Ok([])
+}
+
+test "6. the same seed gives the same initiative" {
+  let cases = gen::pair(gen::int(), gen::list(gen::string_of("xyz")))
+  use (seed, heroes) <- property::for_all(cases)
+  assert dice::initiative(seed, heroes) == dice::initiative(seed, heroes)
+}
+
+test "6. the rolls come from the seed" {
+  let party = ["Ilsa", "Brom", "Wren", "Pell", "Oda", "Tam"]
+  let seeds = list::range(0, 10)
+  let outcomes = list::map(seeds, fn(seed) { dice::initiative(seed, party) })
+  // Ten seeds give more than one outcome.
+  assert list::length(list::unique(outcomes)) > 1
+}

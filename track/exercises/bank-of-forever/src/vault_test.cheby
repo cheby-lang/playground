@@ -1,0 +1,153 @@
+//! Tests for the Bank of Forever.
+
+import std::bigint
+import std::gen
+import std::int
+import std::list
+import std::property
+
+import bank_of_forever::vault
+
+/// A `BigInt` from its decimal text, for writing big numbers in tests.
+fn big(text: String) -> bigint::BigInt {
+  let assert Ok(n) = bigint::parse(text)
+  n
+}
+
+/// Big amounts of every size, positive and negative.
+fn amounts() -> gen::Generator<bigint::BigInt> {
+  let digit_lists = gen::non_empty_list(gen::int_between(0, 9))
+  gen::pair(gen::bool(), digit_lists)
+  |> gen::map(_, fn(drawn) {
+    let (negative, digits) = drawn
+    let n = list::fold(digits, bigint::from_int(0), fn(sum, digit) {
+      sum * bigint::from_int(10) + bigint::from_int(digit)
+    })
+    case negative {
+      True => bigint::neg(n)
+      False => n
+    }
+  })
+}
+
+test "1. small amounts" {
+  assert vault::read_amount("7") == Ok(bigint::from_int(7))
+  assert vault::read_amount("0") == Ok(bigint::from_int(0))
+  assert vault::read_amount("1 000") == Ok(bigint::from_int(1000))
+}
+
+test "1. overdrafts" {
+  assert vault::read_amount("-1 000") == Ok(bigint::from_int(-1000))
+}
+
+test "1. amounts beyond any Int" {
+  let expected = big("12345678901234567890123")
+  assert vault::read_amount("12 345 678 901 234 567 890 123") == Ok(expected)
+}
+
+test "1. lines that are not amounts" {
+  assert vault::read_amount("lots") == Err(Nil)
+  assert vault::read_amount("") == Err(Nil)
+  assert vault::read_amount(" ") == Err(Nil)
+  assert vault::read_amount("12 gold") == Err(Nil)
+}
+
+test "2. no accounts" {
+  assert vault::total([]) == bigint::from_int(0)
+}
+
+test "2. a few accounts" {
+  let accounts = [bigint::from_int(5), bigint::from_int(-2), bigint::from_int(10)]
+  assert vault::total(accounts) == bigint::from_int(13)
+}
+
+test "2. enormous accounts" {
+  let account = big("99999999999999999999")
+  assert vault::total([account, account, bigint::from_int(2)]) == big("200000000000000000000")
+}
+
+test "3. no sleep, no change" {
+  assert vault::after_centuries(bigint::from_int(17), 0) == bigint::from_int(17)
+}
+
+test "3. a balance doubles every century" {
+  assert vault::after_centuries(bigint::from_int(17), 1) == bigint::from_int(34)
+  assert vault::after_centuries(bigint::from_int(3), 10) == bigint::from_int(3072)
+}
+
+test "3. a long wait" {
+  let expected = big("1267650600228229401496703205376000")
+  assert vault::after_centuries(bigint::from_int(1000), 100) == expected
+}
+
+test "4. an even share" {
+  assert vault::share(bigint::from_int(99), 3) == Ok((bigint::from_int(33), bigint::from_int(0)))
+}
+
+test "4. pennies left over" {
+  assert vault::share(bigint::from_int(100), 3) == Ok((bigint::from_int(33), bigint::from_int(1)))
+  assert vault::share(bigint::from_int(2), 5) == Ok((bigint::from_int(0), bigint::from_int(2)))
+}
+
+test "4. a balance too big for an Int" {
+  let expected = (big("4115226337448559670781893"), bigint::from_int(1))
+  assert vault::share(big("12345679012345679012345680"), 3) == Ok(expected)
+}
+
+test "4. no heirs" {
+  assert vault::share(bigint::from_int(100), 0) == Err(Nil)
+  assert vault::share(bigint::from_int(100), -2) == Err(Nil)
+}
+
+test "4. the shares and the rest make the whole balance" {
+  let cases = gen::pair(amounts(), gen::int_between(1, 1000))
+  use (amount, heirs) <- property::for_all(cases)
+  let assert Ok((each, rest)) = vault::share(amount, heirs)
+  assert each * bigint::from_int(heirs) + rest == amount
+  assert bigint::abs(rest) < bigint::from_int(heirs)
+}
+
+test "5. small amounts fit a wallet" {
+  assert vault::wallet(bigint::from_int(12)) == Some(12)
+  assert vault::wallet(bigint::from_int(-12)) == Some(-12)
+  assert vault::wallet(bigint::from_int(int::max_safe)) == Some(int::max_safe)
+  assert vault::wallet(bigint::from_int(int::min_safe)) == Some(int::min_safe)
+}
+
+test "5. just past the limits" {
+  let one = bigint::from_int(1)
+  assert vault::wallet(bigint::from_int(int::max_safe) + one) == None
+  assert vault::wallet(bigint::from_int(int::min_safe) - one) == None
+}
+
+test "5. far past the limits" {
+  assert vault::wallet(big("9223372036854775807")) == None
+  assert vault::wallet(big("-1000000000000000000000000")) == None
+}
+
+test "6. short amounts" {
+  assert vault::write_amount(bigint::from_int(0)) == "0"
+  assert vault::write_amount(bigint::from_int(7)) == "7"
+  assert vault::write_amount(bigint::from_int(999)) == "999"
+}
+
+test "6. groups of three from the right" {
+  assert vault::write_amount(bigint::from_int(1000)) == "1 000"
+  assert vault::write_amount(bigint::from_int(1_234_567)) == "1 234 567"
+  assert vault::write_amount(bigint::from_int(123_456)) == "123 456"
+}
+
+test "6. overdrafts keep their sign in front" {
+  assert vault::write_amount(bigint::from_int(-1000)) == "-1 000"
+  assert vault::write_amount(bigint::from_int(-100)) == "-100"
+}
+
+test "6. a balance beyond any Int" {
+  let amount = big("12345678901234567890123")
+  assert vault::write_amount(amount) == "12 345 678 901 234 567 890 123"
+}
+
+test "6. every written amount reads back" {
+  use amount <- property::for_all(amounts())
+  assert vault::read_amount(vault::write_amount(amount)) == Ok(amount)
+}

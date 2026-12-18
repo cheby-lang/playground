@@ -1,0 +1,31 @@
+//! The acts of the circus, whatever their kind.
+
+import clockwork_circus::span
+
+/// An act in the ring. It embeds `Show`, so every act can be interpolated.
+pub interface Act: Show {
+  /// How long the act takes.
+  fn length(Self) -> span::Span
+  /// How exciting the act is, for ordering the bill.
+  fn thrill(Self) -> Int
+}
+
+/// The length of all of `acts` together.
+pub fn total_length<A: Act>(acts: List<A>) -> span::Span {
+  todo as "sum the lengths"
+}
+
+/// The most thrilling of `acts`, the first of equals, or `None` for no acts.
+pub fn headliner<A: Act>(acts: List<A>) -> Option<A> {
+  todo as "fold, keeping the best so far"
+}
+
+/// One numbered line per act of `bill`, with the act and its length.
+pub fn programme(bill: List<dyn Act>) -> List<String> {
+  todo as "number the acts from 1"
+}
+
+/// Tells whether `bill` fits in a slot of length `slot`.
+pub fn fits(bill: List<dyn Act>, slot: span::Span) -> Bool {
+  todo as "compare the total length with the slot"
+}

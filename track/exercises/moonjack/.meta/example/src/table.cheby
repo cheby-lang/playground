@@ -1,0 +1,153 @@
+//! The referee of Moonjack, the card game of Tranquility Base.
+
+import std::list
+import std::option
+import std::string
+
+/// The suit of a card.
+pub type Suit {
+  Moons,
+  Suns,
+  Comets,
+  Rockets,
+}
+
+/// The rank of a card.
+pub type Rank {
+  Number(Int),
+  Jack,
+  Queen,
+  King,
+  Ace,
+}
+
+/// A playing card.
+pub type Card {
+  rank: Rank,
+  suit: Suit,
+}
+
+/// What a hand amounts to, for judging a round.
+type Standing {
+  Bust,
+  Moonjack,
+  Points(Int),
+}
+
+fn parse_rank(text: String) -> Option<Rank> {
+  case text {
+    "2" => Some(Number(2))
+    "3" => Some(Number(3))
+    "4" => Some(Number(4))
+    "5" => Some(Number(5))
+    "6" => Some(Number(6))
+    "7" => Some(Number(7))
+    "8" => Some(Number(8))
+    "9" => Some(Number(9))
+    "10" => Some(Number(10))
+    "J" => Some(Jack)
+    "Q" => Some(Queen)
+    "K" => Some(King)
+    "A" => Some(Ace)
+    _ => None
+  }
+}
+
+fn parse_suit(text: String) -> Option<Suit> {
+  case text {
+    "M" => Some(Moons)
+    "S" => Some(Suns)
+    "C" => Some(Comets)
+    "R" => Some(Rockets)
+    _ => None
+  }
+}
+
+/// The card written as `text`, such as `"QR"` or `"10M"`.
+pub fn parse_card(text: String) -> Option<Card> {
+  let guard Some(suit_text) = string::last(text) else {
+    None
+  }
+  let guard Some(rank) = parse_rank(string::drop_end(text, 1)) else {
+    None
+  }
+  let guard Some(suit) = parse_suit(suit_text) else {
+    None
+  }
+  Some(Card { rank, suit })
+}
+
+/// The full name of a card, such as `"Queen of Rockets"`.
+pub fn card_name(card: Card) -> String {
+  let rank = case card.rank {
+    Number(n) => "{n}"
+    Jack => "Jack"
+    Queen => "Queen"
+    King => "King"
+    Ace => "Ace"
+  }
+  let suit = case card.suit {
+    Moons => "Moons"
+    Suns => "Suns"
+    Comets => "Comets"
+    Rockets => "Rockets"
+  }
+  "{rank} of {suit}"
+}
+
+/// The cards written in `text`, separated by spaces.
+pub fn parse_hand(text: String) -> Option<List<Card>> {
+  option::all(list::map(string::words(text), parse_card))
+}
+
+fn low_value(card: Card) -> Int {
+  case card.rank {
+    Number(n) => n
+    Jack | Queen | King => 10
+    Ace => 1
+  }
+}
+
+/// What a hand is worth.
+pub fn hand_value(hand: List<Card>) -> Int {
+  let low = list::fold(hand, 0, fn(sum, card) { sum + low_value(card) })
+  let aces = list::count(hand, fn(card: Card) { card.rank == Ace })
+  fn raise(total, left) {
+    case left > 0 && total + 10 <= 27 {
+      True => raise(total + 10, left - 1)
+      False => total
+    }
+  }
+  raise(low, aces)
+}
+
+fn standing(hand: List<Card>) -> Standing {
+  let value = hand_value(hand)
+  case {
+    value > 27 => Bust
+    value == 27 && list::length(hand) == 3 => Moonjack
+    _ => Points(value)
+  }
+}
+
+/// Who wins a round: `"player"`, `"dealer"` or `"push"`.
+pub fn winner(player: List<Card>, dealer: List<Card>) -> String {
+  case standing(player), standing(dealer) {
+    Bust, _ => "dealer"
+    _, Bust => "player"
+    Moonjack, Moonjack => "push"
+    Moonjack, _ => "player"
+    _, Moonjack => "dealer"
+    Points(a), Points(b) when a > b => "player"
+    Points(a), Points(b) when a < b => "dealer"
+    _, _ => "push"
+  }
+}
+
+/// The dealer's hand after she has drawn from `deck`.
+pub fn dealer_plays(hand: List<Card>, deck: List<Card>) -> List<Card> {
+  case hand_value(hand) < 23, deck {
+    True, [card, ..rest] => dealer_plays(list::push(hand, card), rest)
+    _, _ => hand
+  }
+}

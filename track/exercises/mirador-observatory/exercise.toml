@@ -1,0 +1,9 @@
+slug = "mirador-observatory"
+title = "Mirador Observatory"
+kind = "concept"
+blurb = "Wire an observatory's console to JavaScript, with a Cheby body for the dome and a JavaScript one for the dashboard."
+concepts = ["javascript-interop"]
+prerequisites = ["option", "result", "lists", "floats", "string-processing", "testing"]
+difficulty = 3
+editable = ["src/sky.cheby", "src/sky.mjs"]
+tests = ["src/sky_test.cheby"]

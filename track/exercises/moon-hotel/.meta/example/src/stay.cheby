@@ -1,0 +1,54 @@
+//! A stay at the Moon Hotel: the nights from a check-in to its check-out.
+
+import std::int
+import std::list
+
+/// The nights from `first` up to, but not including, `last`: the guest checks in on night `first`
+/// and leaves on the morning after night `last - 1`.
+pub type Stay {
+  first: Int,
+  last: Int,
+}
+
+/// A stay from night `first` to the morning of `last`, within the hotel's year of nights 1 to 366.
+pub fn new(first: Int, last: Int) -> Result<Stay, String> {
+  case {
+    last <= first => Err("a stay needs at least one night")
+    first < 1 => Err("the hotel opens on night 1")
+    last > 367 => Err("the hotel closes after night 366")
+    _ => Ok(Stay { first, last })
+  }
+}
+
+/// The number of nights of `stay`.
+pub fn nights(stay: Stay) -> Int {
+  stay.last - stay.first
+}
+
+/// Whether `stay` includes night `night`.
+pub fn contains(stay: Stay, night: Int) -> Bool {
+  night >= stay.first && night < stay.last
+}
+
+/// The nights that `a` and `b` share, or `None` when they share none.
+pub fn overlap(a: Stay, b: Stay) -> Option<Stay> {
+  let first = int::max(a.first, b.first)
+  let last = int::min(a.last, b.last)
+  case first < last {
+    True => Some(Stay { first, last })
+    False => None
+  }
+}
+
+/// The nights of `a` that are not nights of `b`: no stay, one, or two, in order.
+pub fn without(a: Stay, b: Stay) -> List<Stay> {
+  case overlap(a, b) {
+    None => [a]
+    Some(shared) => {
+      let before = Stay { first: a.first, last: shared.first }
+      let after = Stay { first: shared.last, last: a.last }
+      [before, after]
+      |> list::filter(_, fn(part) { nights(part) > 0 })
+    }
+  }
+}

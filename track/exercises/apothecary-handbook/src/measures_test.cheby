@@ -1,0 +1,126 @@
+//! The tests of the apothecary's measures. The examples in the documentation run as tests too.
+
+import std::fiber
+import std::gen
+import std::int
+import std::list
+import std::property
+import std::result
+import std::string
+
+import apothecary_handbook::measures
+import apothecary_handbook::measures::{Amount, Drops, Flasks, Spoons}
+
+fn amounts() -> gen::Generator<Amount> {
+  let small = gen::int_between(0, 50)
+  gen::one_of(gen::map(small, Drops), [gen::map(small, Spoons), gen::map(small, Flasks)])
+}
+
+fn panics(f: fn() -> Amount) -> Bool {
+  result::is_error(fiber::scope(fn(_) { f() }))
+}
+
+test "1. drops are drops" {
+  assert measures::to_drops(Drops(0)) == 0
+  assert measures::to_drops(Drops(13)) == 13
+}
+
+test "1. a spoon is 20 drops and a flask is 240" {
+  assert measures::to_drops(Spoons(1)) == 20
+  assert measures::to_drops(Spoons(7)) == 140
+  assert measures::to_drops(Flasks(1)) == 240
+  assert measures::to_drops(Flasks(3)) == 720
+}
+
+test "2. one of each, and the plurals" {
+  assert measures::describe(1) == "1 drop"
+  assert measures::describe(2) == "2 drops"
+  assert measures::describe(20) == "1 spoon"
+  assert measures::describe(240) == "1 flask"
+  assert measures::describe(480) == "2 flasks"
+}
+
+test "2. the parts come largest first, without the empty ones" {
+  assert measures::describe(265) == "1 flask, 1 spoon, 5 drops"
+  assert measures::describe(241) == "1 flask, 1 drop"
+  assert measures::describe(259) == "1 flask, 19 drops"
+  assert measures::describe(239) == "11 spoons, 19 drops"
+  assert measures::describe(500) == "2 flasks, 1 spoon"
+}
+
+test "2. no drops is nothing" {
+  assert measures::describe(0) == "nothing"
+}
+
+test "2. every part counts at least one, with the right plural" {
+  let drops = gen::int_between(1, 100_000)
+  use n <- property::for_all(drops)
+  let parts = string::split(measures::describe(n), ", ")
+  list::each(parts, fn(part) {
+    let assert Some((number, unit)) = string::split_once(part, " ")
+    let assert Ok(count) = int::parse(number)
+    assert count > 0
+    assert (count == 1) == !string::ends_with(unit, "s")
+  })
+}
+
+test "3. a mix that does not fill a spoon stays in drops" {
+  assert measures::mix(Spoons(1), Drops(10)) == Drops(30)
+  assert measures::mix(Drops(3), Drops(4)) == Drops(7)
+}
+
+test "3. a mix of whole spoons is in spoons" {
+  assert measures::mix(Drops(15), Drops(25)) == Spoons(2)
+  assert measures::mix(Flasks(1), Spoons(1)) == Spoons(13)
+}
+
+test "3. a mix of whole flasks is in flasks" {
+  assert measures::mix(Spoons(6), Spoons(6)) == Flasks(1)
+  assert measures::mix(Drops(120), Spoons(18)) == Flasks(2)
+}
+
+test "3. nothing mixed with nothing is no drops" {
+  assert measures::mix(Flasks(0), Spoons(0)) == Drops(0)
+}
+
+test "3. a mix holds the drops of both, in the largest measure" {
+  use (a, b) <- property::for_all(gen::pair(amounts(), amounts()))
+  let total = measures::to_drops(a) + measures::to_drops(b)
+  let mixed = measures::mix(a, b)
+  assert measures::to_drops(mixed) == total
+  case mixed {
+    Drops(n) => {
+      assert n == 0 || n % 20 != 0
+    }
+    Spoons(n) => {
+      assert n % 12 != 0
+    }
+    Flasks(n) => {
+      assert n > 0
+    }
+  }
+}
+
+test "4. what is left of a pour" {
+  assert measures::pour(Flasks(1), 40) == Spoons(10)
+  assert measures::pour(Spoons(3), 5) == Drops(55)
+  assert measures::pour(Spoons(13), 20) == Flasks(1)
+}
+
+test "4. pouring everything leaves no drops" {
+  assert measures::pour(Flasks(2), 480) == Drops(0)
+  assert measures::pour(Drops(0), 0) == Drops(0)
+}
+
+test "4. pouring more than there is panics" {
+  assert panics(fn() { measures::pour(Spoons(1), 21) })
+  assert panics(fn() { measures::pour(Drops(0), 1) })
+  assert !panics(fn() { measures::pour(Spoons(1), 20) })
+}
+
+test "4. a pour and a mix undo each other" {
+  let drops = gen::int_between(0, 1000)
+  use (a, n) <- property::for_all(gen::pair(amounts(), drops))
+  let poured = measures::mix(a, Drops(n))
+  assert measures::to_drops(measures::pour(poured, n)) == measures::to_drops(a)
+}

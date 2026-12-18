@@ -1,0 +1,48 @@
+//! The guest book of the hedgehog hotel.
+
+/// A room of the hotel.
+pub type Room {
+  wing: String,
+  number: Int,
+}
+
+/// A hedgehog staying at the hotel.
+pub type Guest {
+  name: String,
+  favourite_snack: String,
+  /// How many nights the guest has stayed so far.
+  nights: Int,
+  /// 0 when full, and higher the hungrier the guest is.
+  hunger: Int,
+  room: Room,
+}
+
+/// A guest who has just arrived.
+pub fn check_in(name: String, favourite_snack: String) -> Guest {
+  todo as "build a Guest record"
+}
+
+/// The text on the door of a guest's room.
+pub fn door_sign(guest: Guest) -> String {
+  todo as "interpolate the fields"
+}
+
+/// The guest after it has eaten `snacks` snacks.
+pub fn feed(guest: Guest, snacks: Int) -> Guest {
+  todo as "update the hunger"
+}
+
+/// The guest after one more night, in the Moss Suite after its seventh.
+pub fn next_night(guest: Guest) -> Guest {
+  todo as "update the nights, and maybe the room"
+}
+
+/// The guest in the next room of the same wing.
+pub fn move_next_door(guest: Guest) -> Guest {
+  todo as "update the number of the room"
+}
+
+/// Whether two guests share a room.
+pub fn roommates(a: Guest, b: Guest) -> Bool {
+  todo as "compare the rooms"
+}

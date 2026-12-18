@@ -1,0 +1,9 @@
+slug = "snowplough-night"
+title = "Snowplough Night"
+kind = "practice"
+blurb = "Program a snowplough through a snowed-in town without hitting a single parked car."
+concepts = ["records", "variants", "tuples", "result", "patterns"]
+prerequisites = ["records", "variants", "tuples", "result", "patterns"]
+difficulty = 4
+editable = ["src/plough.cheby"]
+tests = ["src/plough_test.cheby"]

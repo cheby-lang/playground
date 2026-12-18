@@ -1,0 +1,9 @@
+slug = "summit-log"
+title = "Summit Log"
+kind = "concept"
+blurb = "Walk through a hiker's altimeter readings with functions that call themselves."
+concepts = ["recursion"]
+prerequisites = ["variants", "blocks-and-bindings"]
+difficulty = 2
+editable = ["src/trail.cheby"]
+tests = ["src/trail_test.cheby"]

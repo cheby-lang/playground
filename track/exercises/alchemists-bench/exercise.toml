@@ -1,0 +1,9 @@
+slug = "alchemists-bench"
+title = "Alchemist's Bench"
+kind = "concept"
+blurb = "Mix potions from steps that are functions: pass them, return them, combine them and repeat them."
+concepts = ["anonymous-functions"]
+prerequisites = ["lists"]
+difficulty = 2
+editable = ["src/alchemy.cheby"]
+tests = ["src/alchemy_test.cheby"]

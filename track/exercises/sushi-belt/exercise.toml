@@ -1,0 +1,9 @@
+slug = "sushi-belt"
+title = "Sushi Belt"
+kind = "concept"
+blurb = "Run a conveyor-belt sushi bar, where plates travel from the chef to the diners through a channel."
+concepts = ["channels"]
+prerequisites = ["fibers", "records", "option"]
+difficulty = 3
+editable = ["src/belt.cheby"]
+tests = ["src/belt_test.cheby"]

@@ -1,0 +1,9 @@
+slug = "lighthouse-log"
+title = "Lighthouse Log"
+kind = "concept"
+blurb = "Keep the logbook of an automated lighthouse with leveled, structured logs, and test what it writes."
+concepts = ["logging"]
+prerequisites = ["context", "channels", "strings", "lists"]
+difficulty = 2
+editable = ["src/keeper.cheby"]
+tests = ["src/keeper_test.cheby"]

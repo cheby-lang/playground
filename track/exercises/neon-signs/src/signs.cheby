@@ -1,0 +1,29 @@
+//! Turns the orders of a neon sign workshop into signs.
+
+/// The price of one letter of a sign.
+pub const coins_per_letter: Int = 4
+
+/// The door sign of the shop called `shop`.
+pub fn greeting(shop: String) -> String {
+  todo as "Welcome to the shop, with a !"
+}
+
+/// The price of the letters of `text`. Spaces are free.
+pub fn letter_cost(text: String) -> Int {
+  todo as "count the letters without the spaces"
+}
+
+/// `text` without whitespace at its ends, in upper case.
+pub fn glow(text: String) -> String {
+  todo as "trim the text, then upper case"
+}
+
+/// `text` with a border above and below it.
+pub fn framed(text: String) -> String {
+  todo as "three lines joined by line breaks"
+}
+
+/// The work order for `copies` signs that show `text`.
+pub fn work_order(text: String, copies: Int) -> String {
+  todo as "the debug text of the text, then the copies"
+}

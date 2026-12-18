@@ -1,0 +1,9 @@
+slug = "clockwork-circus"
+title = "Clockwork Circus"
+kind = "concept"
+blurb = "Put acrobats and lion tamers on one bill with interfaces, bounds and dyn values."
+concepts = ["interfaces"]
+prerequisites = ["generics", "records", "lists", "anonymous-functions", "option"]
+difficulty = 4
+editable = ["src/span.cheby", "src/acrobat.cheby", "src/lion.cheby", "src/act.cheby"]
+tests = ["src/circus_test.cheby"]

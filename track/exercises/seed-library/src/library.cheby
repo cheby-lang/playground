@@ -1,0 +1,40 @@
+//! Labels and links of the Little Fennick seed library.
+
+import std::uuid
+
+/// The namespace of the library's varieties. A function rather than a
+/// constant: a browser hashes only while a program runs, so a constant made
+/// with `uuid::v5` would not compile here.
+pub fn fennick() -> uuid::Uuid {
+  uuid::v5(uuid::url, "https://seeds.fennick.example/")
+}
+
+/// The UUID of the variety called `name`, ignoring spaces around it and letter case.
+pub fn variety_id(name: String) -> uuid::Uuid {
+  todo as "tidy the name, then uuid::v5"
+}
+
+/// A label written in the standard form of a UUID.
+pub fn tidy_label(label: String) -> Result<String, Nil> {
+  todo as "parse, then show"
+}
+
+/// A fresh identity for a loan.
+pub fn new_loan() -> uuid::Uuid {
+  todo as "a random UUID"
+}
+
+/// The link to the search for `words`, at page `page`.
+pub fn search_link(words: String, page: Int) -> String {
+  todo as "encode the query"
+}
+
+/// The link to the page of packet `id` on `shelf`.
+pub fn packet_link(shelf: String, id: uuid::Uuid) -> String {
+  todo as "encode the shelf as a segment"
+}
+
+/// The words and the page of a search link.
+pub fn read_search(link: String) -> Result<(String, Int), Nil> {
+  todo as "split at ?, decode the query, find q and page"
+}

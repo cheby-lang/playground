@@ -1,0 +1,9 @@
+slug = "kitchen-rush"
+title = "Kitchen Rush"
+kind = "practice"
+blurb = "Run the lunch rush of a noodle bar: cooks as fibers, a rail of tickets, a pass for bowls, and a closing time."
+concepts = ["fibers", "channels", "select", "time"]
+prerequisites = ["fibers", "channels", "select", "time"]
+difficulty = 4
+editable = ["src/kitchen.cheby"]
+tests = ["src/kitchen_test.cheby"]

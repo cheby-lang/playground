@@ -1,0 +1,56 @@
+//! A helper for the Elmbridge Word Games Club: crossword patterns,
+//! anagrams and letter tiles.
+
+import std::int
+import std::list
+import std::map
+import std::order
+import std::set
+import std::string
+
+/// Tells whether `word` fits `pattern`, in which `?` is an empty square.
+pub fn fits(pattern: String, word: String) -> Bool {
+  todo as "compare the squares one by one"
+}
+
+/// The words of `words` that fit `pattern`, in alphabetical order, each
+/// once.
+pub fn candidates(pattern: String, words: List<String>) -> List<String> {
+  todo as "keep the words that fit"
+}
+
+/// The letters of `word` in lower case and in alphabetical order.
+pub fn signature(word: String) -> String {
+  todo as "sort the letters"
+}
+
+/// Tells whether two different words have the same letters.
+pub fn are_anagrams(first: String, second: String) -> Bool {
+  todo as "compare the signatures"
+}
+
+/// The groups of at least two words of `words` that are anagrams of each
+/// other.
+pub fn anagram_groups(words: List<String>) -> List<List<String>> {
+  todo as "collect the words by signature"
+}
+
+/// Tells whether `word` can be laid with the letter tiles `tiles`.
+pub fn can_spell(tiles: String, word: String) -> Bool {
+  todo as "count the letters on both sides"
+}
+
+/// The points of the letters of `word`.
+pub fn score(word: String, points: map::Map<String, Int>) -> Int {
+  todo as "add up the points of the letters"
+}
+
+/// The word of `words` that `tiles` can lay and that scores the most,
+/// with its score.
+pub fn best_word(
+  tiles: String,
+  words: List<String>,
+  points: map::Map<String, Int>,
+) -> Option<(String, Int)> {
+  todo as "score the playable words, take the best"
+}

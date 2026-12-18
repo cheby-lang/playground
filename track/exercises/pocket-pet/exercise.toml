@@ -1,0 +1,9 @@
+slug = "pocket-pet"
+title = "Pocket Pet"
+kind = "concept"
+blurb = "Bring back a 1989 pocket pet whose whole life fits in a handful of bytes."
+concepts = ["fixed-width-integers"]
+prerequisites = ["basics", "result", "case"]
+difficulty = 2
+editable = ["src/pet.cheby"]
+tests = ["src/pet_test.cheby"]

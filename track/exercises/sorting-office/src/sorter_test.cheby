@@ -1,0 +1,213 @@
+//! Tests for the rules of the sorting machine.
+
+import std::gen
+import std::list
+import std::property
+
+import sorting_office::sorter
+import sorting_office::sorter::{
+  Address,
+  BadNumber,
+  Delivery,
+  Letter,
+  NoComma,
+  NoStreet,
+  NoTown,
+  Packet,
+  Tube,
+}
+
+fn home() -> Address {
+  Address { number: 3, street: "Mill Lane", town: "Little Wobbling" }
+}
+
+fn lighthouse() -> Address {
+  Address { number: 1, street: "The Rocks", town: "Lighthouse Point" }
+}
+
+fn parcels() -> gen::Generator<sorter::Parcel> {
+  let letters = gen::map(gen::int_between(0, 5), fn(stamps) { Letter { stamps } })
+  let packets = gen::map(gen::pair(gen::int_between(0, 5000), gen::bool()), fn((grams, fragile)) {
+    Packet { grams, fragile }
+  })
+  gen::one_of(letters, [packets, gen::map(gen::int_between(1, 300), Tube)])
+}
+
+test "1. weekend days" {
+  assert sorter::day_kind("Sat") == "rest day"
+  assert sorter::day_kind("Sun") == "rest day"
+}
+
+test "1. weekdays" {
+  assert sorter::day_kind("Mon") == "round day"
+  assert sorter::day_kind("Tue") == "round day"
+  assert sorter::day_kind("Wed") == "round day"
+  assert sorter::day_kind("Thu") == "round day"
+  assert sorter::day_kind("Fri") == "round day"
+}
+
+test "1. not days" {
+  assert sorter::day_kind("Funday") == "not a day"
+  assert sorter::day_kind("mon") == "not a day"
+  assert sorter::day_kind("") == "not a day"
+}
+
+test "2. a letter without stamps goes back" {
+  let delivery = Delivery { parcel: Letter { stamps: 0 }, to: home() }
+  assert sorter::handling(delivery) == "return to sender"
+}
+
+test "2. even to the lighthouse" {
+  let delivery = Delivery { parcel: Letter { stamps: 0 }, to: lighthouse() }
+  assert sorter::handling(delivery) == "return to sender"
+}
+
+test "2. a stamped letter to the lighthouse goes by boat" {
+  let delivery = Delivery { parcel: Letter { stamps: 2 }, to: lighthouse() }
+  assert sorter::handling(delivery) == "boat"
+}
+
+test "2. a fragile packet to the lighthouse goes by boat" {
+  let delivery = Delivery { parcel: Packet { grams: 300, fragile: True }, to: lighthouse() }
+  assert sorter::handling(delivery) == "boat"
+}
+
+test "2. a fragile packet" {
+  let delivery = Delivery { parcel: Packet { grams: 300, fragile: True }, to: home() }
+  assert sorter::handling(delivery) == "care"
+}
+
+test "2. a long tube" {
+  assert sorter::handling(Delivery { parcel: Tube(150), to: home() }) == "oversize"
+}
+
+test "2. a tube of exactly a metre is fine" {
+  assert sorter::handling(Delivery { parcel: Tube(100), to: home() }) == "standard"
+}
+
+test "2. standard post" {
+  assert sorter::handling(Delivery { parcel: Letter { stamps: 1 }, to: home() }) == "standard"
+  let packet = Delivery { parcel: Packet { grams: 4000, fragile: False }, to: home() }
+  assert sorter::handling(packet) == "standard"
+}
+
+test "2. anything with stamps for the lighthouse goes by boat" {
+  use parcel <- property::for_all(parcels())
+  property::assume(parcel != Letter { stamps: 0 })
+  assert sorter::handling(Delivery { parcel, to: lighthouse() }) == "boat"
+}
+
+test "3. letters" {
+  assert sorter::postage(Letter { stamps: 1 }, False) == 70
+  assert sorter::postage(Letter { stamps: 1 }, True) == 150
+}
+
+test "3. a light packet" {
+  assert sorter::postage(Packet { grams: 300, fragile: False }, False) == 200
+}
+
+test "3. a packet of 1200 grams" {
+  assert sorter::postage(Packet { grams: 1200, fragile: False }, False) == 400
+  assert sorter::postage(Packet { grams: 1200, fragile: True }, True) == 800
+}
+
+test "3. exactly 500 grams" {
+  assert sorter::postage(Packet { grams: 500, fragile: False }, False) == 300
+  assert sorter::postage(Packet { grams: 499, fragile: False }, False) == 200
+}
+
+test "3. tubes cost the same either way" {
+  assert sorter::postage(Tube(80), False) == 400
+  assert sorter::postage(Tube(80), True) == 400
+}
+
+test "3. express never costs less" {
+  use parcel <- property::for_all(parcels())
+  assert sorter::postage(parcel, True) >= sorter::postage(parcel, False)
+}
+
+test "4. the heavy ones" {
+  let post = [
+    Packet { grams: 2500, fragile: False },
+    Letter { stamps: 1 },
+    Tube(90),
+    Tube(120),
+    Packet { grams: 1000, fragile: True },
+  ]
+  assert sorter::heavy_sack(post) == [Packet { grams: 2500, fragile: False }, Tube(120)]
+}
+
+test "4. the limits themselves are not heavy" {
+  assert sorter::heavy_sack([Packet { grams: 2000, fragile: False }, Tube(100)]) == []
+}
+
+test "4. a heavy tube is long, not heavy in grams" {
+  assert sorter::heavy_sack([Tube(150)]) == [Tube(150)]
+  assert sorter::heavy_sack([Packet { grams: 150, fragile: False }]) == []
+}
+
+test "4. an empty sack" {
+  assert sorter::heavy_sack([]) == []
+}
+
+test "4. the sack keeps the order and only heavy parcels" {
+  use post <- property::for_all(gen::list(parcels()))
+  let sack = sorter::heavy_sack(post)
+  let heavy = fn(parcel) {
+    case parcel {
+      Packet { grams, .. } => grams > 2000
+      Tube(length) => length > 100
+      Letter { .. } => False
+    }
+  }
+  assert sack == list::filter(post, heavy)
+}
+
+test "5. a good label" {
+  let expected = Address { number: 12, street: "Elm Street", town: "Riverton" }
+  assert sorter::read_label("12 Elm Street, Riverton") == Ok(expected)
+}
+
+test "5. spaces around the parts" {
+  let expected = Address { number: 7, street: "The Green", town: "Little Wobbling" }
+  assert sorter::read_label("  7 The Green ,  Little Wobbling ") == Ok(expected)
+}
+
+test "5. only the first comma splits" {
+  let expected = Address { number: 4, street: "Quay", town: "Port Bell, Upper" }
+  assert sorter::read_label("4 Quay, Port Bell, Upper") == Ok(expected)
+}
+
+test "5. no comma" {
+  assert sorter::read_label("12 Elm Street Riverton") == Err(NoComma)
+}
+
+test "5. no street" {
+  assert sorter::read_label("12, Riverton") == Err(NoStreet)
+}
+
+test "5. no house number" {
+  assert sorter::read_label("Elm Street, Riverton") == Err(BadNumber("Elm"))
+}
+
+test "5. no town" {
+  assert sorter::read_label("12 Elm Street,") == Err(NoTown)
+  assert sorter::read_label("12 Elm Street,   ") == Err(NoTown)
+}
+
+test "5. the steps are checked in order" {
+  assert sorter::read_label("x") == Err(NoComma)
+  assert sorter::read_label("Elm,") == Err(NoStreet)
+  assert sorter::read_label("Elm Street,") == Err(BadNumber("Elm"))
+}
+
+test "5. a written address is read back" {
+  let parts = gen::triple(
+    gen::int_between(1, 999),
+    gen::element("Elm Street", ["Quay", "Mill Lane"]),
+    gen::element("Riverton", ["Lighthouse Point"]),
+  )
+  use (number, street, town) <- property::for_all(parts)
+  let label = "{number} {street}, {town}"
+  assert sorter::read_label(label) == Ok(Address { number, street, town })
+}
