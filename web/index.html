@@ -76,8 +76,11 @@
           </span>
           <span class="spacer"></span>
           <span class="play-only">
-            <button id="new" title="Start over">New</button>
+            <button id="new" title="Start over with the welcome program">New</button>
             <button id="share" title="Copy a link to this program">Share</button>
+          </span>
+          <span class="exercise-only">
+            <button id="reset" title="Start the exercise over with its starting code">Reset</button>
           </span>
           <button id="download" title="Download the package as a zip">Download</button>
         </div>
@@ -93,8 +96,8 @@
               </button>
               <button data-panel="tests" role="tab">Tests</button>
               <button data-panel="input" role="tab" class="play-only">Input</button>
-              <button data-panel="js" role="tab">JS</button>
-              <button data-panel="mir" role="tab">MIR</button>
+              <button data-panel="js" role="tab" class="play-only">JS</button>
+              <button data-panel="mir" role="tab" class="play-only">MIR</button>
             </nav>
             <div id="panel-output" class="panel"></div>
             <ol id="panel-tests" class="panel tests" hidden></ol>
