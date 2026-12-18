@@ -1,0 +1,104 @@
+# Builds the site, checks it and its track, and deploys it to GitHub Pages
+# from main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: The pins agree with cheby's
+        run: |
+          ours=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          theirs=$(sed -n 's/^channel = "\(.*\)"/\1/p' cheby/rust-toolchain.toml)
+          if [ "$ours" != "$theirs" ]; then
+            echo "rust-toolchain.toml has $ours, and cheby's has $theirs"
+            exit 1
+          fi
+          grammar=$(git -C tree-sitter-cheby rev-parse HEAD)
+          pinned=$(tr -d '[:space:]' < cheby/tests/tree-sitter-cheby.rev)
+          if [ "$grammar" != "$pinned" ]; then
+            echo "tree-sitter-cheby is at $grammar, and cheby pins $pinned"
+            exit 1
+          fi
+
+      - name: Rust
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            compiler
+            cheby
+
+      - name: Prettier
+        run: npx --yes prettier@3.10.3 --check .
+
+      - name: The compiler for the browser and std's records
+        run: |
+          cargo build --manifest-path compiler/Cargo.toml --locked --target wasm32-wasip1 --release --lib
+          cargo build --manifest-path compiler/Cargo.toml --locked --profile prefill --bin prefill
+          compiler/target/prefill/prefill "$RUNNER_TEMP/prefilled"
+
+      - name: The site
+        working-directory: web
+        run: |
+          npm ci
+          version=$(node -p "require('../tree-sitter-cheby/package.json').devDependencies['tree-sitter-cli']")
+          npm install --no-save "tree-sitter-cli@$version"
+          TREE_SITTER=node_modules/.bin/tree-sitter node build.mjs "$RUNNER_TEMP/prefilled"
+
+      - name: The track on native and on JS
+        run: |
+          cargo build --manifest-path cheby/Cargo.toml --locked -p cheby_cli
+          node track/verify.mjs --cheby cheby/target/debug/cheby
+
+      - name: The site in Chromium
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npm test
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: web/dist
+
+  deploy:
+    needs: site
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
