@@ -218,7 +218,7 @@ test "walking a chain" {
 `list::length`, `list::fold` and `list::map`, and they are written with
 the same recursion you have just seen. In everyday code, use them. Write
 your own recursion when no library function fits, which happens more
-often than you might think.
+often than you might think. The next lesson is about `std::list`.
 
 ## Summary
 

@@ -20,7 +20,7 @@ pub fn points(score: (Int, Int)) -> (Int, Int) {
   todo as "match on the score"
 }
 
-/// How many matches the home team won, drew and lost.
-pub fn home_record(scores: List<(Int, Int)>) -> (Int, Int, Int) {
-  todo as "fold over the scores"
+/// The home team's record of matches won, drawn and lost, after one more `score`.
+pub fn add_result(record: (Int, Int, Int), score: (Int, Int)) -> (Int, Int, Int) {
+  todo as "take both tuples apart, then raise one count"
 }

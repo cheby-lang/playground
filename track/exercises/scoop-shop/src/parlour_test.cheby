@@ -1,7 +1,6 @@
 //! Tests for the till of Pete's ice-cream cart.
 
 import std::gen
-import std::list
 import std::property
 
 import scoop_shop::parlour
@@ -27,8 +26,10 @@ fn any_container() -> gen::Generator<parlour::Container> {
 }
 
 fn any_treat() -> gen::Generator<parlour::Treat> {
-  let parts = gen::pair(gen::list(any_flavour()), any_container())
-  let scoops = gen::map(parts, fn((flavours, container)) { Scoops { flavours, container } })
+  let parts = gen::triple(any_flavour(), gen::int_between(0, 9), any_container())
+  let scoops = gen::map(parts, fn((flavour, count, container)) {
+    Scoops { flavour, count, container }
+  })
   gen::one_of(scoops, [gen::map(any_flavour(), Shake), gen::constant(Water)])
 }
 
@@ -56,19 +57,16 @@ test "2. a dipped waffle cone" {
 }
 
 test "3. one scoop in a cup" {
-  assert parlour::price(Scoops { flavours: [Vanilla], container: Cup }) == 150
+  assert parlour::price(Scoops { flavour: Vanilla, count: 1, container: Cup }) == 150
 }
 
 test "3. three scoops in a dipped waffle cone" {
-  let treat = Scoops {
-    flavours: [Chocolate, Pistachio, Chocolate],
-    container: WaffleCone { dipped: True },
-  }
+  let treat = Scoops { flavour: Chocolate, count: 3, container: WaffleCone { dipped: True } }
   assert parlour::price(treat) == 620
 }
 
 test "3. an empty cone costs the cone" {
-  assert parlour::price(Scoops { flavours: [], container: Cone }) == 50
+  assert parlour::price(Scoops { flavour: Vanilla, count: 0, container: Cone }) == 50
 }
 
 test "3. shakes" {
@@ -82,31 +80,33 @@ test "3. water is free" {
 }
 
 test "3. every extra scoop costs 150" {
-  let cases = gen::triple(gen::list(any_flavour()), any_flavour(), any_container())
-  use (scoops, extra, container) <- property::for_all(cases)
-  let before = parlour::price(Scoops { flavours: scoops, container })
-  let after = parlour::price(Scoops { flavours: [extra, ..scoops], container })
+  let cases = gen::triple(any_flavour(), gen::int_between(0, 20), any_container())
+  use (flavour, count, container) <- property::for_all(cases)
+  let before = parlour::price(Scoops { flavour, count, container })
+  let after = parlour::price(Scoops { flavour, count: count + 1, container })
   assert after == before + 150
 }
 
 test "4. one scoop in a cup" {
-  assert parlour::describe(Scoops { flavours: [Vanilla], container: Cup }) == "1 scoop in a cup"
+  let treat = Scoops { flavour: Vanilla, count: 1, container: Cup }
+  assert parlour::describe(treat) == "1 scoop in a cup"
 }
 
 test "4. two scoops in a cone" {
-  let treat = Scoops { flavours: [Vanilla, Chocolate], container: Cone }
+  let treat = Scoops { flavour: Chocolate, count: 2, container: Cone }
   assert parlour::describe(treat) == "2 scoops in a cone"
 }
 
 test "4. waffle cones, plain and dipped" {
-  let plain = Scoops { flavours: [Strawberry, Strawberry], container: WaffleCone { dipped: False } }
-  let dipped = Scoops { flavours: [Strawberry, Pistachio], container: WaffleCone { dipped: True } }
+  let plain = Scoops { flavour: Strawberry, count: 2, container: WaffleCone { dipped: False } }
+  let dipped = Scoops { flavour: Pistachio, count: 2, container: WaffleCone { dipped: True } }
   assert parlour::describe(plain) == "2 scoops in a waffle cone"
   assert parlour::describe(dipped) == "2 scoops in a dipped waffle cone"
 }
 
 test "4. zero scoops are scoops" {
-  assert parlour::describe(Scoops { flavours: [], container: Cup }) == "0 scoops in a cup"
+  let treat = Scoops { flavour: Vanilla, count: 0, container: Cup }
+  assert parlour::describe(treat) == "0 scoops in a cup"
 }
 
 test "4. shakes name their flavour" {
@@ -119,9 +119,14 @@ test "4. water" {
 }
 
 test "5. scoops are swapped and the container stays" {
-  let treat = Scoops { flavours: [Pistachio, Vanilla, Pistachio], container: Cone }
-  let expected = Scoops { flavours: [Chocolate, Vanilla, Chocolate], container: Cone }
+  let treat = Scoops { flavour: Pistachio, count: 2, container: Cone }
+  let expected = Scoops { flavour: Chocolate, count: 2, container: Cone }
   assert parlour::substitute(treat, Pistachio, Chocolate) == expected
+}
+
+test "5. scoops of another flavour stay" {
+  let treat = Scoops { flavour: Vanilla, count: 3, container: Cup }
+  assert parlour::substitute(treat, Pistachio, Chocolate) == treat
 }
 
 test "5. a shake of the missing flavour is swapped" {
@@ -142,9 +147,9 @@ test "5. nothing of the missing flavour is left, and the size stays" {
   property::assume(missing != instead)
   let swapped = parlour::substitute(treat, missing, instead)
   case treat, swapped {
-    Scoops { flavours: before, container: a }, Scoops { flavours: after, container: b } => {
-      assert !list::contains(after, missing)
-      assert list::length(after) == list::length(before)
+    Scoops { count: before, container: a, .. }, Scoops { flavour, count: after, container: b } => {
+      assert flavour != missing
+      assert after == before
       assert a == b
     }
     Shake(_), Shake(flavour) => {
