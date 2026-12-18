@@ -200,8 +200,8 @@ A panic stops the current fiber, Cheby's unit of work. A plain program has one f
 the whole program stops. A test that panics fails, and its report shows the message.
 
 Code that runs other code, such as a test runner or a server that must survive a broken
-request, can stop a panic at a boundary with `fiber::scope`. It returns `Err` with the
-panic instead of stopping:
+request, can stop a panic at a boundary with `fiber::scope`. The call returns `Err` with
+the panic, and the program goes on:
 
 ```cheby
 import std::fiber
@@ -246,4 +246,5 @@ stop the program, and if it is not a bug, return a value.
 - `panic` and `todo` have the type `Never`, so they fit anywhere.
 - Division by zero and integer overflow panic by themselves, and in JavaScript an `Int`
   overflows past ±(2^53 - 1).
-- `fiber::scope` turns a panic into an `Err` at a boundary, which is how tests check them.
+- `fiber::scope` turns a panic into an `Err` at a boundary, which is how tests check for
+  panics.

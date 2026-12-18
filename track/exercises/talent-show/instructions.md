@@ -66,12 +66,11 @@ when no act entered. This year's winner is the Counting Dog.
 
 ## 6. The programme
 
-The printed programme lists the acts in the natural order of acts: by
-name, in the order of `string::compare`, which puts every upper-case
-letter before every lower-case one, and, for two acts of the same name, the
-higher score first. Write the
-function `compare`, which gives acts that order. With it, `list::sort` and
-`<` work on acts:
+The printed programme lists the acts in their natural order. That order
+is by name, as `string::compare` orders names: every upper-case letter
+comes before every lower-case one. Of two acts with the same name, the one
+with the higher score comes first. Write the function `compare`, which
+gives acts that order. With it, `list::sort` and `<` work on acts:
 
 ```cheby
 let postman = judges::Act { name: "Juggling Postman", score: 21, minutes: 4 }

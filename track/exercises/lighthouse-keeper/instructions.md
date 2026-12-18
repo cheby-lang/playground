@@ -43,7 +43,7 @@ colour_at(-10)    // "green", the same as 350 degrees
 ## 3. Turn the lamp
 
 The lamp turns four times a minute. Write `rotations`, which says how many turns it makes in
-a number of minutes.
+a given number of minutes.
 
 The minutes come from the lighthouse clock, which never runs backwards, so a negative number
 means a bug somewhere in the controller. Check it with an assertion whose message is

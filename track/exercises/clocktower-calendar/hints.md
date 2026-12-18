@@ -18,8 +18,8 @@
 
 ## Real dates
 
-- Check that the month is valid before you ask for its length: the length of
-  a month that does not exist is `0`, so it never allows a day.
+- You do not need to check the month separately: the length of a month that
+  does not exist is `0`, so it never allows a day.
 
 ## Day of the year
 
@@ -30,14 +30,15 @@
 
 ## The day of the week
 
-- Count the days from the 1st of January of the year 1. Before the year
-  `y`, there were `(y - 1) * 365` days plus one for each leap year before
-  it.
+- Count the days that passed since the 1st of January of the year 1. That
+  first day itself counts as 0. Before the year `y`, there were
+  `(y - 1) * 365` days plus one for each leap year before it.
 - The leap years before `y` are `(y - 1) / 4 - (y - 1) / 100 + (y - 1) / 400`.
+- `day_of_year` gives the days within the year, but it starts at 1, not 0.
 - The count `% 7` gives a number from 0 to 6, where 0 is Monday.
 
 ## The window
 
 - A `case` on `is_valid_date` chooses between the two kinds of text.
-- Give the month's name and the weekday names with `let` before you put them
-  into a string.
+- Bind the month's name and the weekday's name with `let` before you put
+  them into a string.

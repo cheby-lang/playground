@@ -53,7 +53,7 @@ pub fn cook(cook_number: Int, order: Ticket) -> Result<Bowl, String> {
 /// Runs the lunch rush with `cooks` cooks, numbered from 1, who take the
 /// orders from the rail in order and cook them at the same time.
 pub fn lunch_rush(orders: List<Ticket>, cooks: Int) -> Result<Service, fiber::Panic> {
-  todo as "a rail, a pass, cooks and a feeder"
+  todo as "a rail, a pass, cooks and a waiter"
 }
 
 /// Runs the lunch rush like `lunch_rush`, but the kitchen closes `closing`

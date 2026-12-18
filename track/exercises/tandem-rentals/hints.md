@@ -9,7 +9,8 @@
 
 ## Task 2
 
-- A `case` without a subject, or a guard, can check both ends of the range.
+- A `case` without a subject can check both ends of the range, and so can
+  a `when` guard.
 
 ## Task 3
 
@@ -37,5 +38,5 @@
 
 - `list::map` every request through `rent`, then
   `cheby doc result::partition`.
-- Add up the prices of the rentals with `list::fold` or `list::map` and
-  `list::sum`.
+- Add up the prices of the rentals with `list::fold`, or with `list::map`
+  and `list::sum`.

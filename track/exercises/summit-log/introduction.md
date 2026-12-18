@@ -228,6 +228,7 @@ often than you might think.
   `[a, b, ..rest]`, `[.., last]`.
 - `[x, ..rest]` builds a list.
 - A call whose result is the function's result is a tail call, and does
-  not grow the stack. An accumulator turns a recursion into one.
+  not grow the stack. An accumulator turns a recursive call into a tail
+  call.
 - Without tail calls, a very long list overflows the stack.
 - A local `fn` hides helper parameters such as accumulators.

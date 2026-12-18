@@ -31,8 +31,8 @@ assert signs::title_case("the  OLD mill") == "The Old Mill"
 
 Mabel charges by the letter, and a space costs nothing. Write
 `letter_count`, which returns the number of characters that are not
-whitespace, counting characters as a reader sees them: an accented letter
-is one letter, and so is an emoji, however it is written.
+whitespace. Count characters as a reader sees them: an accented letter is
+one letter, and so is an emoji, however it is written.
 
 ```cheby
 assert signs::letter_count("Tea Room") == 7
@@ -55,13 +55,13 @@ assert signs::centered("INN", 6) == " INN  "
 
 A sign has a frame. Write `framed`, which takes the lines of a sign and
 returns the whole painted sign as one string, with a line break between
-its rows:
+its rows. The inside of the frame is two code points wider than the
+longest line:
 
 - the top and the bottom rows are `+`, as many `-` as the inside is wide,
   and `+`,
 - each line of text is `| `, the line centred to the width of the longest
-  line, and ` |`,
-- so the inside is two code points wider than the longest line.
+  line, and ` |`.
 
 ```cheby
 let sign = signs::framed(["THE", "OLD MILL"])
@@ -80,15 +80,16 @@ assert signs::expand("Mill Rd. & Church St.") == "Mill Road and Church Street"
 
 ## 7. Read a signpost order
 
-A signpost has an arm for each place, with the distance to it. Its order
-comes as lines such as `Bakery -> 250m`: a place, an arrow `->`, and the
-distance as a whole number of metres followed by `m`. Spaces around the
-place and the distance do not matter.
+A signpost has an arm for each place, with the distance to it. An order
+for a signpost comes as lines such as `Bakery -> 250m`: a place, an arrow
+`->`, and the distance as a whole number of metres followed by `m`. Spaces
+around the place and the distance do not matter.
 
 Write `parse_signpost`, which returns the arms as pairs of a place and a
 distance, in the order of the lines. It skips every line that does not
 follow the form: a blank line, a line with no arrow, a line with no place
-before the arrow, or a distance that is not a whole number of metres.
+before the arrow, or a line whose distance is not a whole number followed
+by `m`.
 
 ```cheby
 let order = "Bakery -> 250m\n\n  Ford->1200m\nsomewhere -> far"

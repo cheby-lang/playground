@@ -36,7 +36,8 @@ written, and the message. You do not pass the place: the compiler fills it in.
 
 A message for people is not enough when a machine must find "every warning
 about wind over 40 knots". So a record also has **fields**, names with values.
-The `_with` functions take a list of them:
+Each level's function has a `_with` form, such as `log::warn_with`, that takes
+a list of them:
 
 ```cheby
 import std::log
@@ -51,9 +52,9 @@ fn main() {
 ```
 
 This writes `… WARN …: strong wind knots=42 direction=NW gusts=True`.
-`log::int`, `log::float` and `log::bool` make fields of numbers and flags,
-`log::field` takes any value that has a `show` function, such as a `String`,
-and `log::inspect` takes any value at all and writes its debug form.
+`log::int`, `log::float` and `log::bool` make fields of numbers and flags.
+`log::field` takes any value that has a `show` function, such as a `String`.
+`log::inspect` takes any value at all and writes its debug form.
 
 ## Scoped fields
 
@@ -80,9 +81,9 @@ fibers spawned inside `body` have them too.
 
 ## Loggers
 
-Where records go is decided by the **logger** in the context key
-`log::logger`. Providing another one changes it for everything that runs
-inside:
+The **logger** in the context key `log::logger` decides where records go.
+Provide another logger to change that for everything that runs during the
+call:
 
 | Logger                              | What it does                                         |
 | ----------------------------------- | ---------------------------------------------------- |
@@ -101,7 +102,7 @@ fn main() {
 }
 ```
 
-Building a message can cost time. `log::debug_lazy(build)` and its kind take
+Building a message can cost time. `log::debug_lazy(build)` and the like take
 a function that builds the message, and call it only when the logger keeps the
 record.
 

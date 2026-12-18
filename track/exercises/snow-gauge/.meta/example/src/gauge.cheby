@@ -40,7 +40,7 @@ pub fn bulletin(readings: List<Int>) -> String {
   }
 }
 
-/// Every reading between 0 and `limit`.
+/// The readings, each brought into the range 0 to `limit`.
 pub fn smoothed(readings: List<Int>, limit: Int) -> List<Int> {
   readings
   |> list::map(_, int::clamp(_, 0, limit))

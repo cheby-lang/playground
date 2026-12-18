@@ -80,8 +80,9 @@ argument, which here is `0`. To look up any function, run
 
 ## Building lists
 
-There are two short forms for adding elements. `..` spreads a list into
-a new one:
+You can add elements to a list as you write a new one. `..` spreads the
+old list into the new one, and you write the new elements before or
+after it:
 
 ```cheby
 let middle = [2, 3]
@@ -89,7 +90,7 @@ assert [1, ..middle] == [1, 2, 3]
 assert [..middle, 4] == [2, 3, 4]
 ```
 
-`std::list` has the same as functions, and more:
+`std::list` has functions that do the same, and more:
 
 | Function                    | Result                                  |
 | --------------------------- | --------------------------------------- |
@@ -191,11 +192,12 @@ assert list::position(numbers, fn(n) { n > 5 }) == Some(1)
 
 ## Folding a list into one value
 
-`list::fold` is the most general of them all. It walks the list from front
-to back and carries a value, the **accumulator**, from one element to the
-next. You give it the list, the accumulator's first value, and a function
-of two parameters: the accumulator so far and the next element. The
-function returns the new accumulator.
+`list::fold` is the most general of the functions that take a function.
+It walks the list from front to back and carries a value, the
+**accumulator**, from one element to the next. You give it the list, the
+accumulator's first value, and a function of two parameters: the
+accumulator so far and the next element. The function returns the new
+accumulator.
 
 ```cheby
 let total = list::fold([4, 1, 5], 0, fn(sum, n) { sum + n })

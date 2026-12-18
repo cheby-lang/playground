@@ -1,7 +1,7 @@
 slug = "museum-guide"
 title = "Museum Guide"
 kind = "concept"
-blurb = "Build the audio guide of a museum of curiosities, which knows each visitor's language without being told."
+blurb = "Build the audio guide of a museum of curiosities: it knows each visitor's language without being told."
 concepts = ["context"]
 prerequisites = ["fibers", "option", "case"]
 difficulty = 3

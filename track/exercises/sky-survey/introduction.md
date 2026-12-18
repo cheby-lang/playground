@@ -72,8 +72,8 @@ fn main() {
 
 ## Many fibers
 
-A fiber per item of a list is a `list::map` away. Start them all first and
-join them afterwards:
+To run a fiber for each item of a list, spawn them with `list::map`. Start
+them all first and join them afterwards:
 
 ```cheby
 import std::fiber
@@ -90,10 +90,11 @@ test "squares in fibers" {
 }
 ```
 
-The order matters. If you joined each fiber right after spawning it, the
-second fiber would start only once the first had finished, and the work would
-run one piece at a time again. The results still come out in the order of the
-list, because you join the fibers in that order, whichever finishes first.
+The order of the two steps matters. If you joined each fiber right after
+spawning it, the second fiber would start only once the first had finished,
+and the work would run one piece at a time again. The results still come out
+in the order of the list, because you join the fibers in that order, whichever
+fiber finishes first.
 
 ## When a fiber panics
 
@@ -145,8 +146,8 @@ test "at most two at a time" {
 }
 ```
 
-It opens a scope of its own and returns a plain list. If one of the calls
-panics, `fiber::map` panics too, with the same message.
+It opens a scope of its own and returns a plain list, not a `Result`. If one
+of the calls panics, `fiber::map` panics too, with the same message.
 
 ## Stopping fibers
 
@@ -189,10 +190,10 @@ rarely need it. Prefer a scope.
 
 On a computer, fibers run in parallel on all its cores. In the browser, and
 anywhere JavaScript runs, they take turns on one thread: a fiber runs until it
-waits, and then another one goes on. Your programs behave the same way on
-both, as long as they do not depend on which fiber happens to run first. A
-fiber that computes for a long time without waiting holds the others up there;
-`fiber::yield_now()` lets them run for a moment.
+waits, and then another one runs. Your programs behave the same way on both,
+as long as they do not depend on which fiber happens to run first. On one
+thread, a fiber that computes for a long time without waiting holds the others
+up. `fiber::yield_now()` lets them run for a moment.
 
 ## Summary
 

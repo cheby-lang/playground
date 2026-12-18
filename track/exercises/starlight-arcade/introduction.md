@@ -40,8 +40,8 @@ Two modules do the work:
   `T`. `gen::int_between(0, 11)` draws whole numbers from 0 to 11, and
   `gen::pair` draws two values at once, as a tuple.
 - `std::property` runs **properties**. `property::for_all(steps)` draws a
-  value from the generator and runs the rest of the block with it, once per
-  case. With `use`, the rest of the test's block is that body.
+  value from the generator and runs its body with that value, once per case.
+  With `use`, the body is the rest of the test's block.
 
 The body checks the rule with `assert`, as any test does. A failed `assert`
 fails the case, and a failed case fails the test.
@@ -88,6 +88,7 @@ seed: 0  replay: AQAEnIz59__FxQKl4oKMj4msDggHAA
 
 `(8, 4)` turns the knob from 8 up by 4, past the end, and it stops at 10
 instead of 11. That small case shows the bug at a glance.
+
 The last line lets you run exactly that case again. Put
 `use <- property::with_replay("AQAE…")` at the start of the test's block, and
 the property runs only that case, which helps while you debug.
@@ -95,8 +96,8 @@ the property runs only that case, which helps while you debug.
 Cases are random but repeatable: every run of `cheby test` draws the same
 ones, so a failure does not come and go. `cheby test --seed random` draws
 others, and `cheby test --cases 1000` draws more of them. Once you have fixed
-a bug that a property found, pin it with a plain test of the values from the
-report, so it can never come back unnoticed.
+a bug that a property found, add a plain test with the values from the
+report, so the bug can never come back unnoticed.
 
 ## Generators
 
@@ -167,9 +168,9 @@ draws a value the program could not have made.
 
 ## `check`, `draw`, `assume` and `label`
 
-`for_all` draws one value. When a case needs several values, or values that
-depend on each other in the middle of the body, use `property::check` and
-draw each value where you need it:
+`for_all` draws one value. When a case needs several values, or a value that
+depends on what the body has computed so far, use `property::check` and draw
+each value where you need it:
 
 ```cheby
 //! A round trip on the radio's knob.
@@ -222,7 +223,7 @@ Good properties come in a few families:
 | Family          | The rule                                         | Example                                   |
 | --------------- | ------------------------------------------------ | ----------------------------------------- |
 | Round trip      | undoing a step gives back the input              | `decode(encode(x)) == x`                  |
-| Invariant       | the output always has a shape                    | a sorted list is in order                 |
+| Invariant       | something is true of every output                | a sorted list is in order                 |
 | Same as a model | a clever version agrees with a simple one        | a fast search finds what a slow one finds |
 | Doing it twice  | a second time changes nothing                    | `sort(sort(xs)) == sort(xs)`              |
 | Related inputs  | changing the input changes the output in one way | adding one item adds one to the count     |
@@ -242,5 +243,6 @@ edge, the property passes and proves nothing. Look at the values with
   a token that `property::with_replay` runs again.
 - `property::assume` skips a case, and `property::label` shows how the cases
   were spread.
-- Look for round trips, invariants, models, idempotence and related inputs,
-  and make sure the generator draws the hard cases.
+- Look for five kinds of rule: round trips, invariants, agreement with a
+  model, doing it twice, and related inputs. Make sure the generator draws
+  the hard cases.

@@ -26,8 +26,8 @@ test "float literals" {
 
 ## Arithmetic
 
-`+`, `-`, `*`, `/` and `%` work on floats as they do on whole numbers, and
-`/` keeps the fraction:
+`+`, `-`, `*`, `/` and `%` work on floats as they do on whole numbers,
+except that `/` keeps the fraction:
 
 ```cheby
 test "float arithmetic" {
@@ -70,14 +70,14 @@ test "an average with a fraction" {
 
 Going the other way loses the fraction, so you choose how to round:
 
-| Function          | Rounds                      | `2.5` | `-2.5` | `2.4` |
-| ----------------- | --------------------------- | ----- | ------ | ----- |
-| `float::round`    | to the nearest, halves away | `3`   | `-3`   | `2`   |
-| `float::floor`    | down                        | `2`   | `-3`   | `2`   |
-| `float::ceil`     | up                          | `3`   | `-2`   | `3`   |
-| `float::truncate` | toward zero                 | `2`   | `-2`   | `2`   |
+| Function          | Rounds                                | `2.5` | `-2.5` | `2.4` |
+| ----------------- | ------------------------------------- | ----- | ------ | ----- |
+| `float::round`    | to the nearest, halves away from zero | `3`   | `-3`   | `2`   |
+| `float::floor`    | down                                  | `2`   | `-3`   | `2`   |
+| `float::ceil`     | up                                    | `3`   | `-2`   | `3`   |
+| `float::truncate` | toward zero                           | `2`   | `-2`   | `2`   |
 
-Some floats have no whole number: infinity, for example, which the next
+Some floats have no whole number: infinity, for example, which a later
 section shows. So these functions do not return an `Int` directly. They
 return a `Result`: either `Ok(n)` with the whole number `n`, or `Err(Nil)`
 when there is none. A later lesson is all about `Result`. For now, take it
@@ -141,9 +141,9 @@ test "0.1 + 0.2" {
 }
 ```
 
-When a result went through such fractions, compare it with a small tolerance,
+When a result comes from such fractions, compare it with a small tolerance,
 as `close` does, instead of with `==`. Halves, quarters and other fractions
-of a power of two are exact.
+whose denominator is a power of two are exact.
 
 ## Infinity and NaN
 
@@ -198,8 +198,8 @@ test "a few functions of std::float" {
 }
 ```
 
-Run `cheby doc std::float` to see them all, with `sin`, `cos`, `ln` and
-`exp`.
+Run `cheby doc std::float` to see them all, including `sin`, `cos`, `ln`
+and `exp`.
 
 ## Summary
 

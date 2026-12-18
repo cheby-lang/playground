@@ -38,8 +38,9 @@ different order, like `listen` and `silent`. A word is not an anagram of
 itself.
 
 Write `signature`, which returns the letters of a word in lower case and
-in alphabetical order: two words are anagrams exactly when they are
-different words with the same signature. Then write `are_anagrams`.
+in alphabetical order. Two words are anagrams exactly when they are
+different words with the same signature. Then write `are_anagrams`, which
+tells whether two words are anagrams.
 
 ```cheby
 assert puzzle::signature("Listen") == "eilnst"
@@ -64,7 +65,7 @@ assert groups == [["act", "cat"], ["listen", "silent"], ["notes", "stone"]]
 
 In the tile game each player holds a few letter tiles, written as a
 string such as `"TSENLIA"`. Write `can_spell`, which tells whether a word
-can be laid with the tiles: each tile is used at most once.
+can be laid with the tiles. Each tile can be used at most once.
 
 ```cheby
 assert puzzle::can_spell("TSENLIA", "silent")

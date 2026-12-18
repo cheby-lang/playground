@@ -1,7 +1,7 @@
 # Instructions
 
 The Museum of Curious Machines has a new audio guide. Every visitor gets a
-headset, and the guide talks to them in their own language and by their own
+headset, and the guide talks to them in their own language and calls them by
 name. The trouble is that the guide's code is old and deep: the function that
 shows a room's card is called from twenty places, and nobody wants to pass the
 language and the name through all of them.
@@ -45,8 +45,7 @@ greeting()  // with nothing provided
 
 Write `tour`. It takes the visitor's name, their language and the rooms they
 visit, and returns what the headset says: the greeting, then the card of each
-room, in order. When the tour is over, the guide is back to whatever was in
-context before.
+room, in order. When the tour is over, the context holds what it held before.
 
 ```text
 tour("Ada", "fr", ["Hall of Gears", "Steam Vault"])
@@ -57,7 +56,7 @@ tour("Ada", "fr", ["Hall of Gears", "Steam Vault"])
 
 School groups share a language, and every child has a headset of their own.
 Write `group_tour`. It provides the group's language once, then greets every
-visitor of `names` on a fiber of their own, and returns the greetings in the
+visitor in `names` on a fiber of their own, and returns the greetings in the
 order of `names`.
 
 ```text

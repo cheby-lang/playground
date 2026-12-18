@@ -46,7 +46,7 @@ pub fn postage(parcel: Parcel, express: Bool) -> Int {
 
 /// The parcels that are too heavy for the van's shelves.
 pub fn heavy_sack(parcels: List<Parcel>) -> List<Parcel> {
-  todo as "keep the heavy parcels with as"
+  todo as "keep the heavy parcels, with an `as` pattern"
 }
 
 /// The address on a label such as `"12 Elm Street, Riverton"`.

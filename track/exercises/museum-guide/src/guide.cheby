@@ -30,8 +30,8 @@ pub fn tour(name: String, lang: String, rooms: List<String>) -> List<String> {
   todo as "provide both keys, then greet and show the cards"
 }
 
-/// Greets a group that speaks `lang`, each visitor on a headset of their own
-/// fiber, in the order of `names`.
+/// Greets a group that speaks `lang`. Each visitor's headset runs on a fiber
+/// of its own, and the greetings come in the order of `names`.
 pub fn group_tour(lang: String, names: List<String>) -> Result<List<String>, fiber::Panic> {
   todo as "provide the language once, and the visitor in each fiber"
 }

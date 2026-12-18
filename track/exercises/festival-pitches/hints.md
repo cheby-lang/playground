@@ -6,8 +6,8 @@
 
 ## Task 2
 
-- `Field` is a list, so `cheby doc list::fold` or `list::map` and
-  `list::sum` work on it as on any list.
+- `Field` is a list, so `cheby doc list::fold`, or `list::map` and
+  `list::sum`, work on it as on any list.
 
 ## Task 3
 

@@ -33,8 +33,8 @@
 - `log::custom_logger(log::Warn, handle)` keeps only warnings and errors, and
   calls `handle` with each of them.
 - A logger cannot return anything, so let `handle` send each entry into a
-  channel. Give the channel room for every entry, such as `int::max_safe`, so
-  that a send never waits.
+  channel. Give the channel room for every entry, such as a capacity of
+  `int::max_safe`, so that a send never waits.
 - Provide the logger around `body` with `context::provide(log::logger, …)`.
-  Once `provide` has returned, nothing holds the logger, and with it the
-  channel's `Sender`, so `channel::to_list` gets every entry and stops.
+  Once `provide` has returned, nothing holds the logger, so the channel's
+  `Sender` is gone with it. Then `channel::to_list` gets every entry and stops.

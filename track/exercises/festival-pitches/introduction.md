@@ -83,8 +83,8 @@ build functions are common, and an alias makes their signatures readable.
 
 ## Aliases with type parameters
 
-An alias can be generic. Each type parameter must be used in the type it
-stands for:
+An alias can be generic. Each type parameter must be used in the type
+that the alias stands for:
 
 ```cheby
 import std::list

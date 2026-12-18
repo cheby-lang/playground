@@ -14,7 +14,8 @@
 ## Task 3
 
 - `option::unwrap_or(item.owner, "unknown")` gives a name in either case.
-- Interpolation takes names only, so bind the owner with `let` first.
+- Interpolation takes names and fields, not function calls, so bind the
+  owner with `let` first.
 
 ## Task 4
 

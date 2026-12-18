@@ -66,8 +66,7 @@ turns a label into an `Address`, checking in this order:
 4. The town is the part after the comma, without spaces around it. If
    nothing is left, the error is `NoTown`.
 
-The street keeps everything after the number's space, without spaces
-around it.
+The street is everything after that space, without spaces around it.
 
 ```text
 read_label("12 Elm Street, Riverton")

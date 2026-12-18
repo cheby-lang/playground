@@ -22,13 +22,13 @@ has integers of a fixed width.
 of the same name in lower case, `std::u8`, `std::i32` and so on, with its constants
 `min_value` and `max_value` and its functions. `cheby doc std::u8` lists them.
 
-All of them are in the prelude, so you never import a type, only its module when you call
-one of its functions.
+The types themselves are in the prelude, so you never import a type, only its module when
+you call one of its functions.
 
 ## Literals take their type from the context
 
-A number literal has no type of its own. Cheby gives it the type that the place it is
-written expects, and `Int` when nothing says otherwise:
+A number literal has no type of its own. Cheby gives it the type that its context expects,
+and `Int` when nothing says otherwise:
 
 ```cheby
 const red: U8 = 255
@@ -135,7 +135,8 @@ The bitwise operators bind more tightly than `==` and `!=`, so `state & flag != 
 
 `wrapping_from_` functions keep the low bits of a value and read them as the target type,
 without any check. That is how a byte from a sensor, sent in two's complement, becomes a
-signed number:
+signed number. In two's complement, a byte from 128 to 255 stands for the number 256 below
+it, so 246 stands for -10:
 
 ```cheby
 import std::i8

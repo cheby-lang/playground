@@ -129,12 +129,14 @@ test "zip and enumerate make lists of pairs" {
 }
 ```
 
-A function written with `fn(…) { … }` and no name, an anonymous function,
-can take a tuple apart right in its parameter list. This is handy with
-`list::map` and `list::fold`. `list::fold` walks a list from front to
-back and carries a value along: it starts with `initial` and gives each
-element, with the value so far, to the function, which returns the next
-value.
+A function written with `fn(…) { … }` and no name is an anonymous
+function. It can take a tuple apart right in its parameter list, which is
+handy with `list::map` and `list::fold`. `list::map` calls a function on
+every element of a list and returns a list of the results. `list::fold`
+walks a list from front to back and carries a value along. It takes the
+list, a starting value and a function. For each element, it calls the
+function with the value so far and the element, and the function returns
+the next value.
 
 ```cheby
 import std::list
@@ -156,8 +158,8 @@ test "patterns in the parameters of an anonymous function" {
 }
 ```
 
-The value that a fold carries can be a tuple itself, which lets one walk
-over a list keep track of two things at once:
+The value that a fold carries can itself be a tuple. Then one pass over a
+list keeps track of two things at once:
 
 ```cheby
 import std::list

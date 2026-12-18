@@ -28,7 +28,8 @@ format_price(1200)  // "£12.00"
 
 ## Finding products
 
-Write `find`, which returns the product with a code, or `None`.
+Write `find`, which returns the product with a given code, or `None` when
+the shelf has no such product.
 
 ## Tidy baskets
 
@@ -56,7 +57,7 @@ Otherwise the subtotal is each price times its quantity, all added up.
 
 ## Discount codes
 
-Write `apply_code`, which takes an amount, the subtotal of a basket, and
+Write `apply_code`, which takes an amount (the subtotal of a basket) and
 the code that the customer typed:
 
 | Code          | Effect                                                         |

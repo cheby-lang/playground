@@ -20,13 +20,14 @@
 
 - Fold over the members with `set::union`, starting from an empty set.
 - For `seen_by_everyone`, the empty set is the wrong place to start a fold
-  with `set::intersection`. Start from the first member's notebook, and
-  take the club with no members apart in a `case`.
+  with `set::intersection`. Start from the first member's notebook. A
+  `case` on the list gives you that notebook, and handles the club with no
+  members.
 
 ## Task 6
 
-- Count, for each species, in how many notebooks it is.
-  `map::frequencies` counts the elements of a list.
+- Count how many notebooks each species is in. `map::frequencies` counts
+  the elements of a list.
 - `list::flat_map` with `set::to_list` gives one list of every notebook's
   species. The order of that list does not matter for counting.
 

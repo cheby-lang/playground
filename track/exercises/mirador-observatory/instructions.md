@@ -9,8 +9,8 @@ keep working exactly as before.
 
 You edit two files: `src/sky.cheby`, the console, and `src/sky.mjs`, its
 JavaScript side. Every function needs a body for the dome and an export for the
-dashboard, and both must give the same results. The Test button runs the
-dashboard's side.
+dashboard, and from task 2 on both must give the same results. The Test button
+runs the dashboard's side.
 
 ## 1. Which computer?
 
@@ -23,8 +23,9 @@ answer in the body.
 
 Visitors type the altitude to point the telescope at, such as `"45"` or
 `"45°"`: one or more digits, optionally followed by one `°`, and a value from
-0 to 90. Anything else is `Err("bad altitude: <text>")`, with the text exactly
-as typed.
+0 to 90. A good altitude gives `Ok` with its degrees, so `"45°"` is `Ok(45)`.
+Anything else is `Err("bad altitude: <text>")`, with the text exactly as
+typed.
 
 `parse_altitude` is already bound to `parseAltitude`. Write the export in
 `sky.mjs`, returning a `Result` made with `ok` and `err`, and the native body

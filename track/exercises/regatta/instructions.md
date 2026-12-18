@@ -17,7 +17,8 @@ is a list of legs, each a distance in metres.
 To sail a leg, draw the gust for the leg with
 `random::next_int_between(generator, -20, 20)` and add it to the boat's speed.
 A boat never goes slower than 1 metre per minute, whatever the gust. The leg
-takes `metres * 60_000 / speed` milliseconds, in whole milliseconds.
+takes `metres * 60_000 / speed` milliseconds, in whole milliseconds, where
+`speed` is the boat's speed with the gust.
 
 Write `leg_time`, which returns the time of the leg and the generator after the
 gust.
@@ -39,16 +40,17 @@ Each boat in a race gets a generator of its own, so that one boat's gusts do
 not depend on how many legs another boat has sailed. Write `crews`, which
 makes the generators of `count` boats from the race's seed:
 `random::split(random::from_seed(seed))` gives the first boat's generator and
-the rest; splitting the rest gives the second boat's generator and a new rest;
-and so on.
+a generator for the rest. Splitting that one gives the second boat's generator
+and a new one for the rest, and so on.
 
 ## The race
 
-Write `race`. Every boat sails the course on a fiber of its own, with its
-generator from `crews`, in the order of the boats. When a boat finishes, it
-tells the race committee its name and its time through a channel. The
-committee, which is the body of the scope, waits for every boat and ranks them:
-the fastest first, and boats with the same time in the order of their names.
+Write `race`. Every boat sails the course on a fiber of its own. The first
+boat gets the first generator from `crews`, the second boat the second, and so
+on. When a boat finishes, it tells the race committee its name and its time
+through a channel. The committee, which is the body of the scope, waits for
+every boat and ranks them: the fastest first, and boats with the same time in
+the order of their names.
 
 Whichever fiber runs first, the same seed gives the same results.
 

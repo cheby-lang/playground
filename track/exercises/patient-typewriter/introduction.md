@@ -32,10 +32,11 @@ holds `soup` can be surprised by the change, because there was none.
 
 ## Sharing is free, and invisible
 
-If every change made a full copy, immutability would be slow. It does not. Lists, maps and
-sets are **persistent** data structures: a new version shares every part it did not change
-with the old one. `list::push(steps, "season")` does not copy the whole list. A record
-update copies only the record's own fields, not the values they point to.
+If every change made a full copy, immutability would be slow. But a change copies very
+little. Lists, maps and sets are **persistent** data structures: a new version shares with
+the old one every part that did not change. `list::push(steps, "season")` does not copy the
+whole list. A record update copies only the record's own fields, not the values they point
+to.
 
 Because nothing changes, sharing can never be noticed. Two names for one value behave
 exactly like two copies. That is why you can keep a thousand old versions of a document for
@@ -91,8 +92,8 @@ Handles follow a few rules of their own:
   every target, JavaScript included. A file closes right after the last line that uses it,
   and a channel closes when its last sender is gone.
 
-A record may hold a handle. The record is then released with its last use, and the handle
-with it, if nothing else holds it.
+A record may hold a handle. The record is then released at its last use, and the handle
+with it, if nothing else holds the handle.
 
 ## A handle in the standard library: `digest::Hasher`
 

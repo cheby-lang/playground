@@ -12,9 +12,9 @@
 ## Task 3
 
 - Division of `Int`s rounds down, but a half-full tank still needs a trip.
-- Adding one less than the divisor before you divide rounds up:
+- To round up, add one less than the divisor before you divide:
   `(a + b - 1) / b`.
-- Call `water_needed` from your own function rather than repeating it.
+- Call `water_needed` instead of repeating its calculation.
 
 ## Task 4
 

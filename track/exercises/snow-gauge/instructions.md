@@ -40,7 +40,7 @@ assert gauge::snowiest_hours([4, -1, 0, 12, 9], 2) == [12, 9]
 
 The radio bulletin reads out the valid readings in order, each followed by
 `mm`, with a comma and a space between them. When there is no valid
-reading the bulletin says `no snow data`.
+reading, the bulletin says `no snow data`.
 
 Write `bulletin`.
 

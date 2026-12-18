@@ -7,7 +7,7 @@ writing its software.
 
 A customer types a request: a bike number and the number of hours,
 separated by a space, such as `"7 3"`. Plenty can go wrong, and the stub
-declares an error type, `RentalError`, for each way:
+declares an error type, `RentalError`, with a variant for each way:
 
 | Variant              | Meaning                                           |
 | -------------------- | ------------------------------------------------- |
@@ -17,9 +17,10 @@ declares an error type, `RentalError`, for each way:
 | `NoSuchBike(Int)`    | no bike has that number                           |
 | `AlreadyRented(Int)` | the bike with that number is out on the promenade |
 
-The stub also declares `Bike`, with its `number`, its `hourly_rate` in
-pence, and whether it is `rented`, and `Rental`, what a successful request
-gives: the `bike` number, the `hours` and the `price` in pence.
+The stub also declares two records. A `Bike` has its `number`, its
+`hourly_rate` in pence, and whether it is `rented`. A `Rental` is what a
+successful request gives: the `bike` number, the `hours` and the `price`
+in pence.
 
 ## 1. Read a number
 
@@ -35,8 +36,9 @@ hours when they are allowed, and `BadHours` otherwise.
 
 ## 3. Find the bike
 
-Write `find_bike`, which returns the bike with a number, `NoSuchBike` when
-there is no such bike, and `AlreadyRented` when it is out.
+Write `find_bike`, which returns the bike with a given number,
+`NoSuchBike` when there is no such bike, and `AlreadyRented` when it is
+out.
 
 ## 4. Rent a bike
 
@@ -67,7 +69,7 @@ Here `text`, `9`, `12` and `3` stand for the values the error carries.
 ## 6. Group bookings
 
 A school class books several bikes at once, and wants all of them or none.
-Write `rent_all`, which rents every request of a list and returns all the
+Write `rent_all`, which handles every request of a list and returns all the
 rentals, in order, or the first error. Check each request against the
 bikes as they are given: the kiosk does not mark a bike as rented.
 

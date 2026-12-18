@@ -1,7 +1,7 @@
 slug = "switchboard"
 title = "Switchboard"
 kind = "concept"
-blurb = "Answer a 1920s telephone exchange, listening to every line at once with a selector."
+blurb = "Answer the calls of a 1920s telephone exchange, listening to every line at once with a selector."
 concepts = ["select"]
 prerequisites = ["channels", "variants", "tuples"]
 difficulty = 3

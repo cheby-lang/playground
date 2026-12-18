@@ -97,7 +97,7 @@ help to explain the problem later, such as the length here.
 
 ## The functions of std::result
 
-`std::result` has the tools for the everyday shapes of work:
+`std::result` has functions for the everyday cases:
 
 | Function                      | What it does                                                    |
 | ----------------------------- | --------------------------------------------------------------- |
@@ -181,7 +181,8 @@ rest of the block
 means exactly `result::try(read_age(text), fn(age) { rest of the block })`.
 `use` takes everything after it in the block, wraps it in an anonymous
 function with `age` as its parameter, and passes that function as the
-last argument. So `admit` becomes a flat list of steps:
+last argument of the call after `<-`. So `admit` becomes a flat list of
+steps:
 
 ```cheby
 import std::int
@@ -223,8 +224,8 @@ your module an error type of its own.
 
 ## Lists of results
 
-`list::try_map` calls a function that may fail on every element, and
-stops at the first failure:
+`list::try_map` calls a function on every element. The function may fail,
+and `try_map` stops at the first failure:
 
 ```cheby
 import std::int

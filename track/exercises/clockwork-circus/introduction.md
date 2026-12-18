@@ -18,8 +18,8 @@ pub interface Show {
 
 A type satisfies `Show` when **the module that declares the type** also has a function
 `show` that takes that type and returns a `String`. Nothing else is needed: there is no
-`impl` and no `implements`. Interfaces are structural, so having the right function is
-being a member.
+`impl` and no `implements`. Interfaces are structural: a type that has the right function
+satisfies the interface.
 
 ```cheby
 /// A temperature in tenths of a degree.
@@ -49,8 +49,8 @@ Three rules decide whether a function counts:
   module does not count. That keeps the answer to "does `T` satisfy `Show`?" the same
   everywhere.
 - **It must be at least as visible as the type.** For a `pub` type, only a `pub` function
-  counts. A package-visible `show` beside a `pub` type is silently ignored, and the
-  compiler's error points at it.
+  counts. A package-visible `show` beside a `pub` type does not count. Code that needs
+  `Show` for the type then fails to compile, and the error points at that `show`.
 - **A module satisfies an interface for one type only.** Function names in a module are
   unique, so a module cannot have two functions called `show`. Two types that both need
   `show` live in two modules, which is the usual Cheby layout anyway: one module per
@@ -120,7 +120,7 @@ Every function must take `Self` in at least one parameter, so that Cheby can fin
 from the arguments. An interface has no default implementations and no type parameters.
 
 An interface can **embed** others. `interface Pet: Show { … }` requires `show` as well as
-its own functions, so every `Pet` can be interpolated. Several are joined with `+`:
+its own functions, so every `Pet` can be interpolated. To embed several, join them with `+`:
 `interface Number: ops::Add + ops::Compare`.
 
 ## Bounds
@@ -158,8 +158,8 @@ test "bounded functions" {
 ```
 
 `Show::show(item)` calls the `show` of whatever type `T` turns out to be. An interface
-declared in another module is named through it, as in `pet::Pet::name(x)`. With a bound,
-operators and interpolation work on `T` too, which is why `{top}` works above.
+declared in another module is named through that module, as in `pet::Pet::name(x)`. With a
+bound, operators and interpolation work on `T` too, which is why `{top}` works above.
 
 An interface function is also a value: `list::map(items, Show::show)` does the same as the
 closure above.
@@ -202,7 +202,7 @@ Not every interface can be `dyn`: `Self` may only be the first parameter of each
 | ------------------------------------------ | --------------------------------------------- |
 | each call works with one type              | one collection mixes several types            |
 | you need `Self` twice, as in `Compare`     | the type is only known while the program runs |
-| speed matters: calls are resolved per call | a little indirection is fine                  |
+| speed matters: the compiler may specialise | a little indirection is fine                  |
 
 ## Summary
 

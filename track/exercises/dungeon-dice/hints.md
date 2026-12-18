@@ -13,7 +13,7 @@
 ## Task 3
 
 - `random::from_seed(seed)` makes the generator. `random::shuffle` returns a pair,
-  and only the deck is needed.
+  and you need only the deck.
 
 ## Task 4
 

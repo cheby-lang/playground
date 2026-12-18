@@ -13,8 +13,8 @@ A pigeon can carry 60 bytes, not 60 letters, and an `é` weighs more than an `e`
 
 The ring's engraving machine only knows letters, digits, `-` and `_`. Write `engrave`,
 which turns a message into URL-safe Base64 text for the machine, and `read_ring`, which turns
-that text back into the message. A ring with scratches, which is not valid Base64, or whose
-bytes are not valid UTF-8, gives `Err(Nil)`.
+that text back into the message. A scratched ring gives `Err(Nil)`: its text is not valid
+Base64, or its bytes are not valid UTF-8.
 
 ```text
 engrave("Hi!")       // "SGkh"
@@ -48,8 +48,8 @@ pack("Hi")   // Ok of the bytes 00 02 48 69 4d 17 0e 0e
 
 ## 5. Unpack a parcel
 
-Pigeons fly through storms. Write `unpack`, which reads a parcel back into its message, and
-reports what went wrong with a `ParcelError`:
+Pigeons fly through storms. Write `unpack`, which reads a parcel back into its message, or
+gives a `ParcelError` that says what went wrong:
 
 - `TooShort` when there are fewer than 6 bytes, so not even the length and the checksum,
 - `WrongLength` when the length field does not match the number of bytes between it and the

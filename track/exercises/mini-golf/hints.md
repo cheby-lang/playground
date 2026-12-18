@@ -21,13 +21,13 @@
 
 ## Points
 
-- Compute the points without the floor of 0 first, then apply it.
+- Compute the points first, then make sure they are not below 0.
 - The bonus is a separate `case` on the strokes.
 
 ## The card
 
-- A small helper that writes `1 stroke` or `n strokes` saves repeating
-  yourself for points.
+- Write a small helper that chooses between `1 stroke` and `n strokes`, and
+  use it for the points too.
 
 ## Handicaps
 

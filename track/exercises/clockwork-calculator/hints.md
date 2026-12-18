@@ -23,5 +23,6 @@
   product would be too large, for any `x` that is not zero.
 - For `show`, give each kind of expression a level: sums 1, products 2,
   numbers and signs 3. The left side of an operator needs parentheses when its
-  level is lower than the operator's, the right side also when it is equal, and
-  a negated expression whenever it is below 3.
+  level is lower than the operator's. The right side needs them also when the
+  levels are equal. A negated expression needs them whenever its level is
+  below 3.

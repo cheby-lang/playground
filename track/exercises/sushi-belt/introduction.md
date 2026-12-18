@@ -28,10 +28,10 @@ receive, are a common habit.
 ## Capacity
 
 The number given to `channel::new` is the channel's **capacity**: how many
-values it holds that nobody has received yet.
+values it can hold that nobody has received yet.
 
 - `channel::send(tx, value)` puts the value in and returns `Ok(Nil)` at once
-  while there is room. When the channel is full, the sending fiber waits until
+  when there is room. When the channel is full, the sending fiber waits until
   a receiver makes room.
 - `channel::receive(rx)` takes the oldest value and returns it in `Ok`. When
   the channel is empty, the receiving fiber waits until a value arrives.
@@ -71,7 +71,7 @@ This prints `Ok([Ok(100), Ok(200), Ok(300)])`.
 ## Closing
 
 There is no function that closes a channel. A channel closes by itself when
-one of its sides is gone:
+one of its ends is gone:
 
 - When the last `Sender` is gone, nobody can send any more. The receivers still
   get every value that is waiting in the channel, and after that `receive`
@@ -79,8 +79,9 @@ one of its sides is gone:
 - When the last `Receiver` is gone, nobody will ever take a value.
   `send` returns `Err(value)`, which gives the value back.
 
-When is a handle gone? Cheby drops a value right **after its last use**. So a
-channel closes as soon as no code will touch one of its ends again:
+When is a `Sender` or a `Receiver` gone? Cheby drops a value right
+**after its last use**. So a channel closes as soon as no code will touch one
+of its ends again:
 
 ```cheby
 import std::channel
@@ -100,8 +101,8 @@ test "a channel nobody receives from refuses values" {
 ```
 
 This is how a producer says "that was all": it returns, its `Sender` goes with
-it, and the consumer sees `Err(Nil)`. A fiber's function, and everything it
-captured, is dropped when the fiber ends.
+it, and the consumer sees `Err(Nil)`. The `Sender` goes because a fiber's
+function, and everything it captured, is dropped when the fiber ends.
 
 The other side of the rule is a trap: if any code that still runs holds a
 `Sender`, the channel stays open, and a receiver that waits for the end waits
@@ -165,8 +166,8 @@ test "nothing waits" {
 - `send` waits while the channel is full and returns `Err(value)` when nobody
   can receive. `receive` waits while it is empty and returns `Err(Nil)` once
   it is closed and empty.
-- A channel closes when all of one of its ends are gone, and a handle is gone
-  right after its last use.
+- A channel closes when every `Sender` or every `Receiver` is gone, and each
+  is gone right after its last use.
 - `to_list`, `fold`, `try_fold` and `send_all` work with a whole stream of
   values.
 - `send_now` and `receive_now` never wait.

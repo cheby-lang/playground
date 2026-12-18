@@ -70,9 +70,8 @@ test "a door" {
 
 ## Every value must be covered
 
-A `case` must have an arm for every value its subject can have. This is
-checked when the program compiles. Leave out the `False` arm above, and the
-compiler says:
+A `case` must have an arm for every value its subject can have. The
+compiler checks this. Leave out the `False` arm above, and it says:
 
 ```text
 error[E0061]: `case` does not cover every value
@@ -87,9 +86,9 @@ A `Bool` is covered by `True` and `False`. An `Int` or a `String` has far
 too many values to list, so a `case` on one always needs a last arm that
 catches the rest, such as `_`.
 
-An arm after one that already catches everything can never be reached. The
-compiler warns about it, because it is almost always a mistake in the order
-of the arms:
+An arm that comes after one that already catches everything can never be
+reached. The compiler warns about such an arm, because it is almost always
+a mistake in the order of the arms:
 
 ```text
 warning[W0010]: this arm can never match
@@ -116,8 +115,8 @@ test "weekends" {
 
 ## Binding a name
 
-A lower-case name in a pattern fits anything, like `_`, and also gives the
-value that name inside the arm:
+A lower-case name in a pattern fits anything, like `_`, and also binds the
+value to that name inside the arm:
 
 ```cheby
 fn describe(count: Int) -> String {
@@ -209,9 +208,11 @@ test "conditions in order" {
 
 This is the form for "if this, else if that, else …".
 
-## Arms that call functions
+## Subjects and arms can be any expression
 
-An arm's value is any expression, a call or another `case` included:
+The subject of a `case` can be any expression, such as the comparison and
+the call below. An arm's value can be any expression too, a call or another
+`case` included:
 
 ```cheby
 fn absolute(n: Int) -> Int {

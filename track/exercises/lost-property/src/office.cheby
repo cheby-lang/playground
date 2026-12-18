@@ -36,7 +36,7 @@ pub fn known_owners(items: List<Item>) -> List<String> {
   todo as "keep the owners that are known"
 }
 
-/// The item that a traveller with `ticket` who lost a `what` gets.
+/// The item for a traveller who shows `ticket` and describes `what`, if there is one.
 pub fn claim(items: List<Item>, ticket: Option<Int>, what: String) -> Option<Item> {
   todo as "try the ticket, then the description"
 }

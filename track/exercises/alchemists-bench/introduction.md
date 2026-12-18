@@ -62,7 +62,8 @@ test "pass a function" {
 ## Anonymous functions
 
 An **anonymous function** is written with `fn`, its parameters between
-parentheses and its body between braces, where an expression may stand:
+parentheses and its body between braces. You can write one wherever an
+expression may stand:
 
 ```cheby
 let triple = fn(n) { n * 3 }
@@ -90,8 +91,8 @@ let price_with_tax = fn(cents) {
 assert price_with_tax(200) == 220
 ```
 
-A parameter may be a pattern that always matches, such as a tuple, which
-takes the argument apart at once:
+A parameter may be a pattern that always matches, such as a tuple
+pattern. It takes the argument apart at once:
 
 ```cheby
 let pairs = [("apples", 3), ("pears", 5)]
@@ -110,8 +111,8 @@ let add_bonus = fn(score) { score + bonus }
 assert list::map([10, 20], add_bonus) == [15, 25]
 ```
 
-Values in Cheby never change, so a captured value is the value forever.
-This is what makes functions that build functions useful.
+Values in Cheby never change, so a captured value stays the same
+forever. This is what makes functions that build functions useful.
 
 ## Returning functions
 
@@ -161,9 +162,10 @@ assert result == 30
 
 ## Function capture with `_`
 
-Very often an anonymous function only calls another function with one
-argument filled in. Cheby has a short form for that: write `_` in place
-of the missing argument. This is a **function capture**:
+Often an anonymous function only passes its argument on to another
+function, with the other arguments already written. Cheby has a short
+form for that: write the call with `_` in place of the missing argument.
+This is a **function capture**:
 
 ```cheby
 let add_one = int::add(1, _)

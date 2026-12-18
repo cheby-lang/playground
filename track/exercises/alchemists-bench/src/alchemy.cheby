@@ -35,7 +35,7 @@ pub fn cap_all(potencies: List<Int>, limit: Int) -> List<Int> {
   todo as "map with a function capture"
 }
 
-/// A test of whether a potency is above `limit`.
+/// A function that tells whether a potency is above `limit`.
 pub fn stronger_than(limit: Int) -> fn(Int) -> Bool {
   todo as "return an anonymous function"
 }

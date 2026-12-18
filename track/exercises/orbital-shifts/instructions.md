@@ -50,8 +50,8 @@ shift_end("after breakfast", duration::hours(8))
 
 ## 5. The station log
 
-Write `log_entry`, which stamps a message with the current time, read from the
-clock in context, in square brackets.
+Write `log_entry`. It reads the current time from the clock in context and
+puts it in square brackets before the message.
 
 ```text
 log_entry("docking clamps released")

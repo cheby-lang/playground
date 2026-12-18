@@ -2,9 +2,9 @@
 
 Some values matter to a lot of code but change rarely: the language of the
 user, the id of the request being served, the clock to read the time from, the
-logger to write to. Passing them as arguments through every function, also
+logger to write to. Passing them as arguments through every function, even
 through the many functions that only hand them on, is tedious, and every new
-one changes a dozen signatures.
+value changes a dozen signatures.
 
 `std::context` lets a program **provide** a value for the duration of a call,
 and lets any code that runs during that call **get** it, without the value
@@ -78,8 +78,8 @@ test "provide reaches the code it calls" {
 
 `forecast` never mentions the unit, and still the temperatures follow it.
 
-The last argument of `provide` is a function, so `use` writes it more
-neatly: the rest of the block becomes the body.
+The last argument of `provide` is a function, so you can write the call more
+neatly with `use`: the rest of the block becomes the body.
 
 ```cheby
 import std::context
@@ -92,8 +92,8 @@ test "provide with use" {
 }
 ```
 
-Provides nest, and the innermost one wins. When it returns, the outer value is
-back:
+Calls to `provide` nest, and the innermost one wins. When it returns, the
+outer value is back:
 
 ```cheby
 import std::context
@@ -130,8 +130,8 @@ test "a fiber starts with its spawner's context" {
 }
 ```
 
-A value sent over a channel does not carry the sender's context, though. A
-worker fiber that was started before the value was provided reads its own
+A message sent over a channel does not carry the sender's context, though. A
+worker fiber that was started before the sender provided a value reads its own
 context, not the sender's.
 
 ## Capturing a context

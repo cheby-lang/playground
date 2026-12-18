@@ -1,8 +1,8 @@
 # Booleans
 
 A `Bool` is the answer to a yes-or-no question. It has exactly two values,
-`True` and `False`, written with a capital letter like every constructor in
-Cheby.
+`True` and `False`. They start with a capital letter, as every constructor
+does in Cheby. A later lesson explains constructors.
 
 ```cheby
 const lamp_is_on: Bool = True
@@ -98,8 +98,8 @@ test "&& before ||" {
 reads as `((age < 12) && (price == 0)) || (price == 10)`. When in doubt, add
 the parentheses yourself: they cost nothing and help the next reader.
 
-Comparisons do not chain. `0 < n < 10` is a compile error, which suggests
-`0 < n && n < 10` instead.
+Comparisons do not chain. `0 < n < 10` is a compile error, and its message
+suggests `0 < n && n < 10` instead.
 
 A condition too long for one line continues on the next line when that line
 starts with `&&` or `||`. `cheby fmt` breaks a long condition this way by
@@ -123,7 +123,7 @@ test "a condition over several lines" {
 ## Exactly one
 
 `!=` on two `Bool`s is `True` when exactly one of them is `True`, and `==`
-when both agree. No special operator is needed.
+is `True` when both agree. No special operator is needed.
 
 ```cheby
 test "exactly one of two" {

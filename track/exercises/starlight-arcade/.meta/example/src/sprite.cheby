@@ -60,8 +60,8 @@ pub fn round_trips(squeeze: fn(String) -> List<Run>, expand: fn(List<Run>) -> St
   assert expand(squeeze(pixels)) == pixels
 }
 
-/// A property: `squeeze` makes no empty run, and never two neighbouring runs of one pixel, from
-/// the rows of `rows`.
+/// A property over the rows of `rows`: `squeeze` makes no empty run, and never two
+/// neighbouring runs of one pixel.
 pub fn compact(squeeze: fn(String) -> List<Run>) {
   use <- property::check()
   let pixels = property::draw(rows())

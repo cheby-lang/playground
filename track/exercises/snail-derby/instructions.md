@@ -75,9 +75,9 @@ Write `progress`, which returns how far the snail had crawled at the end
 of each minute.
 
 The finish line is some centimetres from the start, always at least one.
-Write `finish_minute`, which returns the number of the minute, counted
-from 1, at the end of which the snail had first reached or passed the
-finish line, or `None` when it never got there.
+Write `finish_minute`, which returns the number of the first minute,
+counted from 1, by the end of which the snail had reached or passed the
+finish line. It returns `None` when the snail never got there.
 
 ```cheby
 assert derby::progress([3, 0, 5, 2]) == [3, 3, 8, 10]

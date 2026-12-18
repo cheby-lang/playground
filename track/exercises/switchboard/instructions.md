@@ -43,8 +43,9 @@ line within `patience`.
 
 The board grew. Before she sits down, Mrs. Okafor glances at the board to see
 whether any of its lights are on. Write `ringing`, which takes a list of lines
-and, without waiting at all, returns `Some` of what one ringing line has, or
-`None` when no line rings. A dead line counts as ringing: its light flickers.
+and, without waiting at all, returns `Some` with the `Signal` of one ringing
+line, or `None` when no line rings. A dead line counts as ringing: its light
+flickers.
 
 ## 5. A whole shift
 

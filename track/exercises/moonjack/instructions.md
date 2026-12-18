@@ -8,11 +8,11 @@ a referee.
 
 ## The cards
 
-A Moonjack deck has four suits, written with one letter: Moons `M`, Suns
-`S`, Comets `C` and Rockets `R`. The ranks are the numbers 2 to 10, the
-Jack `J`, the Queen `Q`, the King `K` and the Ace `A`. A card is written
-as its rank followed by its suit, such as `"QR"` for the Queen of Rockets
-or `"10M"` for the 10 of Moons.
+A Moonjack deck has four suits, each written with one letter: Moons `M`,
+Suns `S`, Comets `C` and Rockets `R`. The ranks are the numbers 2 to 10,
+the Jack `J`, the Queen `Q`, the King `K` and the Ace `A`. A card is
+written as its rank followed by its suit, such as `"QR"` for the Queen of
+Rockets or `"10M"` for the 10 of Moons.
 
 The stub has a placeholder `Card` type. Design it yourself: the tests only
 use the functions below, never the inside of a card.
@@ -40,13 +40,13 @@ Write `card_name`, which returns the full name of a card:
 ## Read a hand
 
 Write `parse_hand`, which reads cards separated by spaces, such as
-`"AS KR 6M"`. When any card is not a card, the whole hand is `None`. A hand
-with no cards is `Some` of an empty list.
+`"AS KR 6M"`. When any of them is not a card, the whole hand is `None`. A
+hand with no cards is `Some` of an empty list.
 
 ## Count a hand
 
-Write `hand_value`, which returns what a hand is worth, Aces counted by the
-rules above.
+Write `hand_value`, which returns what a hand is worth, with Aces counted
+by the rules above.
 
 ```text
 "KR 9M"     // 19

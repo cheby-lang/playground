@@ -4,7 +4,7 @@ import std::bigint
 
 /// `text` without spaces, in capital letters.
 pub fn tidy(text: String) -> String {
-  todo as "remove spaces, then capitals"
+  todo as "remove the spaces, then make the letters capitals"
 }
 
 /// The number that `text` stands for, each letter written as two digits.

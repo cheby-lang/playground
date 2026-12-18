@@ -1,8 +1,8 @@
 # Instructions
 
 On a stormy night, a bottle washes up on the beach of Gull Island. Inside is
-the treasure map of Captain Marrow, written as clues of paces from the spot
-where her rowing boat once landed. You decide to follow it.
+the treasure map of Captain Marrow. Its clues count paces from the spot
+where her rowing boat once landed. You decide to follow the map.
 
 The island is a grid. A position is a tuple `(x, y)` of paces east and north
 of the landing, so the landing itself is `(0, 0)`, and `(-2, 5)` is 2 paces
@@ -46,10 +46,11 @@ treasure::follow((0, 0), ("north", 5), ("east", 2))
 
 ## 4. Find the bearing
 
-Write `bearing`, which tells in which direction the second position lies
-seen from the first: `"north"`, `"south"`, `"east"` or `"west"`, or
-both joined by a `-`, north or south first, such as `"south-west"`. When
-the positions are the same, the bearing is `"here"`.
+Write `bearing`, which takes two positions and tells in which direction the
+second lies, seen from the first. The bearing is `"north"`, `"south"`,
+`"east"` or `"west"`, or two of them joined by a `-` with north or south
+first, such as `"south-west"`. When the positions are the same, the bearing
+is `"here"`.
 
 ```text
 treasure::bearing((0, 0), (3, 4))

@@ -13,7 +13,7 @@
 
 - `string::to_code_points` gives the characters one by one.
 - `int::parse_base(character, 36)` reads a digit or a letter as a number from 0 to 35,
-  so letters already give 10 to 35. It also accepts small letters, so check those out first.
+  so letters already give 10 to 35. It also accepts small letters, so reject those first.
 - Join the pieces into one long text of digits, then `bigint::parse` it.
 
 ## Task 3

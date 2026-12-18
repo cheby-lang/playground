@@ -29,9 +29,9 @@ SR13NOVA7 -> NOVA7SR13 -> 232431107282713 -> remainder 1, valid
 
 ## Issuing a code
 
-To issue a code for a hull, put `SR00` after the hull name, turn that into a number, and
-subtract its remainder by 97 from 98. The result, always between 2 and 98, written with two
-digits, is the check digits.
+To issue a code for a hull, put `SR00` after the hull name, turn that into a number, take
+the remainder when dividing by 97, and subtract it from 98. The result is always between 2
+and 98. Written with two digits, it gives the check digits.
 
 ```text
 NOVA7 -> NOVA7SR00 -> remainder 85 -> 98 - 85 = 13 -> SR13NOVA7
@@ -39,12 +39,13 @@ NOVA7 -> NOVA7SR00 -> remainder 85 -> 98 - 85 = 13 -> SR13NOVA7
 
 ## What to write
 
-1. `tidy` takes a code or a hull name as a pilot typed it, and removes every space and
-   makes every letter a capital.
-2. `to_number` turns text into its number, or `Err(Nil)` when the text is empty or holds a
-   character that is not a capital letter or a digit.
-3. `check_digits` gives the two check digits of a hull name, or `Err(Nil)` when it is not
-   one: when it is empty, or holds a character other than a capital letter or a digit.
+1. `tidy` takes a code or a hull name as a pilot typed it, removes every space and makes
+   every letter a capital.
+2. `to_number` turns text into its number, or gives `Err(Nil)` when the text is empty or
+   holds a character that is not a capital letter or a digit.
+3. `check_digits` gives the two check digits of a hull name. It gives `Err(Nil)` when the
+   text is not a hull name: when it is empty, or holds a character other than a capital
+   letter or a digit.
 4. `register` gives the code of a hull name, after tidying it, or `Err(Nil)` as
    `check_digits` does.
 5. `is_valid` tells whether a code is valid, after tidying it. A code must start with `SR`,

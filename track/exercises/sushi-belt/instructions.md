@@ -26,7 +26,8 @@ place_plates(belt, [tuna, salmon, eel])
 
 Write `take_plates`. It takes `count` plates off the belt, in the order they
 arrive, waiting for each one. When the belt has stopped and nothing is left on
-it, the diner gets what was there and stops waiting.
+it, the diner stops waiting, and `take_plates` returns the plates taken so
+far.
 
 ```text
 take_plates(belt, 2)
@@ -47,13 +48,13 @@ plate on the belt only when that needs no waiting, and returns a `Placement`:
 
 A diner in a hurry grabs a plate only if one is passing right now. Write
 `grab`, which returns `Some(plate)` when a plate waits on the belt and `None`
-otherwise, also when the belt has stopped.
+otherwise, even when the belt has stopped.
 
 ## 5. A whole dinner
 
 Now put it together. Write `dinner`, which runs an evening on a new belt of
 `slots` slots. The chef places every plate from a fiber of their own, and the
-diner, the body of the scope, takes plates off until the belt stops. It
+diner, the body of the scope, takes plates off until the belt stops. `dinner`
 returns the diner's plates, which should be every plate, in order.
 
 Think about how the diner knows that the chef has finished.

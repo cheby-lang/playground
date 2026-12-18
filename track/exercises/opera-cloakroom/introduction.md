@@ -1,6 +1,6 @@
 # State machines
 
-Most values in Cheby never change. A list you build stays that list, and a
+Values in Cheby never change. A list you build stays that list, and a
 function that "adds" to it returns a new one. Some things in a program do
 change, though: a queue that fibers share, a counter at two doors, a
 cloakroom that guests visit one after another. This lesson shows how such a
@@ -51,11 +51,13 @@ test "both doors share one count" {
 channel. That is what makes it a thing with an identity, rather than a value.
 
 While one operation holds the value, any other has to wait for it in
-`channel::receive`, so two operations never work on the same count. Notice
-also `let _ =` on the send that puts the value back. When an operation is the
-last use of the counter, the counter is dropped during that operation, with the
-channel's receiver. Nobody could ever take the value again, so the send fails
-and hands it back, and nothing is lost.
+`channel::receive`, so two operations never work on the same count.
+
+Notice the `let _ =` on the send that puts the value back. When an operation
+is the last use of the counter, the counter is dropped during that operation,
+with the channel's receiver. Nobody could ever take the value again, so the
+send fails and hands it back. `let _ =` throws that result away, and nothing
+is lost.
 
 ## Why example tests are not enough
 
@@ -155,8 +157,8 @@ test "the jukebox plays songs in the order they were queued" {
 }
 ```
 
-The model is far simpler than the thing it describes, a list of songs and four
-`case` arms, which is what makes it easy to trust.
+The model is a list of songs and four `case` arms, far simpler than the thing
+it describes. That is what makes it easy to trust.
 
 Make the real thing inside the case, after `property::check`, as the test
 above does. Each case then starts from a fresh jukebox, and a handle made
@@ -165,8 +167,8 @@ outside a case panics when a case uses it.
 ## When the machine finds a bug
 
 Say the jukebox had only two slots. The machine finds a sequence that shows
-it, and shrinks it: it removes commands, and simplifies the ones that are
-left, as long as the case still fails.
+the bug, and shrinks that sequence: it removes commands, and simplifies the
+ones that are left, as long as the case still fails.
 
 ```text
 ---- jukebox "the jukebox plays songs in the order they were queued" ----
@@ -199,13 +201,14 @@ interesting places.
 ## A value needs no machine
 
 A machine is for a thing with an identity, which you can only reach through its
-operations. To check a plain value against a model, such as a collection type
-of your own, you do not need one: draw a list of operations with `gen::list`
-and fold it over both the value and the model.
+operations. To check a plain value, such as a collection type of your own,
+against a model, you do not need a machine: draw a list of operations with
+`gen::list` and fold it over both the value and the model.
 
-`property::run_parallel(machine, 2, perform)` goes one step further: it runs
-commands from several fibers at once, and fails when no order of the commands
-explains the replies. That checks a thing that fibers share.
+`property::run_parallel(machine, 2, perform)` goes one step further than
+`run_sequential`: it runs commands from several fibers at once, and fails
+when no order of the commands explains the replies. That checks a thing that
+fibers share.
 
 ## Summary
 

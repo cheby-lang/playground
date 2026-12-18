@@ -21,7 +21,7 @@ export class Terminal {
     this.input = document.createElement("input");
     this.input.setAttribute("aria-label", "Input to the program");
     this.input.placeholder =
-      "the program reads a line: type it and press Enter (Ctrl+D ends the input)";
+      "The program waits for a line: type it and press Enter. Ctrl+D ends the input.";
     this.prompt.append(this.input);
     root.append(this.out, this.prompt);
     this.onLine = null;

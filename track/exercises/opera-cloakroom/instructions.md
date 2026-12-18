@@ -17,11 +17,11 @@ The real cloakroom is at the top of `src/cloakroom.cheby`, already written:
   when no coat hangs on that ticket.
 - `count_coats(room)` is the number of coats on the hooks.
 
-Your job is a model of it. The model's state is a `Model`, with the coats on
-the hooks as a list of `(ticket, coat)` pairs, oldest first. A guest's
-`Command` is `HandIn(coat)`, `Collect(ticket)` or `Count`, and the
-cloakroom's `Reply` is `Ticket(n)`, `Full`, `Coat(coat)`, `NoCoat` or
-`Coats(n)`.
+Your job is to write a model of it. The model's state is a `Model`: the
+number of hooks, the next ticket, and the coats on the hooks as a list of
+`(ticket, coat)` pairs, oldest first. A guest's `Command` is `HandIn(coat)`,
+`Collect(ticket)` or `Count`, and the cloakroom's `Reply` is `Ticket(n)`,
+`Full`, `Coat(coat)`, `NoCoat` or `Coats(n)`.
 
 ## 1. What the model expects
 
@@ -41,9 +41,9 @@ command:
 Write `commands`, the generator of the next command in a state:
 
 - Guests hand in coats of the `wardrobe`, and every coat of it comes up.
-- Guests collect tickets. Most of the time it is a ticket that holds a coat,
-  but sometimes it is any ticket from 1 to `next_ticket`, so a ticket already
-  collected, or the next one, which nobody has yet.
+- Guests collect coats. Most of the time the ticket holds a coat, but
+  sometimes it is any ticket from 1 to `next_ticket`. That includes tickets
+  already collected, and the next one, which nobody has yet.
 - Now and then, someone counts the coats.
 
 The tests look at 300 commands for a state. They expect hand-ins and collects
@@ -53,9 +53,9 @@ ticket that holds a coat, and none to name a ticket outside 1 to
 
 ## 3. The machine
 
-Write `machine`, the model of a cloakroom of a number of hooks as a
-`property::Machine`: its `start` with every hook free and the first ticket
-1, your `commands` and your `expect`.
+Write `machine`, which gives the model of a cloakroom with a given number of
+hooks as a `property::Machine`. Its `start` has every hook free and 1 as the
+next ticket, and its other fields are your `commands` and your `expect`.
 
 ## 4. Run a command
 

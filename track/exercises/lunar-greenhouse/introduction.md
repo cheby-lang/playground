@@ -81,8 +81,8 @@ test "every word is shouted" {
   without its module. It does not bring `list` itself. Importing a type this
   way, as in `import bakery::recipes::{Recipe}`, brings the type and its
   constructor. Use item imports for types and for a few names you use
-  everywhere. A qualified `list::map` says where a function comes from, which
-  helps the reader.
+  everywhere. Elsewhere, a qualified `list::map` says where a function comes
+  from, which helps the reader.
 
 An imported module's name is a name like any other, and Cheby never lets a name
 be bound twice. After `import bakery::recipes`, the line
@@ -143,9 +143,9 @@ module that writes `oven::is_sourdough(…)` gets a compile error.
 
 Choose the smallest level that works. `priv` tells the reader that nothing
 outside the module depends on the item, so it is safe to change. Cheby also
-warns about an unused `priv` item, and about an unused package-visible item
-that no module of the package uses, which finds dead code for you. A `pub`
-item never warns, because some other package may use it.
+warns about an unused `priv` item, and about a package-visible item that no
+module of the package uses, which finds dead code for you. A `pub` item
+never gets this warning, because some other package may use it.
 
 The level of a type also covers its constructors and fields:
 
@@ -172,7 +172,8 @@ the modules of a cycle.
 Split a program where its concerns split:
 
 - A type lives in the module that knows its rules, with the functions that
-  build and check it. Elsewhere, values of the type come from that module.
+  build and check it. Other modules get their values of the type from those
+  functions.
 - A module's name says what it is about, so its items need not repeat it:
   `recipes::flour_for`, not `recipes::recipe_flour_for`.
 - Helpers that only one module needs are `priv`.

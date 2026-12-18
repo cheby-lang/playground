@@ -1,9 +1,10 @@
 # Generics
 
-Some functions do not care what they hold. Swapping the two parts of a
-pair works the same for a pair of numbers, a pair of strings or a pair of
-anything else. Writing `swap_ints`, `swap_strings` and so on would be
-silly. **Generics** let you write the function once, for every type.
+Some functions do not care what type their values have. Swapping the two
+parts of a pair works the same for a pair of numbers, a pair of strings or
+a pair of anything else. Writing `swap_ints`, `swap_strings` and so on
+would be silly. **Generics** let you write the function once, for every
+type.
 
 ## Type parameters
 
@@ -23,11 +24,11 @@ test "one function, many types" {
 }
 ```
 
-`A` and `B` stand for whatever types the caller passes. At the first
-call, `A` is `Int` and `B` is `String`. At the second, they are `Bool`
-and `Float`. The caller never writes them: Cheby works them out from the
-arguments. Type parameters start with an upper-case letter, and short
-names such as `T`, `A` and `B` are the custom.
+`A` and `B` stand for the types of whatever the caller passes. At the
+first call, `A` is `Int` and `B` is `String`. At the second, they are
+`Bool` and `Float`. The caller does not have to write them: Cheby works
+them out from the arguments. Type parameters start with an upper-case
+letter, and short names such as `T`, `A` and `B` are the custom.
 
 You have been using generic code all along. `List<T>`, `Option<T>` and
 `Result<T, E>` are generic types, and `list::map`, `option::unwrap_or`
@@ -142,12 +143,12 @@ generic function.
 
 ## A glimpse of bounds
 
-Sometimes a generic function needs a little more than nothing, such as
-the ability to compare. `list::sort` is declared as
+Sometimes a generic function needs to know something about its type, such
+as how to put its values in order. `list::sort` is declared as
 `fn sort<T: ops::Compare>(xs: List<T>) -> List<T>`: the `: ops::Compare`
-is a **bound**, which says that `T` must be a type that can be compared.
-Bounds belong to Cheby's interfaces, which have a lesson of their own. In
-this exercise you will not need them.
+is a **bound**, which says that `T` must be a type whose values can be
+compared with `<`. Bounds belong to Cheby's interfaces, which have a
+lesson of their own. In this exercise you will not need them.
 
 ## Summary
 

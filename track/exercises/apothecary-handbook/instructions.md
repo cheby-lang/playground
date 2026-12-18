@@ -13,14 +13,15 @@ button shows it failing, as `doc to_drops 2` or `doc mix`.
 
 ## 1. Count the drops
 
-Write `to_drops`. Its examples are already written: they are the
-specification. Make them pass.
+Write `to_drops`. Its first example is already written: it is the
+specification. Make it pass.
 
 ## 2. Read an amount out loud
 
-Write `describe`. Its first example shows the rules: the flasks, then the
-spoons, then the drops, separated by `, `, with a part left out when it is
-zero, `1 drop` but `2 drops`, and `nothing` for no drops at all.
+Write `describe`. Its first example shows the rules. The flasks come first,
+then the spoons, then the drops, separated by `, `. A part that is zero is
+left out. One of a measure has no `s`: `1 drop` but `2 drops`. No drops at
+all is `nothing`.
 
 The second example asks a question: what does the shop say for 500 drops?
 Work it out by hand, and write the answer in place of the `todo`.

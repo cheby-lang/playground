@@ -3,7 +3,7 @@
 ## Task 1
 
 - `string::split(text, ":")` gives the parts. A `case` on the list with the
-  pattern `[hours, minutes]` takes exactly two.
+  pattern `[hours, minutes]` matches exactly two parts.
 - `int::parse` accepts a sign, as in `"+7"`, and any number of digits.
   `int::digits` is stricter: it gives the value of each digit, or an `Err`
   for any other character. A pattern `[tens, ones]` then demands two of them.
@@ -17,8 +17,8 @@
 
 ## Task 3
 
-- An inspection is a list of `assert` lines: `assert parser("00:00") ==
-Ok(0)`.
+- An inspection is a list of `assert` lines, such as
+  `assert parser("00:00") == Ok(0)`.
 - For each rule, check the last value that is allowed and the first one that
   is not: `"23:59"` and `"24:00"`, `"00:00"` too.
 - Use a time whose hours and minutes differ, such as `"01:02"`, to catch a

@@ -53,8 +53,8 @@ Write `packet_link`.
 
 ## 6. Read a search link
 
-The website's log records every search link. Write `read_search`, which takes a link back
-apart into the words and the page number. A link without a query, without a `q` or a
+The website's log records every search link. Write `read_search`, which splits a link back
+into the words and the page number. A link without a query, without a `q` or a
 `page`, with a page that is not a number, or with broken percent-encoding gives `Err(Nil)`.
 When a name appears twice, the first one counts.
 

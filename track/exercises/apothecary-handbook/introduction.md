@@ -23,15 +23,15 @@ pub fn clock_price(hands: Int) -> Int {
 }
 ```
 
-The first sentence of a doc comment is its summary, which lists of items show
-on their own, so make it say what the item is or does. More paragraphs can
-follow for the details.
+The first sentence of a doc comment is its summary. A list of items shows
+only that sentence, so make it say what the item is or does. More paragraphs
+can follow for the details.
 
 `cheby doc` reads these comments back. `cheby doc clocks::clock_price` prints
 the signature and the comment of one item, just as `cheby doc list::map` does
-for the standard library, and `cheby doc` with no argument writes HTML pages
-of every `pub` item of the package. Every `pub` item deserves a doc comment:
-it is the part of your code that other people use without reading its body.
+for the standard library. `cheby doc` with no argument writes HTML pages of
+every `pub` item of the package. Every `pub` item deserves a doc comment: it
+is the part of your code that other people use without reading its body.
 
 ## Examples that run
 

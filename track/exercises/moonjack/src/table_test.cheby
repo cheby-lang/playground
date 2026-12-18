@@ -24,12 +24,12 @@ fn card_texts() -> gen::Generator<String> {
   })
 }
 
-test "1. a queen and a ten read" {
+test "1. reads a queen and a ten" {
   assert option::is_some(table::parse_card("QR"))
   assert option::is_some(table::parse_card("10M"))
 }
 
-test "2. different cards read differently" {
+test "2. reads different cards differently" {
   assert table::parse_card("QR") != table::parse_card("QM")
   assert table::parse_card("QR") != table::parse_card("KR")
   assert table::parse_card("2C") == table::parse_card("2C")
@@ -46,7 +46,7 @@ test "3. things that are not cards" {
   assert table::parse_card("QRR") == None
 }
 
-test "4. every rank in every suit reads" {
+test "4. reads every rank in every suit" {
   use text <- property::for_all(card_texts())
   assert option::is_some(table::parse_card(text))
 }

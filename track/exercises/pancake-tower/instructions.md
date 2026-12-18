@@ -45,8 +45,8 @@ Write `size`, which returns how many items a stack holds.
 ## 5. Syrup for everyone
 
 Write `map`, which applies a function to every item and returns a stack
-of the results, in the same order. The result may hold another type
-than the original stack: a function from a plate number to a `String`
+of the results, in the same order. The new stack may hold a different
+type from the original: a function from a plate number to a `String`
 turns a `Stack<Int>` into a `Stack<String>`.
 
 ## 6. The spatula flip

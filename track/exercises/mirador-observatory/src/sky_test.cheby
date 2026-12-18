@@ -61,7 +61,7 @@ test "2. anything but digits is refused" {
   assert sky::parse_altitude("high") == Err("bad altitude: high")
 }
 
-test "2. any text reads by the same rules" {
+test "2. every text is read by the same rules" {
   use text <- property::for_all(gen::string_of("0123456789°.- x"))
   assert sky::parse_altitude(text) == altitude(text)
 }

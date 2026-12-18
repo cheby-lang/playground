@@ -29,9 +29,9 @@ garden::water_needed(7)
 
 ## 3. Count the trips to the tap
 
-Pip fills its tank once for each trip and only goes to the tap when there is
-water left to carry. Write `trips`, which returns how many trips Pip needs
-for a number of plants. A garden with no plants needs no trip.
+Pip fills its tank once on each trip, and it goes to the tap only when a
+plant still needs water. Write `trips`, which returns how many trips Pip
+needs for a number of plants. A garden with no plants needs no trip.
 
 ```text
 garden::trips(7)

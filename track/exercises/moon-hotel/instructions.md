@@ -19,17 +19,21 @@ The package has two modules. Write both.
 
 - `new(first, last)` makes a stay, or gives the first rule it breaks:
   `"a stay needs at least one night"` when `last` is not after `first`, then
-  `"the hotel opens on night 1"`, then `"the hotel closes after night 366"`.
+  `"the hotel opens on night 1"` when the stay starts too early, then
+  `"the hotel closes after night 366"` when it has a night after that.
 - `nights` counts the nights of a stay, and `contains` says whether a night is
   one of them.
-- `overlap(a, b)` is the nights that both stays share, as a stay, or `None`.
-- `without(a, b)` is what is left of `a` once the nights of `b` are taken out:
-  nothing, one stay, or two stays when `b` falls in the middle of `a`, in order.
+- `overlap(a, b)` is the nights that both stays share, as a stay, or `None`
+  when they share none.
+- `without(a, b)` is what is left of `a` once the nights of `b` are taken out,
+  as a list: no stay, one stay, or two stays in order when `b` falls in the
+  middle of `a`.
 
 ## `calendar`: the room's year
 
-A `Calendar` keeps its stays sorted by their first night, and never two that
-share a night. Two stays may meet, one leaving the morning the other arrives.
+A `Calendar` keeps its stays sorted by their first night, and no two of them
+share a night. Two stays may meet: one guest leaves on the morning the other
+arrives.
 
 - `empty()` is a year with nothing booked.
 - `book(calendar, wanted)` books a stay, or refuses with
@@ -42,7 +46,7 @@ share a night. Two stays may meet, one leaving the morning the other arrives.
 - `free_stays` lists the free nights as stays, in order, each as long as it
   can be. An empty year is one free stay, from night 1 to the morning of 367.
 - `longest_free` is the longest free stay, the earliest one when several are
-  as long, or `None` when every night is booked.
+  equally long, or `None` when every night is booked.
 
 Write `stay` first: `calendar` is much shorter when it leans on `overlap` and
 `without`.

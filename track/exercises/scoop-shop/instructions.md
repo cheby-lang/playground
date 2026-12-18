@@ -43,7 +43,7 @@ Pete reads every order back to the customer. Write `describe`:
 | `Shake(Strawberry)`                                          | `"a strawberry shake"`               |
 | `Water`                                                      | `"a glass of water"`                 |
 
-Only exactly one scoop is `"scoop"`. Every other number, zero included,
+Write `"scoop"` for a single scoop. Every other number, zero included,
 is `"scoops"`.
 
 ## 5. Sold out

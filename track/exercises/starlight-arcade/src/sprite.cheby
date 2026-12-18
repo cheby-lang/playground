@@ -32,8 +32,8 @@ pub fn round_trips(squeeze: fn(String) -> List<Run>, expand: fn(List<Run>) -> St
   todo as "for all rows of rows(), expanding the squeezed row gives it back"
 }
 
-/// A property: `squeeze` makes no empty run, and never two neighbouring runs of one pixel, from
-/// the rows of `rows`.
+/// A property over the rows of `rows`: `squeeze` makes no empty run, and never two
+/// neighbouring runs of one pixel.
 pub fn compact(squeeze: fn(String) -> List<Run>) {
   todo as "for all rows, every count is above 0 and neighbours differ"
 }

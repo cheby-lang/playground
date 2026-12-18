@@ -15,8 +15,8 @@ height of the water in centimetres. Write `tide_table`, which makes a
 sorted map from time to height out of those pairs.
 
 Write `next_tide`, which returns the first high tide at or after a time,
-as a pair of its time and height, or `None` when there is no later tide
-in the table.
+as a pair of its time and height, or `None` when the table has no such
+tide.
 
 Write `tides_between`, which returns every high tide at or after a start
 time and before an end time, in order.
@@ -54,6 +54,7 @@ When a ship docks, it gets a numbered berth, and the berth log records the
 ship and its berth. Captain Gale reads the log in the order the ships
 came in.
 
+- `empty_log` returns a log with no ship in it.
 - `arrive` records a ship at a berth. A ship that is already in the log
   has been moved to another berth: it keeps its place in the log with its
   new berth.

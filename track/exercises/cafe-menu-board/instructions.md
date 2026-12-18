@@ -23,6 +23,7 @@ menu::price(1200)
 
 ## Menu lines
 
+Write `menu_line`, which takes an item, its price in cents and a width.
 Each line of the menu is the item, then dots, then the price, exactly
 `width` characters long:
 
@@ -88,5 +89,6 @@ menu::special("Scone", 300, 20)
 // => "Today: Scone 3.00, now 2.40!"
 ```
 
-A discount of 0 is no special at all, just `"Today: Scone 3.00"`, and a
-discount of 100 or more makes the item `"Today: Scone 3.00, now free!"`.
+A discount of 0 is no special at all, so the line is just
+`"Today: Scone 3.00"`. A discount of 100 or more makes the item free:
+`"Today: Scone 3.00, now free!"`.
