@@ -8,11 +8,13 @@
 
 import * as compiler from "./compiler.mjs";
 import { Docs } from "./docs.mjs";
+import { labelShortcuts } from "./keys.mjs";
 import { Learn } from "./learn.mjs";
 import { Playground } from "./play.mjs";
 import { Workbench } from "./workbench.mjs";
 
 const $ = (id) => document.getElementById(id);
+labelShortcuts(document);
 const status = (text) => {
   $("status").textContent = text;
 };
@@ -58,6 +60,7 @@ async function route() {
   const arg = decodeURIComponent(rest.join("/"));
   const name = ["learn", "play", "docs"].includes(view) ? view : "learn";
   if (workbench.mode === "play" && name !== "play") playground.save();
+  if (workbench.mode === "exercise") learn.save();
   for (const section of document.querySelectorAll("main > .view")) section.hidden = true;
   for (const link of document.querySelectorAll("header nav a")) {
     link.classList.toggle("current", link.dataset.view === name);

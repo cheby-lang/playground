@@ -159,6 +159,25 @@ describe("the playground", () => {
     await page.close();
   });
 
+  test("asks before an example replaces an edited program", async () => {
+    const page = await open("#/play");
+    const asked = [];
+    page.on("dialog", (dialog) => {
+      asked.push(dialog.message());
+      dialog.dismiss();
+    });
+    await page.selectOption("#examples", "0");
+    assert.deepEqual(asked, []);
+    await page.evaluate(() => site.workbench.editor.replace("main.cheby", "// mine\n"));
+    await page.selectOption("#examples", "welcome");
+    assert.equal(asked.length, 1);
+    assert.equal(
+      await page.evaluate(() => site.workbench.editor.files()["main.cheby"]),
+      "// mine\n",
+    );
+    await page.close();
+  });
+
   test("goes to a definition in std", async () => {
     const page = await open("#/play");
     await page.click(".cm-content >> text=println >> nth=0");
@@ -214,6 +233,32 @@ describe("the track", () => {
       await page.close();
     },
   );
+});
+
+describe("an exercise", () => {
+  test("keeps its code when the learner leaves right after an edit", async () => {
+    const page = await open("#/learn/garden-robot");
+    await page.waitForFunction(() => site.workbench.editor.name === "garden_robot");
+    await page.evaluate(() => {
+      site.workbench.editor.replace("garden.cheby", "// mine\n");
+      location.hash = "#/learn/neon-signs";
+    });
+    await page.waitForFunction(() => site.workbench.editor.name === "neon_signs");
+    const saved = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("cheby.exercise.garden-robot")),
+    );
+    assert.equal(saved["garden.cheby"], "// mine\n");
+    await page.close();
+  });
+
+  test("hides the JS and MIR panels, which need a main", async () => {
+    const page = await open("#/learn/garden-robot");
+    await page.waitForFunction(() => site.workbench.editor.name === "garden_robot");
+    assert.equal(await page.isVisible("button[data-panel=js]"), false);
+    assert.equal(await page.isVisible("button[data-panel=mir]"), false);
+    assert.equal(await page.isVisible("#reset"), true);
+    await page.close();
+  });
 });
 
 describe("the docs", () => {

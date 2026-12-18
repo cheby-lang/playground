@@ -35,6 +35,7 @@ export class Learn {
     this.exercise = null;
     this.saveTimer = null;
     this.workbench.onTests = (done) => this.tested(done);
+    $("reset").onclick = () => this.reset();
   }
 
   async load() {
@@ -123,6 +124,7 @@ export class Learn {
       location.hash = "#/learn";
       return;
     }
+    this.save();
     this.exercise = exercise;
     this.workbench.place(slot, "exercise");
     const saved = read(CODE(slug), {});
@@ -257,29 +259,42 @@ export class Learn {
     };
     if (at > 0)
       footer.append(link(order[at - 1], `← ${this.track.exercises[order[at - 1]].title}`));
-    const reset = document.createElement("button");
-    reset.textContent = "Reset the code";
-    reset.onclick = () => {
-      if (!confirm("Start this exercise over? The starting code will replace your code.")) return;
-      write(CODE(this.exercise.slug), {});
-      this.enter(this.exercise.slug, this.workbench.root.parentElement);
-    };
-    footer.append(reset);
     if (at < order.length - 1)
       footer.append(link(order[at + 1], `${this.track.exercises[order[at + 1]].title} →`));
     return footer;
+  }
+
+  /** Starts the exercise over with its starting code, once the learner agrees. */
+  reset() {
+    if (this.workbench.mode !== "exercise" || this.exercise === null) return;
+    if (!confirm("Start this exercise over? The starting code will replace your code.")) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    write(CODE(this.exercise.slug), {});
+    this.enter(this.exercise.slug, this.workbench.root.parentElement);
   }
 
   /** Saves the exercise's code in this browser, a moment after the last edit. */
   changed() {
     if (this.workbench.mode !== "exercise" || this.exercise === null) return;
     clearTimeout(this.saveTimer);
-    const slug = this.exercise.slug;
-    const editable = this.exercise.editable;
-    this.saveTimer = setTimeout(() => {
-      const files = this.workbench.editor.files();
-      write(CODE(slug), Object.fromEntries(editable.map((name) => [name, files[name]])));
-    }, 400);
+    this.saveTimer = setTimeout(() => this.save(), 400);
+  }
+
+  /**
+   * Saves the code of the exercise in the editor now, if an edit is waiting
+   * to be saved. The page calls it before the editor shows another package,
+   * so the timer never saves one exercise's code as another's.
+   */
+  save() {
+    if (this.saveTimer === null) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    const exercise = this.exercise;
+    if (this.workbench.mode !== "exercise" || exercise === null) return;
+    if (this.workbench.editor.name !== exercise.package) return;
+    const files = this.workbench.editor.files();
+    write(CODE(exercise.slug), Object.fromEntries(exercise.editable.map((n) => [n, files[n]])));
   }
 
   /** After a run of the tests: progress, and a word on how it went by task. */
@@ -293,13 +308,23 @@ export class Learn {
       panel.prepend(summary);
       return;
     }
-    const own = done.results.filter((one) => !one.name.startsWith("doc "));
-    const tasks = new Map();
+    // The examples of doc comments are named `doc` or `doc <item>`, and the
+    // exercise's own tests `<task>. <what it checks>`.
+    const isDoc = (one) => one.name === "doc" || one.name.startsWith("doc ");
+    const own = done.results.filter((one) => !isDoc(one));
+    const docs = done.results.filter(isDoc);
+    const total = done.results.length;
+    const marks = new Map();
     for (const one of own) {
-      const task = /^(\d+)\./.exec(one.name)?.[1] ?? "?";
-      const ok = tasks.get(task) ?? true;
-      tasks.set(task, ok && one.failure === null);
+      const task = /^(\d+)\./.exec(one.name)?.[1];
+      const label = task === undefined ? "Other tests" : `Task ${task}`;
+      marks.set(label, (marks.get(label) ?? true) && one.failure === null);
     }
+    if (docs.length > 0)
+      marks.set(
+        "Doc examples",
+        docs.every((one) => one.failure === null),
+      );
     if (done.failed === 0 && own.length > 0) {
       this.mark(this.exercise.slug, "done");
       const order = this.order();
@@ -315,13 +340,13 @@ export class Learn {
       }
     } else if (this.exercise.kind === "concept") {
       summary.className = "test-summary failed";
-      const marks = [...tasks].map(
-        ([task, ok]) => `<span class="${ok ? "ok" : "no"}">Task ${task} ${ok ? "✓" : "✗"}</span>`,
+      const list = [...marks].map(
+        ([label, ok]) => `<span class="${ok ? "ok" : "no"}">${label} ${ok ? "✓" : "✗"}</span>`,
       );
-      summary.innerHTML = `${done.passed} of ${own.length} tests pass. ${marks.join(" ")}`;
+      summary.innerHTML = `${done.passed} of ${total} tests pass. ${list.join(" ")}`;
     } else {
       summary.className = "test-summary failed";
-      summary.textContent = `${done.passed} of ${own.length} tests pass.`;
+      summary.textContent = `${done.passed} of ${total} tests pass.`;
     }
     panel.prepend(summary);
   }

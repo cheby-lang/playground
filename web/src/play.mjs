@@ -2,8 +2,10 @@
 // language's conformance suite, share links and autosave.
 //
 // What it shows first: the package of a share link, else the one saved in
-// this browser, else the first example.
+// this browser, else the welcome program. Loading another package over one
+// the reader has edited asks first.
 
+import { keys } from "./keys.mjs";
 import { decode, encode } from "./share.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +13,7 @@ const SAVED = "cheby.playground";
 
 const WELCOME = `//! Welcome to the Cheby playground.
 //!
-//! Edit this program and press Run, or Ctrl+Enter. Hover a name to see its
+//! Edit this program and press Run, or ${keys("Ctrl+Enter")}. Hover a name to see its
 //! type and documentation, and press F12 to go to its definition. The
 //! examples above show more of the language, and Learn teaches it.
 
@@ -43,21 +45,40 @@ export class Playground {
     this.hooks = hooks;
     this.loaded = false;
     this.saveTimer = null;
+    // The package as it was loaded, to tell whether the reader has edited it.
+    this.pristine = null;
     const select = $("examples");
-    select.append(new Option("Examples…", ""));
+    select.append(new Option("Examples…", ""), new Option("Welcome: the planets", "welcome"));
     for (const [i, example] of examples.entries()) {
       select.append(new Option(title(example.name), String(i)));
     }
     select.onchange = () => {
-      if (select.value === "") return;
-      this.loadExample(Number(select.value));
+      const value = select.value;
       select.value = "";
+      if (value === "" || !this.mayReplace()) return;
+      if (value === "welcome") this.loadWelcome();
+      else this.loadExample(Number(value));
     };
     $("share").onclick = () => this.share();
     $("new").onclick = () => {
-      if (confirm("Start over with an empty program? It will replace your current one."))
-        this.loadState(welcome());
+      if (this.mayReplace()) this.loadWelcome();
     };
+  }
+
+  /**
+   * Whether the editor holds work that loading another package would lose:
+   * changes to the package loaded, or a package that is not the welcome
+   * program or an example, such as the one saved in this browser.
+   */
+  edited() {
+    const files = this.workbench.editor.files();
+    if (this.pristine !== null) return !sameFiles(files, this.pristine);
+    return ![welcome(), ...this.examples].some((stock) => sameFiles(files, stock.files));
+  }
+
+  /** Asks before replacing a package the reader has edited; true to go on. */
+  mayReplace() {
+    return !this.edited() || confirm("Replace your program? Your changes to it will be lost.");
   }
 
   /** Shows the playground, with the package of `payload` if there is one. */
@@ -67,15 +88,28 @@ export class Playground {
     if (payload && state === null)
       this.hooks.status("this link holds no program that the page can read");
     if (state !== null) {
-      this.loadState(state);
-      return;
+      // The link replaces the program saved in this browser once loaded:
+      // ask first, unless that is the welcome program or the same one.
+      const mine = saved();
+      const keep =
+        mine !== null &&
+        !sameFiles(mine.files, welcome().files) &&
+        !sameFiles(mine.files, state.files) &&
+        !confirm("Open the shared program? It will replace the program saved in this browser.");
+      if (!keep) {
+        this.loadState(state);
+        this.save();
+        return;
+      }
+      this.hooks.status("kept your program; the shared one was not opened");
     }
     if (this.loaded && this.workbench.editor.name === this.current?.package) {
       // Back from an exercise: the playground's package again.
-      this.loadState(this.current);
+      this.loadState(this.current, false);
       return;
     }
-    this.loadState(saved() ?? welcome());
+    const mine = saved();
+    this.loadState(mine ?? welcome(), mine === null);
   }
 
   /** The package and its input, as saved and shared. */
@@ -89,15 +123,23 @@ export class Playground {
     };
   }
 
-  loadState(state) {
+  /** Loads `state`; `pristine` when it is not the reader's own work. */
+  loadState(state, pristine = true) {
     this.loaded = true;
     this.current = state;
+    this.pristine = pristine ? { ...state.files } : null;
     this.workbench.editor.load(validName(state.package), state.files, { first: "main.cheby" });
     $("stdin").value = state.stdin ?? "";
     $("args").value = state.args ?? "";
     $("env").value = state.env ?? "";
     this.workbench.program = null;
     this.workbench.terminal.clear();
+  }
+
+  loadWelcome() {
+    this.loadState(welcome());
+    this.save();
+    this.hooks.status("loaded the welcome program");
   }
 
   loadExample(index) {
@@ -147,6 +189,12 @@ function saved() {
     return null;
   }
 }
+
+/** Whether two packages' files, by name under src/, are the same. */
+const sameFiles = (a, b) => {
+  const names = Object.keys(a);
+  return names.length === Object.keys(b).length && names.every((name) => a[name] === b[name]);
+};
 
 /** A package name the compiler takes (D-008): lowercase, digits and _. */
 const validName = (name) =>

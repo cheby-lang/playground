@@ -8,8 +8,9 @@
   exercise starts with a lesson. Its tests run in the page, and your code and
   progress stay in your browser.
 - **Playground**: a package of several modules with highlighting, hover,
-  completion, go to definition, format on Ctrl+S, interactive standard input,
-  share links, and views of the JS and the MIR that the compiler makes.
+  completion, go to definition, format on Ctrl+S (⌘S on a Mac), interactive
+  standard input, share links, and views of the JS and the MIR that the
+  compiler makes.
 - **Docs**: the documentation of the standard library.
 
 The compiler, the formatter and the language server run as WebAssembly in a

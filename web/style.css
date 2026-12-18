@@ -243,12 +243,14 @@ main {
   flex-wrap: wrap;
 }
 
-.toolbar .play-only {
+.toolbar .play-only,
+.toolbar .exercise-only {
   display: contents;
 }
 
 .workbench[data-mode="exercise"] .play-only,
-.workbench[data-mode="exercise"] #run {
+.workbench[data-mode="exercise"] #run,
+.workbench:not([data-mode="exercise"]) .exercise-only {
   display: none;
 }
 
