@@ -6,18 +6,23 @@
 // The server evaluates no constant (D-2458): after an edit, the page runs
 // `check`, which does, and draws the errors of constants under their names.
 
-import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
+import { Compartment, EditorState, Prec, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, hoverTooltip, keymap } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
 import { LSPClient, LSPPlugin, Workspace, languageServerExtensions } from "@codemirror/lsp-client";
-import { oneDarkHighlightStyle, oneDarkTheme } from "@codemirror/theme-one-dark";
-import { syntaxHighlighting } from "@codemirror/language";
 import { basicSetup } from "codemirror";
 import * as compiler from "./compiler.mjs";
-import { treeSitterHighlighting } from "./highlight.mjs";
+import { highlightAll, treeSitterHighlighting } from "./highlight.mjs";
+import { chebyLanguageData, theme } from "./theme.mjs";
 
 const ROOT = "file:///work/src/";
+
+/**
+ * How long the client waits for the language server's answer. The server
+ * shares its worker with checks and builds, so an answer can wait for one.
+ */
+const LSP_TIMEOUT_MS = 15_000;
 
 /** The codes that only the back end reports, which the language server does not. */
 const BACK_END = new Set(["E0069", "E0075", "E0076", "E0077", "E0078", "E0081"]);
@@ -167,7 +172,8 @@ class PageWorkspace extends Workspace {
 
 /**
  * The editor in `root`, with its tabs in `tabsRoot`. `on` has `change()`,
- * after each edit, `run()`, `test()` and `format()`, the shortcuts.
+ * after each edit, `run()`, `test()` and `format()`, the shortcuts, and
+ * `lsp(state)`, the language server's state: connecting, ready or failed.
  */
 export class PackageEditor {
   constructor(root, tabsRoot, on) {
@@ -185,21 +191,62 @@ export class PackageEditor {
     this.dark = false;
     this.client = new LSPClient({
       rootUri: "file:///work",
+      timeout: LSP_TIMEOUT_MS,
       extensions: languageServerExtensions(),
       workspace: (client) => new PageWorkspace(client, this),
     });
     this.view = new EditorView({ parent: root });
     this.checkTimer = null;
     this.checkVersion = 0;
-    compiler.onRestart(() => {
-      this.client.disconnect();
+    // Each connection's number: the answers of an older one are ignored.
+    this.connection = 0;
+    this.lspState = null;
+    compiler.onRestart(() => this.reconnect());
+    // The examples in the language server's popups, highlighted as the
+    // editor highlights Cheby.
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof Element && node.querySelector("code")) highlightPopup(node);
+        }
+      }
+    }).observe(this.view.dom, { childList: true, subtree: true });
+  }
+
+  /**
+   * Connects the language server once the compiler has loaded. Its first
+   * request waits for nothing else then, so a slow first download cannot
+   * time it out, and the package is in /work before the server first reads
+   * it.
+   */
+  connect() {
+    const connection = ++this.connection;
+    const current = () => connection === this.connection;
+    this.setLsp("connecting");
+    compiler.ready.then((reply) => {
+      if (!current()) return;
+      if (!reply.ok) {
+        this.setLsp("failed");
+        return;
+      }
       this.sync();
       this.client.connect(compiler.transport);
+      this.client.initializing.then(
+        () => current() && this.setLsp("ready"),
+        () => current() && this.setLsp("failed"),
+      );
     });
   }
 
-  connect() {
-    this.client.connect(compiler.transport);
+  /** Connects the language server again, as after the compiler restarts. */
+  reconnect() {
+    if (this.client.connected) this.client.disconnect();
+    this.connect();
+  }
+
+  setLsp(state) {
+    this.lspState = state;
+    this.on.lsp?.(state);
   }
 
   has(name) {
@@ -242,12 +289,20 @@ export class PackageEditor {
           indentWithTab,
         ]),
         basicSetup,
-        this.theme.of(this.dark ? [oneDarkTheme, syntaxHighlighting(oneDarkHighlightStyle)] : []),
+        this.theme.of(theme(this.dark)),
         EditorState.tabSize.of(2),
         EditorView.lineWrapping,
         EditorState.readOnly.of(readOnly),
         EditorView.editable.of(!readOnly),
-        cheby ? [treeSitterHighlighting, constErrors, constErrorTooltip] : javascript(),
+        cheby
+          ? [
+              treeSitterHighlighting,
+              chebyLanguageData,
+              Prec.high(keymap.of([{ key: "Mod-/", run: toggleLineComments }])),
+              constErrors,
+              constErrorTooltip,
+            ]
+          : javascript(),
         cheby ? this.client.plugin(uri, "cheby") : [],
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -323,10 +378,10 @@ export class PackageEditor {
 
   setDark(dark) {
     this.dark = dark;
-    const theme = dark ? [oneDarkTheme, syntaxHighlighting(oneDarkHighlightStyle)] : [];
+    const effects = this.theme.reconfigure(theme(dark));
     this.save();
     for (const [name, state] of this.states) {
-      this.states.set(name, state.update({ effects: this.theme.reconfigure(theme) }).state);
+      this.states.set(name, state.update({ effects }).state);
     }
     if (this.current !== null) this.view.setState(this.states.get(this.current));
   }
@@ -448,4 +503,51 @@ export class PackageEditor {
       else this.states.set(name, state.update({ effects }).state);
     }
   }
+}
+
+/**
+ * Highlights the code of a language server's popup: its examples, which are
+ * Cheby, and its signatures. A block that names no language is Cheby too.
+ */
+function highlightPopup(root) {
+  for (const code of root.querySelectorAll("pre > code:not([class])")) {
+    code.classList.add("language-cheby");
+  }
+  highlightAll(root);
+}
+
+/** A line that is commented out: `//` not followed by `/` or `!`, which make a doc comment. */
+const COMMENTED = /^(\s*)\/\/(?![/!]) ?/;
+
+/**
+ * Mod-/ in Cheby: comments the selected lines out with `// `, or, when
+ * every one that is not blank already is, uncomments them. A doc comment,
+ * `///` or `//!`, counts as code, so it is commented out as `// ///`
+ * rather than broken into `/`.
+ */
+function toggleLineComments(view) {
+  const { state } = view;
+  if (state.readOnly) return false;
+  const lines = new Map();
+  for (const range of state.selection.ranges) {
+    const first = state.doc.lineAt(range.from).number;
+    let last = state.doc.lineAt(range.to).number;
+    // A selection that ends at the start of a line leaves that line out.
+    if (last > first && range.to === state.doc.line(last).from) last -= 1;
+    for (let n = first; n <= last; n++) lines.set(n, state.doc.line(n));
+  }
+  const code = [...lines.values()].filter((line) => line.text.trim() !== "");
+  if (code.length === 0) return false;
+  const changes = [];
+  if (code.every((line) => COMMENTED.test(line.text))) {
+    for (const line of code) {
+      const m = COMMENTED.exec(line.text);
+      changes.push({ from: line.from + m[1].length, to: line.from + m[0].length });
+    }
+  } else {
+    const indent = Math.min(...code.map((line) => /^\s*/.exec(line.text)[0].length));
+    for (const line of code) changes.push({ from: line.from + indent, insert: "// " });
+  }
+  view.dispatch(state.update({ changes, scrollIntoView: true, userEvent: "comment" }));
+  return true;
 }

@@ -5,8 +5,6 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { javascript } from "@codemirror/lang-javascript";
-import { oneDarkHighlightStyle, oneDarkTheme } from "@codemirror/theme-one-dark";
-import { syntaxHighlighting } from "@codemirror/language";
 import { basicSetup } from "codemirror";
 import * as compiler from "./compiler.mjs";
 import { PackageEditor } from "./editor.mjs";
@@ -14,11 +12,15 @@ import * as runner from "./runner.mjs";
 import { download, zip } from "./share.mjs";
 import { Terminal } from "./terminal.mjs";
 import { report } from "./testreport.mjs";
+import { theme } from "./theme.mjs";
 
 const $ = (id) => document.getElementById(id);
 
 export class Workbench {
-  /** `hooks` has `status(text)` and `change()`, after each edit. */
+  /**
+   * `hooks` has `status(text)`, `change()`, after each edit, and
+   * `lsp(state)`, the language server's state.
+   */
   constructor(hooks) {
     this.hooks = hooks;
     this.root = $("workbench");
@@ -32,6 +34,7 @@ export class Workbench {
       run: () => (this.mode === "play" ? this.run() : this.test()),
       test: () => this.test(),
       format: () => this.formatAll(),
+      lsp: (state) => this.hooks.lsp?.(state),
     });
     this.terminal = new Terminal($("panel-output"), (file, line, column) =>
       this.editor.goTo(file, line, column),
@@ -93,7 +96,7 @@ export class Workbench {
       EditorState.readOnly.of(true),
       EditorView.editable.of(false),
       language,
-      this.dark ? [oneDarkTheme, syntaxHighlighting(oneDarkHighlightStyle)] : [],
+      theme(this.dark),
     ];
     const state = EditorState.create({ doc: text, extensions });
     if (view) view.setState(state);
@@ -222,9 +225,11 @@ export class Workbench {
     const rows = built.tests.map((test) => {
       const row = document.createElement("li");
       row.className = "test pending";
-      row.innerHTML = `<span class="mark" aria-hidden="true"></span><span class="name"></span>`;
-      row.querySelector(".name").textContent = test.name;
-      row.title = `${test.module} "${test.name}"`;
+      row.innerHTML = `<span class="mark" aria-hidden="true"></span><button class="name"></button>`;
+      const name = row.querySelector(".name");
+      name.textContent = test.name;
+      name.title = `${test.module} "${test.name}": show it in the editor`;
+      name.onclick = () => this.showTest(test);
       list.append(row);
       return row;
     });
@@ -272,6 +277,24 @@ export class Workbench {
     return done;
   }
 
+  /**
+   * Shows the test block of `test`, `{ module, name }`, in the editor. A
+   * doc example shows the start of its module.
+   */
+  showTest(test) {
+    const file = moduleFile(this.editor.name, test.module);
+    const text = this.editor.files()[file];
+    if (text === undefined) return;
+    const quoted = JSON.stringify(test.name);
+    const lines = text.split("\n");
+    const at = lines.findIndex((line) => /^\s*test\s/.test(line) && line.includes(quoted));
+    if (at < 0) {
+      this.editor.goTo(file, 1, 1);
+      return;
+    }
+    this.editor.goTo(file, at + 1, lines[at].indexOf("test") + 1);
+  }
+
   stop() {
     runner.stop();
     if (compiler.isCompiling()) compiler.restart("stopped, and the compiler was restarted\n");
@@ -298,6 +321,16 @@ export class Workbench {
     download(zip(files), `${name}.zip`);
   }
 }
+
+/**
+ * The file under src/ of the module `module` of the package `name`:
+ * `garden` is main.cheby and `garden::shapes::circle` shapes/circle.cheby.
+ */
+const moduleFile = (name, module) => {
+  const path = module.split("::");
+  if (path[0] === name) path.shift();
+  return path.length === 0 ? "main.cheby" : `${path.join("/")}.cheby`;
+};
 
 const ms = (t) => (t >= 1000 ? `${(t / 1000).toFixed(1)} s` : `${t.toFixed(0)} ms`);
 const commented = (text) =>
