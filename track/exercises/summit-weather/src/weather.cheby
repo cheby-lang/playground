@@ -1,0 +1,26 @@
+//! Turns the readings of the weather station on Mount Brisk into words.
+
+/// The word for a wind of `speed` kilometres per hour.
+pub fn wind_word(speed: Int) -> String {
+  todo as "a case without a subject, from the lowest speed up"
+}
+
+/// The sky that the weather code `code` stands for.
+pub fn sky(code: Int) -> String {
+  todo as "literal patterns, joined with |"
+}
+
+/// What falls from the sky, if anything.
+pub fn precipitation(wet: Bool, freezing: Bool) -> String {
+  todo as "a case on both Bools"
+}
+
+/// Whether the summit trail is open, given the sky code and the wind speed.
+pub fn trail(code: Int, speed: Int) -> String {
+  todo as "two subjects, alternatives and guards"
+}
+
+/// The bulletin for the sky code `code` and the wind speed `speed`.
+pub fn bulletin(code: Int, speed: Int) -> String {
+  todo as "name the words, then put them in a string"
+}

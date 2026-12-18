@@ -1,0 +1,65 @@
+//! The till of Wool and Wick, a shop of yarn and candles.
+
+/// Something the shop sells.
+pub type Product {
+  /// The short code of the product, such as `"YRN-RED"`.
+  sku: String,
+  name: String,
+  /// The price of one, in pence.
+  price: Int,
+  /// How many the shop has.
+  stock: Int,
+}
+
+/// Everything the shop sells.
+pub type Shelf = List<Product>
+
+/// A product's code and how many of it a customer wants.
+pub type Line = (String, Int)
+
+/// What a customer wants to buy.
+pub type Basket = List<Line>
+
+/// What can go wrong at the till.
+pub type OrderError {
+  EmptyBasket,
+  UnknownProduct(String),
+  NotEnough { sku: String, wanted: Int, available: Int },
+  UnknownCode(String),
+  CodeNotValid(String),
+}
+
+/// A price in pence, written in pounds, such as `"£3.40"`.
+pub fn format_price(pence: Int) -> String {
+  todo as "pounds, a dot, and two digits of pence"
+}
+
+/// The product with the code `sku`.
+pub fn find(shelf: Shelf, sku: String) -> Option<Product> {
+  todo as "find the product by its code"
+}
+
+/// The basket with one line per product.
+pub fn combine(basket: Basket) -> Basket {
+  todo as "merge the lines of the same product"
+}
+
+/// The price of a basket before any discount.
+pub fn subtotal(shelf: Shelf, basket: Basket) -> Result<Int, OrderError> {
+  todo as "combine, check and add up"
+}
+
+/// `amount` after the discount code `code`.
+pub fn apply_code(amount: Int, code: String) -> Result<Int, OrderError> {
+  todo as "one case per code"
+}
+
+/// The shelf after the sale, and the price to pay.
+pub fn checkout(shelf: Shelf, basket: Basket, code: String) -> Result<(Shelf, Int), OrderError> {
+  todo as "price, discount, then take the stock out"
+}
+
+/// The names of the products with less than `minimum` in stock, the emptiest first.
+pub fn restock(shelf: Shelf, minimum: Int) -> List<String> {
+  todo as "filter, sort, and name"
+}

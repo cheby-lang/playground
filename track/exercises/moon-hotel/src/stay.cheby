@@ -1,0 +1,33 @@
+//! A stay at the Moon Hotel: the nights from a check-in to its check-out.
+
+/// The nights from `first` up to, but not including, `last`: the guest checks in on night `first`
+/// and leaves on the morning after night `last - 1`.
+pub type Stay {
+  first: Int,
+  last: Int,
+}
+
+/// A stay from night `first` to the morning of `last`, within the hotel's year of nights 1 to 366.
+pub fn new(first: Int, last: Int) -> Result<Stay, String> {
+  todo as "check the three rules, in order"
+}
+
+/// The number of nights of `stay`.
+pub fn nights(stay: Stay) -> Int {
+  todo as "the nights from first to last"
+}
+
+/// Whether `stay` includes night `night`.
+pub fn contains(stay: Stay, night: Int) -> Bool {
+  todo as "night is in first to last, last left out"
+}
+
+/// The nights that `a` and `b` share, or `None` when they share none.
+pub fn overlap(a: Stay, b: Stay) -> Option<Stay> {
+  todo as "the later first night and the earlier last"
+}
+
+/// The nights of `a` that are not nights of `b`: no stay, one, or two, in order.
+pub fn without(a: Stay, b: Stay) -> List<Stay> {
+  todo as "the part before the overlap and the part after it"
+}

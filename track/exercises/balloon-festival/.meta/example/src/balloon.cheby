@@ -1,0 +1,45 @@
+//! The calculator that a balloon pilot takes up in the basket.
+
+import std::float
+import std::int
+
+/// The volume in cubic metres of a spherical envelope of `radius` metres.
+pub fn envelope_volume(radius: Float) -> Float {
+  4.0 / 3.0 * float::pi * radius * radius * radius
+}
+
+/// How many passengers an envelope of `volume` cubic metres can carry.
+pub fn passengers(volume: Float) -> Int {
+  let spare = volume * 0.25 - 150.0
+  case float::floor(spare / 85.0) {
+    Ok(count) => int::max(count, 0)
+    Err(_) => 0
+  }
+}
+
+/// The price of a ride of `minutes` minutes.
+pub fn fare(minutes: Int) -> Float {
+  12.0 + float::from_int(minutes) * 2.5
+}
+
+/// The text of a ticket's price.
+pub fn price_tag(amount: Float) -> String {
+  let shown = float::to_fixed(amount, 2)
+  "{shown} crowns"
+}
+
+/// An altitude of `metres` metres in whole feet, or 0 for a broken altimeter.
+pub fn feet(metres: Float) -> Int {
+  case float::round(metres / 0.3048) {
+    Ok(whole) => whole
+    Err(_) => 0
+  }
+}
+
+/// The metres climbed per minute from `start` to `end` in `minutes` minutes.
+pub fn climb_rate(start: Float, end: Float, minutes: Int) -> Float {
+  case minutes {
+    0 => 0.0
+    _ => (end - start) / float::from_int(minutes)
+  }
+}

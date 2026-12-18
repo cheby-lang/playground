@@ -1,0 +1,68 @@
+//! The controller of the lighthouse on Gull Rock.
+
+import std::int
+import std::list
+import std::option
+import std::string
+
+/// A signal from the harbour radio.
+pub type Signal {
+  Dusk,
+  Dawn,
+  Fog,
+}
+
+/// The lamps of the lighthouse and the length of wick each needs, in millimetres.
+pub const lamps: List<(String, Int)> = [("main", 120), ("spare", 80), ("storm", 150)]
+
+/// Reads one word from the radio.
+pub fn parse_signal(word: String) -> Result<Signal, String> {
+  case word {
+    "dusk" => Ok(Dusk)
+    "dawn" => Ok(Dawn)
+    "fog" => Ok(Fog)
+    _ => Err("unknown signal: {word}")
+  }
+}
+
+/// The colour of the beam in `sector`, from 0 to 3.
+pub fn sector_colour(sector: Int) -> String {
+  case sector {
+    0 => "white"
+    1 => "red"
+    2 => "white"
+    3 => "green"
+    _ => panic as "no sector {sector}"
+  }
+}
+
+/// The colour of the beam at a bearing of `degrees`, which may be any number.
+pub fn colour_at(degrees: Int) -> String {
+  let bearing = int::modulo(degrees, 360)
+  sector_colour(bearing / 90)
+}
+
+/// How many times the lamp turns in `minutes` minutes.
+pub fn rotations(minutes: Int) -> Int {
+  assert minutes >= 0 as "minutes cannot be negative"
+  minutes * 4
+}
+
+/// The length of wick that the lamp called `name` needs.
+pub fn wick_length(name: String) -> Int {
+  lamps
+  |> list::find_map(_, fn(lamp) {
+    let (lamp_name, wick) = lamp
+    case lamp_name == name {
+      True => Some(wick)
+      False => None
+    }
+  })
+  |> option::expect(_, "no lamp called {name}")
+}
+
+/// The time at the start of a logbook entry.
+pub fn entry_time(entry: String) -> String {
+  let assert Some((time, _)) = string::split_once(entry, " ") as "entry without a time: {entry}"
+  time
+}

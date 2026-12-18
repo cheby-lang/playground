@@ -1,0 +1,9 @@
+slug = "lunar-greenhouse"
+title = "Lunar Greenhouse"
+kind = "concept"
+blurb = "Split a gardener's planner into two modules, and learn imports and visibility."
+concepts = ["modules"]
+prerequisites = ["records", "result", "lists", "string-processing", "sorting"]
+difficulty = 2
+editable = ["src/plants.cheby", "src/planner.cheby"]
+tests = ["src/planner_test.cheby"]

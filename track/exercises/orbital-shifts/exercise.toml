@@ -1,0 +1,9 @@
+slug = "orbital-shifts"
+title = "Orbital Shifts"
+kind = "concept"
+blurb = "Keep the clocks of a space station: spans of time, timestamps, stopwatches, timeouts and races."
+concepts = ["time"]
+prerequisites = ["fibers", "result", "option", "strings"]
+difficulty = 3
+editable = ["src/station.cheby"]
+tests = ["src/station_test.cheby"]

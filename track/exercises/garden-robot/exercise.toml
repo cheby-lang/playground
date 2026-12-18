@@ -1,0 +1,9 @@
+slug = "garden-robot"
+title = "Garden Robot"
+kind = "concept"
+blurb = "Help a small robot water a community garden, and learn functions, numbers and constants."
+concepts = ["basics"]
+prerequisites = []
+difficulty = 1
+editable = ["src/garden.cheby"]
+tests = ["src/garden_test.cheby"]

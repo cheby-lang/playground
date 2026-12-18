@@ -1,0 +1,9 @@
+slug = "abyss-probe"
+title = "Abyss Probe"
+kind = "practice"
+blurb = "Decode the binary packets of a deep-sea probe, and catch every one the ocean garbled."
+concepts = ["bytes-and-encodings", "fixed-width-integers", "variants", "result"]
+prerequisites = ["bytes-and-encodings", "fixed-width-integers", "variants", "result", "recursion"]
+difficulty = 4
+editable = ["src/probe.cheby"]
+tests = ["src/probe_test.cheby"]

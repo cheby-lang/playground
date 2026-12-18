@@ -1,0 +1,81 @@
+//! The program runner of Big Bertha, the snowplough of Frostholm.
+
+/// Where the plough is facing.
+pub type Heading {
+  North,
+  East,
+  South,
+  West,
+}
+
+/// One instruction of a program.
+pub type Command {
+  Forward,
+  Left,
+  Right,
+  BladeDown,
+  BladeUp,
+}
+
+/// The snowplough and what it has done so far.
+pub type Plough {
+  position: (Int, Int),
+  heading: Heading,
+  blade_down: Bool,
+  /// The corners cleared so far, in the order they were first cleared.
+  cleared: List<(Int, Int)>,
+}
+
+/// The town: its size, and the corners where cars are parked.
+pub type Town {
+  width: Int,
+  height: Int,
+  cars: List<(Int, Int)>,
+}
+
+/// Why a program stopped.
+pub type PloughError {
+  UnknownCommand { character: String, at: Int },
+  OffMap(Int, Int),
+  Crash(Int, Int),
+}
+
+/// A plough at `position`, facing north, with its blade up.
+pub fn start(position: (Int, Int)) -> Plough {
+  todo as "build the plough"
+}
+
+/// The heading a quarter turn to the left.
+pub fn turn_left(heading: Heading) -> Heading {
+  todo as "one arm per heading"
+}
+
+/// The heading a quarter turn to the right.
+pub fn turn_right(heading: Heading) -> Heading {
+  todo as "one arm per heading"
+}
+
+/// The corner one step from `position` towards `heading`.
+pub fn ahead(position: (Int, Int), heading: Heading) -> (Int, Int) {
+  todo as "move one step"
+}
+
+/// The commands of a program such as `"DFF RFF"`.
+pub fn parse(program: String) -> Result<List<Command>, PloughError> {
+  todo as "read every character, skipping spaces"
+}
+
+/// The plough after one command.
+pub fn step(plough: Plough, town: Town, command: Command) -> Result<Plough, PloughError> {
+  todo as "carry out the command"
+}
+
+/// The plough after the whole program, or the first error.
+pub fn run(plough: Plough, town: Town, program: String) -> Result<Plough, PloughError> {
+  todo as "parse, then step through every command"
+}
+
+/// One line about how the program went.
+pub fn report(plough: Plough, town: Town, program: String) -> String {
+  todo as "run the program and describe the result"
+}

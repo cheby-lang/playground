@@ -1,0 +1,30 @@
+//! Trapeze acts.
+
+import clockwork_circus::span
+
+/// An acrobat on the trapeze.
+pub type Acrobat {
+  name: String,
+  flips: Int,
+  net: Bool,
+}
+
+/// An acrobat called `name` who performs `flips` flips, over a net or not.
+pub fn new(name: String, flips: Int, net: Bool) -> Acrobat {
+  Acrobat { name, flips, net }
+}
+
+/// Writes the act, as in `Zara, 3 flips without a net`.
+pub fn show(act: Acrobat) -> String {
+  todo as "the name and the flips, and the missing net"
+}
+
+/// One minute, plus 20 seconds per flip.
+pub fn length(act: Acrobat) -> span::Span {
+  todo as "a minute and 20 seconds per flip"
+}
+
+/// Two per flip, doubled without a net.
+pub fn thrill(act: Acrobat) -> Int {
+  todo as "2 per flip, doubled without a net"
+}

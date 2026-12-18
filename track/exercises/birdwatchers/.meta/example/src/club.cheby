@@ -1,0 +1,77 @@
+//! The notebooks of the Feathered Friends of Gull Island. A notebook is
+//! the set of species a member has seen.
+
+import std::list
+import std::map
+import std::set
+import std::string
+
+/// The species of `sightings`, each once.
+pub fn notebook(sightings: List<String>) -> set::Set<String> {
+  set::from_list(sightings)
+}
+
+/// The number of different species in `sightings`.
+pub fn species_count(sightings: List<String>) -> Int {
+  set::size(notebook(sightings))
+}
+
+/// `seen` with `species` added.
+pub fn spot(seen: set::Set<String>, species: String) -> set::Set<String> {
+  set::insert(seen, species)
+}
+
+/// Tells whether `species` is in `seen`.
+pub fn has_seen(seen: set::Set<String>, species: String) -> Bool {
+  set::contains(seen, species)
+}
+
+/// The species in `first`, in `second`, or in both.
+pub fn seen_by_either(first: set::Set<String>, second: set::Set<String>) -> set::Set<String> {
+  set::union(first, second)
+}
+
+/// The species in both `first` and `second`.
+pub fn seen_by_both(first: set::Set<String>, second: set::Set<String>) -> set::Set<String> {
+  set::intersection(first, second)
+}
+
+/// The species in `first` and not in `second`.
+pub fn bragging_rights(first: set::Set<String>, second: set::Set<String>) -> set::Set<String> {
+  set::difference(first, second)
+}
+
+/// Tells whether `seen` has every species of `challenge`.
+pub fn completes(seen: set::Set<String>, challenge: List<String>) -> Bool {
+  set::is_subset(set::from_list(challenge), seen)
+}
+
+/// The species that any member has seen.
+pub fn club_list(members: List<set::Set<String>>) -> set::Set<String> {
+  list::fold(members, set::new(), set::union)
+}
+
+/// The species that every member has seen.
+pub fn seen_by_everyone(members: List<set::Set<String>>) -> set::Set<String> {
+  case members {
+    [] => set::new()
+    [first, ..rest] => list::fold(rest, first, set::intersection)
+  }
+}
+
+/// The species that exactly one member has seen.
+pub fn rarities(members: List<set::Set<String>>) -> set::Set<String> {
+  members
+  |> list::flat_map(_, set::to_list)
+  |> map::frequencies
+  |> map::filter(_, fn(_, notebooks) { notebooks == 1 })
+  |> map::keys
+  |> set::from_list
+}
+
+/// The species of `seen` in alphabetical order, joined by `, `.
+pub fn write_up(seen: set::Set<String>) -> String {
+  seen
+  |> set::to_sorted_list
+  |> string::join(_, ", ")
+}

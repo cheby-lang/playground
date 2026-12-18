@@ -1,0 +1,237 @@
+//! The tests of the clockwork calculator: its keyboard, its gears and its wheels.
+
+import std::gen
+import std::list
+import std::property
+import std::result
+import std::string
+
+import clockwork_calculator::calculator
+import clockwork_calculator::lexer
+import clockwork_calculator::lexer::{
+  LeftParen,
+  Lexeme,
+  Minus,
+  Number,
+  Percent,
+  Plus,
+  RightParen,
+  Slash,
+  Star,
+  Token,
+}
+import clockwork_calculator::parser
+import clockwork_calculator::parser::{Add, Div, Expr, Mul, Neg, Num, Rem, Sub}
+
+/// The tokens of `text` without their columns.
+fn tokens(text: String) -> Result<List<Token>, String> {
+  use lexemes <- result::try(lexer::tokenize(text))
+  Ok(list::map(lexemes, fn(lexeme) { lexeme.token }))
+}
+
+/// The expression typed as `text`.
+fn read(text: String) -> Result<Expr, String> {
+  use lexemes <- result::try(lexer::tokenize(text))
+  parser::parse(lexemes)
+}
+
+/// Expressions of at most `depth` levels, with small numbers.
+fn exprs(depth: Int) -> gen::Generator<Expr> {
+  let leaf = gen::map(gen::int_between(0, 999), Num)
+  case depth {
+    0 => leaf
+    _ => {
+      let inner = gen::lazy(fn() { exprs(depth - 1) })
+      let binary = gen::then(gen::int_between(0, 4), fn(operator) {
+        gen::map(gen::pair(inner, inner), fn(sides) {
+          let (a, b) = sides
+          case operator {
+            0 => Add(a, b)
+            1 => Sub(a, b)
+            2 => Mul(a, b)
+            3 => Div(a, b)
+            _ => Rem(a, b)
+          }
+        })
+      })
+      gen::frequency((2, leaf), [(1, gen::map(inner, Neg)), (3, binary)])
+    }
+  }
+}
+
+fn single_tokens() -> gen::Generator<Token> {
+  let number = gen::map(gen::int_between(0, 99_999), Number)
+  gen::one_of(number, [gen::element(Plus, [Minus, Star, Slash, Percent, LeftParen, RightParen])])
+}
+
+test "1. numbers and keys become tokens" {
+  assert tokens("12+3") == Ok([Number(12), Plus, Number(3)])
+  assert tokens("(1-2)*3/4%5") == Ok([
+    LeftParen,
+    Number(1),
+    Minus,
+    Number(2),
+    RightParen,
+    Star,
+    Number(3),
+    Slash,
+    Number(4),
+    Percent,
+    Number(5),
+  ])
+}
+
+test "2. spaces are skipped" {
+  assert tokens("  7 *  6 ") == Ok([Number(7), Star, Number(6)])
+  assert tokens("") == Ok([])
+  assert tokens("   ") == Ok([])
+}
+
+test "3. each token knows its column" {
+  assert lexer::tokenize(" 12 + 345") == Ok([
+    Lexeme { token: Number(12), column: 2 },
+    Lexeme { token: Plus, column: 5 },
+    Lexeme { token: Number(345), column: 7 },
+  ])
+}
+
+test "4. leading zeros do not count" {
+  assert tokens("007") == Ok([Number(7)])
+}
+
+test "5. an unknown key is refused with its column" {
+  assert lexer::tokenize("1 + x") == Err("unexpected x at column 5")
+  assert lexer::tokenize("2^3") == Err("unexpected ^ at column 2")
+  assert lexer::tokenize("1.5") == Err("unexpected . at column 2")
+}
+
+test "6. fifteen digits fit and sixteen do not" {
+  assert tokens("999999999999999") == Ok([Number(999_999_999_999_999)])
+  assert lexer::tokenize("1 + 1234567890123456") == Err("number too long at column 5")
+}
+
+test "7. every token is written as it is typed" {
+  assert lexer::symbol(Number(42)) == "42"
+  let keys = [Plus, Minus, Star, Slash, Percent, LeftParen, RightParen]
+  assert string::join(list::map(keys, lexer::symbol), "") == "+-*/%()"
+}
+
+test "8. tokens written with spaces read back" {
+  use typed <- property::for_all(gen::list(single_tokens()))
+  let text = string::join(list::map(typed, lexer::symbol), " ")
+  assert tokens(text) == Ok(typed)
+}
+
+test "9. a number alone is an expression" {
+  assert read("42") == Ok(Num(42))
+}
+
+test "10. products come before sums" {
+  assert read("1 + 2 * 3") == Ok(Add(Num(1), Mul(Num(2), Num(3))))
+  assert read("1 * 2 + 3") == Ok(Add(Mul(Num(1), Num(2)), Num(3)))
+  assert read("8 - 6 / 2 % 3") == Ok(Sub(Num(8), Rem(Div(Num(6), Num(2)), Num(3))))
+}
+
+test "11. operators group from the left" {
+  assert read("8 - 4 - 2") == Ok(Sub(Sub(Num(8), Num(4)), Num(2)))
+  assert read("8 / 4 / 2") == Ok(Div(Div(Num(8), Num(4)), Num(2)))
+}
+
+test "12. parentheses come first" {
+  assert read("(1 + 2) * 3") == Ok(Mul(Add(Num(1), Num(2)), Num(3)))
+  assert read("8 - (4 - 2)") == Ok(Sub(Num(8), Sub(Num(4), Num(2))))
+  assert read("((7))") == Ok(Num(7))
+}
+
+test "13. a minus sign negates what follows it" {
+  assert read("-5") == Ok(Neg(Num(5)))
+  assert read("--5") == Ok(Neg(Neg(Num(5))))
+  assert read("2 * -3") == Ok(Mul(Num(2), Neg(Num(3))))
+  assert read("-2 * 3") == Ok(Mul(Neg(Num(2)), Num(3)))
+  assert read("-(2 + 3)") == Ok(Neg(Add(Num(2), Num(3))))
+  assert read("4 - -1") == Ok(Sub(Num(4), Neg(Num(1))))
+}
+
+test "14. running out of keys is an unexpected end" {
+  assert read("") == Err("unexpected end")
+  assert read("1 +") == Err("unexpected end")
+  assert read("(1 + 2") == Err("unexpected end")
+  assert read("-") == Err("unexpected end")
+}
+
+test "15. a key in the wrong place is named with its column" {
+  assert read("1 + * 2") == Err("unexpected * at column 5")
+  assert read("1 2") == Err("unexpected 2 at column 3")
+  assert read("(1 + 2))") == Err("unexpected ) at column 8")
+  assert read(")") == Err("unexpected ) at column 1")
+  assert read("(1 2)") == Err("unexpected 2 at column 4")
+  assert read("()") == Err("unexpected ) at column 2")
+}
+
+test "16. the wheels add, subtract, multiply and divide" {
+  assert calculator::evaluate(Add(Num(2), Num(3))) == Ok(5)
+  assert calculator::evaluate(Sub(Num(2), Num(3))) == Ok(-1)
+  assert calculator::evaluate(Mul(Num(4), Neg(Num(3)))) == Ok(-12)
+  assert calculator::evaluate(Div(Num(7), Num(2))) == Ok(3)
+  assert calculator::evaluate(Rem(Num(7), Num(2))) == Ok(1)
+}
+
+test "17. division rounds toward zero" {
+  assert calculator::calculate("-7 / 2") == Ok(-3)
+  assert calculator::calculate("-7 % 2") == Ok(-1)
+  assert calculator::calculate("7 % -2") == Ok(1)
+}
+
+test "18. dividing by zero jams the wheels" {
+  assert calculator::calculate("1 / 0") == Err("division by zero")
+  assert calculator::calculate("1 % (2 - 2)") == Err("division by zero")
+}
+
+test "19. a number past fifteen wheels overflows" {
+  assert calculator::calculate("999999999999999 + 0") == Ok(999_999_999_999_999)
+  assert calculator::calculate("999999999999999 + 1") == Err("overflow")
+  assert calculator::calculate("-999999999999999 - 1") == Err("overflow")
+  assert calculator::calculate("999999999999999 * 999999999999999") == Err("overflow")
+  assert calculator::calculate("100000000 * 100000000") == Err("overflow")
+  assert calculator::calculate("33333333 * 30000000") == Ok(999_999_990_000_000)
+}
+
+test "20. the first error stops the wheels" {
+  assert calculator::calculate("1 / 0 + 999999999999999 * 10") == Err("division by zero")
+  assert calculator::calculate("999999999999999 * 10 + 1 / 0") == Err("overflow")
+}
+
+test "21. errors of the keyboard and the gears come through" {
+  assert calculator::calculate("2 x 3") == Err("unexpected x at column 3")
+  assert calculator::calculate("2 + ") == Err("unexpected end")
+}
+
+test "22. a long sum" {
+  assert calculator::calculate("(12 + 30) * 2 - 100 / (3 + 2) % 7") == Ok(78)
+}
+
+test "23. an expression is printed with spaces around its operators" {
+  assert calculator::show(Add(Num(1), Mul(Num(2), Num(3)))) == "1 + 2 * 3"
+  assert calculator::show(Neg(Num(5))) == "-5"
+}
+
+test "24. only the parentheses that are needed are printed" {
+  assert calculator::show(Mul(Add(Num(1), Num(2)), Num(3))) == "(1 + 2) * 3"
+  assert calculator::show(Sub(Sub(Num(8), Num(4)), Num(2))) == "8 - 4 - 2"
+  assert calculator::show(Sub(Num(8), Sub(Num(4), Num(2)))) == "8 - (4 - 2)"
+  assert calculator::show(Div(Num(8), Mul(Num(4), Num(2)))) == "8 / (4 * 2)"
+  assert calculator::show(Neg(Add(Num(1), Num(2)))) == "-(1 + 2)"
+  assert calculator::show(Neg(Mul(Num(1), Num(2)))) == "-(1 * 2)"
+  assert calculator::show(Mul(Num(2), Neg(Num(3)))) == "2 * -3"
+  assert calculator::show(Neg(Neg(Num(3)))) == "--3"
+}
+
+test "25. a printed expression reads back as itself" {
+  use expr <- property::for_all(exprs(4))
+  assert read(calculator::show(expr)) == Ok(expr)
+}
+
+test "26. a printed expression has the same value" {
+  use expr <- property::for_all(exprs(4))
+  assert calculator::calculate(calculator::show(expr)) == calculator::evaluate(expr)
+}

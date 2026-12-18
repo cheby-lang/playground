@@ -1,0 +1,203 @@
+//! Tests for the sightings of Hollowmere Manor.
+
+import std::gen
+import std::gen::text
+import std::json
+import std::json::decode
+import std::list
+import std::property
+
+import haunted_manor::sighting
+
+fn library() -> sighting::Sighting {
+  sighting::Sighting {
+    room: "library",
+    minute: 12,
+    ghost: sighting::Wailer,
+    chill: 2.5,
+    witnesses: ["Ada", "Bo"],
+    note: None,
+  }
+}
+
+fn kitchen() -> sighting::Sighting {
+  sighting::Sighting {
+    room: "kitchen",
+    minute: 40,
+    ghost: sighting::Poltergeist { thrown: 3 },
+    chill: -1.0,
+    witnesses: [],
+    note: Some("the teapot again"),
+  }
+}
+
+fn ghosts() -> gen::Generator<sighting::Ghost> {
+  let poltergeists = gen::map(gen::int_between(0, 99), fn(thrown) {
+    sighting::Poltergeist { thrown }
+  })
+  gen::one_of(gen::constant(sighting::Wailer), [gen::constant(sighting::Headless), poltergeists])
+}
+
+fn sightings() -> gen::Generator<sighting::Sighting> {
+  let place = gen::pair(gen::string(), gen::int_between(0, 180))
+  let seen = gen::triple(ghosts(), gen::finite_float(), gen::list(gen::string()))
+  let parts = gen::triple(place, seen, gen::option(gen::string()))
+  gen::map(parts, fn(drawn) {
+    let ((room, minute), (ghost, chill, witnesses), note) = drawn
+    sighting::Sighting { room, minute, ghost, chill, witnesses, note }
+  })
+}
+
+test "1. a wailer and a headless ghost" {
+  assert json::to_string(sighting::ghost_to_json(sighting::Wailer)) == r#"{"kind":"wailer"}"#
+  assert json::to_string(sighting::ghost_to_json(sighting::Headless)) == r#"{"kind":"headless"}"#
+}
+
+test "1. a poltergeist counts what it threw" {
+  let ghost = sighting::Poltergeist { thrown: 3 }
+  let expected = r#"{"kind":"poltergeist","thrown":3}"#
+  assert json::to_string(sighting::ghost_to_json(ghost)) == expected
+}
+
+test "2. a sighting without a note" {
+  let expected =
+    r#"{"room":"library","minute":12,"ghost":{"kind":"wailer"},"chill":2.5,"witnesses":["Ada","Bo"],"note":null}"#
+  assert json::to_string(sighting::to_json(library())) == expected
+}
+
+test "2. a sighting with a note and no witnesses" {
+  let expected =
+    r#"{"room":"kitchen","minute":40,"ghost":{"kind":"poltergeist","thrown":3},"chill":-1.0,"witnesses":[],"note":"the teapot again"}"#
+  assert json::to_string(sighting::to_json(kitchen())) == expected
+}
+
+test "2. a list of sightings through json::ToJson" {
+  let written = json::to_string(json::list([library(), kitchen()]))
+  let library_text = json::to_string(sighting::to_json(library()))
+  let kitchen_text = json::to_string(sighting::to_json(kitchen()))
+  assert written == "[" + library_text + "," + kitchen_text + "]"
+}
+
+test "3. each kind of ghost" {
+  assert json::parse(r#"{"kind": "wailer"}"#, sighting::ghost_decoder()) == Ok(sighting::Wailer)
+  assert json::parse(r#"{"kind": "headless"}"#, sighting::ghost_decoder()) == Ok(sighting::Headless)
+  let poltergeist = r#"{"kind": "poltergeist", "thrown": 7}"#
+  assert json::parse(poltergeist, sighting::ghost_decoder()) == Ok(sighting::Poltergeist {
+    thrown: 7,
+  })
+}
+
+test "3. an unknown kind of ghost" {
+  let problem = decode::Error { expected: "Ghost", found: "Object", path: [] }
+  let written = r#"{"kind": "banshee"}"#
+  assert json::parse(written, sighting::ghost_decoder()) == Err(json::Decode([problem]))
+}
+
+test "3. a poltergeist that forgot what it threw" {
+  let problem = decode::Error { expected: "Field", found: "Nothing", path: ["thrown"] }
+  let written = r#"{"kind": "poltergeist"}"#
+  assert json::parse(written, sighting::ghost_decoder()) == Err(json::Decode([problem]))
+}
+
+test "3. every ghost reads back" {
+  use ghost <- property::for_all(ghosts())
+  let written = json::to_string(sighting::ghost_to_json(ghost))
+  assert json::parse(written, sighting::ghost_decoder()) == Ok(ghost)
+}
+
+test "4. a full sighting" {
+  let written = r#"{"room": "kitchen", "minute": 40, "ghost": {"kind": "poltergeist", "thrown": 3},
+        "chill": -1.0, "witnesses": [], "note": "the teapot again"}"#
+  assert json::parse(written, sighting::decoder()) == Ok(kitchen())
+}
+
+test "4. missing witnesses and note, and a whole-number chill" {
+  let written = r#"{"room": "hall", "minute": 5, "ghost": {"kind": "headless"}, "chill": 3}"#
+  let expected = sighting::Sighting {
+    room: "hall",
+    minute: 5,
+    ghost: sighting::Headless,
+    chill: 3.0,
+    witnesses: [],
+    note: None,
+  }
+  assert json::parse(written, sighting::decoder()) == Ok(expected)
+}
+
+test "4. a null note" {
+  let written = r#"{"room": "library", "minute": 12, "ghost": {"kind": "wailer"}, "chill": 2.5,
+        "witnesses": ["Ada", "Bo"], "note": null}"#
+  assert json::parse(written, sighting::decoder()) == Ok(library())
+}
+
+test "4. every mistake is reported with its path" {
+  let written =
+    r#"{"room": 3, "minute": 5, "ghost": {"kind": "ghoul"}, "chill": "cold", "witnesses": ["Ada", 7]}"#
+  let assert Err(json::Decode(problems)) = json::parse(written, sighting::decoder())
+  assert problems == [
+    decode::Error { expected: "String", found: "Int", path: ["room"] },
+    decode::Error { expected: "Ghost", found: "Object", path: ["ghost"] },
+    decode::Error { expected: "Float", found: "String", path: ["chill"] },
+    decode::Error { expected: "String", found: "Int", path: ["witnesses", "1"] },
+  ]
+}
+
+test "4. every sighting reads back" {
+  use seen <- property::for_all(sightings())
+  let written = json::to_string(sighting::to_json(seen))
+  assert json::parse(written, sighting::decoder()) == Ok(seen)
+}
+
+test "5. a night's log" {
+  let written = r#"{"manor": "Hollowmere", "sightings": [
+      {"room": "library", "minute": 12, "ghost": {"kind": "wailer"}, "chill": 2.5,
+       "witnesses": ["Ada", "Bo"]},
+      {"room": "kitchen", "minute": 40, "ghost": {"kind": "poltergeist", "thrown": 3},
+       "chill": -1, "note": "the teapot again"}
+    ]}"#
+  assert sighting::read_log(written) == Ok([library(), kitchen()])
+}
+
+test "5. a quiet night" {
+  assert sighting::read_log(r#"{"manor": "Hollowmere", "sightings": []}"#) == Ok([])
+}
+
+test "5. a log that does not fit" {
+  let written = r#"{"manor": "Hollowmere", "sightings": [{"room": "attic"}]}"#
+  let expected =
+    "unexpected JSON: expected Field, found Nothing at sightings.0.minute; expected Field, found Nothing at sightings.0.ghost; expected Field, found Nothing at sightings.0.chill"
+  assert sighting::read_log(written) == Err(expected)
+  let missing = "unexpected JSON: expected Field, found Nothing at sightings"
+  assert sighting::read_log(r#"{"manor": "Hollowmere"}"#) == Err(missing)
+}
+
+test "5. a log that is not JSON" {
+  assert sighting::read_log(r#"{"manor": "#) == Err("invalid JSON at line 1, column 11")
+}
+
+test "6. single values count once" {
+  assert sighting::count_values(json::Null) == 1
+  assert sighting::count_values(json::String("boo")) == 1
+  assert sighting::count_values(json::Int(13)) == 1
+}
+
+test "6. empty arrays and objects hold nothing" {
+  assert sighting::count_values(json::Array([])) == 0
+  assert sighting::count_values(json::Object([])) == 0
+}
+
+test "6. values at any depth" {
+  let assert Ok(document) = json::parse_value(r#"{"a": [1, null, {"b": "boo"}], "c": {}}"#)
+  assert sighting::count_values(document) == 3
+  let assert Ok(nested) = json::parse_value("[[[[true]]], [false, [[]]]]")
+  assert sighting::count_values(nested) == 2
+}
+
+test "6. an array counts the values of its elements" {
+  let documents = gen::list(text::json_value())
+  use items <- property::for_all(documents)
+  let separately = list::fold(items, 0, fn(sum, item) { sum + sighting::count_values(item) })
+  assert sighting::count_values(json::Array(items)) == separately
+  let pairs = list::map(items, fn(item) { ("key", item) })
+  assert sighting::count_values(json::Object(pairs)) == separately
+}

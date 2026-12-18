@@ -1,0 +1,39 @@
+//! Rows of the arcade's sprites, squeezed into runs of equal pixels, and the properties
+//! that check a squeezer.
+
+import std::gen
+
+/// The pixels of a sprite: background, wall, star and coin.
+pub const palette: String = ".#+o"
+
+/// `count` equal pixels in a row.
+pub type Run {
+  count: Int,
+  pixel: String,
+}
+
+/// Squeezes `row` into runs of equal pixels.
+pub fn encode(row: String) -> List<Run> {
+  todo as "walk the pixels, and grow the last run while the pixel repeats"
+}
+
+/// Expands `runs` into the row of pixels they stand for.
+pub fn decode(runs: List<Run>) -> String {
+  todo as "repeat each pixel count times, and join the pieces"
+}
+
+/// Rows of up to 32 pixels of `palette`, made of runs of 1 to 12 equal pixels.
+pub fn rows() -> gen::Generator<String> {
+  todo as "draw a list of runs, expand them, and cut the row at 32 pixels"
+}
+
+/// A property: `expand` gives back every row of `rows` that `squeeze` squeezed.
+pub fn round_trips(squeeze: fn(String) -> List<Run>, expand: fn(List<Run>) -> String) {
+  todo as "for all rows of rows(), expanding the squeezed row gives it back"
+}
+
+/// A property: `squeeze` makes no empty run, and never two neighbouring runs of one pixel, from
+/// the rows of `rows`.
+pub fn compact(squeeze: fn(String) -> List<Run>) {
+  todo as "for all rows, every count is above 0 and neighbours differ"
+}

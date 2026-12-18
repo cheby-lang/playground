@@ -1,0 +1,24 @@
+//! The planner: whole beds of plants, read from Ines's catalogue.
+
+// Imports go here, before the first item: the standard library's first, then a
+// blank line, then this package's own modules, such as lunar_greenhouse::plants.
+
+// TODO: the tank under the greenhouse holds 900 litres.
+/// The litres of water that the tank holds.
+pub const tank_litres: Int = 0
+
+/// The harvest calendar of the catalogue `lines` sown on day `sown_on`: one
+/// `"day <d>: <name>"` per plant, by day and then by name.
+pub fn harvest_calendar(lines: List<String>, sown_on: Int) -> Result<List<String>, String> {
+  todo as "parse the lines with plants::parse, then sort and format them"
+}
+
+/// The litres of water that every plant of `lines` drinks in `days` days.
+pub fn water_bill(lines: List<String>, days: Int) -> Result<Int, String> {
+  todo as "add up plants::water_needed of every plant"
+}
+
+/// Whether one tank of water lasts the plants of `lines` for `days` days.
+pub fn fits_tank(lines: List<String>, days: Int) -> Result<Bool, String> {
+  todo as "compare the water bill with tank_litres"
+}

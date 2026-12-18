@@ -1,0 +1,60 @@
+//! Turns the readings of the weather station on Mount Brisk into words.
+
+/// The word for a wind of `speed` kilometres per hour.
+pub fn wind_word(speed: Int) -> String {
+  case {
+    speed < 0 => "sensor fault"
+    speed < 1 => "calm"
+    speed < 20 => "breeze"
+    speed < 50 => "wind"
+    speed < 90 => "gale"
+    _ => "storm"
+  }
+}
+
+/// The sky that the weather code `code` stands for.
+pub fn sky(code: Int) -> String {
+  case code {
+    0 => "clear"
+    1 | 2 => "some clouds"
+    3 => "overcast"
+    45 | 48 => "fog"
+    61 | 63 | 65 => "rain"
+    71 | 73 | 75 => "snow"
+    95 => "thunderstorm"
+    _ => "unknown"
+  }
+}
+
+/// What falls from the sky, if anything.
+pub fn precipitation(wet: Bool, freezing: Bool) -> String {
+  case wet, freezing {
+    True, True => "snow"
+    True, False => "rain"
+    False, True => "frost"
+    False, False => "dry"
+  }
+}
+
+/// Whether the summit trail is open, given the sky code and the wind speed.
+pub fn trail(code: Int, speed: Int) -> String {
+  case code, speed {
+    95, _ => "closed"
+    _, s when s >= 90 => "closed"
+    71 | 73 | 75, s when s >= 50 => "closed"
+    71 | 73 | 75, _ => "bring crampons"
+    45 | 48, _ => "guided walks only"
+    _, _ => "open"
+  }
+}
+
+/// The bulletin for the sky code `code` and the wind speed `speed`.
+pub fn bulletin(code: Int, speed: Int) -> String {
+  let sky_word = sky(code)
+  let wind = wind_word(speed)
+  let state = trail(code, speed)
+  case code, wind {
+    0, "calm" => "Summit: a perfect day! Trail: {state}."
+    _, _ => "Summit: {sky_word}, {wind}. Trail: {state}."
+  }
+}

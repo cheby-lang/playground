@@ -1,0 +1,184 @@
+//! Tests for the sushi belt.
+
+import std::channel
+import std::fiber
+import std::gen
+import std::list
+import std::property
+
+import sushi_belt::belt
+import sushi_belt::belt::{Plate}
+
+const tuna: Plate = Plate { dish: "tuna nigiri", price: 3 }
+
+const salmon: Plate = Plate { dish: "salmon roll", price: 4 }
+
+const eel: Plate = Plate { dish: "grilled eel", price: 6 }
+
+const tamago: Plate = Plate { dish: "tamago", price: 2 }
+
+/// Plates with dishes and prices drawn at random.
+fn plates() -> gen::Generator<List<Plate>> {
+  let one = gen::map(gen::int_between(1, 9), fn(price) { Plate { dish: "special", price: price } })
+  gen::list(one)
+}
+
+test "1. every plate goes on a belt with room for them all" {
+  let (tx, rx) = channel::new::<Plate>(5)
+  assert belt::place_plates(tx, [tuna, salmon, eel]) == 3
+  assert channel::to_list(rx) == [tuna, salmon, eel]
+}
+
+test "1. no plates, nothing placed" {
+  let (tx, rx) = channel::new::<Plate>(1)
+  assert belt::place_plates(tx, []) == 0
+  assert channel::receive_now(rx) == Some(Err(Nil))
+}
+
+test "1. a stopped belt takes no plates" {
+  let (tx, _) = channel::new::<Plate>(5)
+  assert belt::place_plates(tx, [tuna, salmon]) == 0
+}
+
+test "1. the chef stops when the diner leaves" {
+  let outcome = {
+    use scope <- fiber::scope()
+    let (tx, rx) = channel::new::<Plate>(0)
+    // The diner eats two plates and leaves, which stops the belt.
+    let diner = fiber::spawn(scope, fn() {
+      let first = channel::receive(rx)
+      let second = channel::receive(rx)
+      [first, second]
+    })
+    let placed = belt::place_plates(tx, [tuna, salmon, eel, tamago])
+    (placed, fiber::join(diner))
+  }
+  assert outcome == Ok((2, [Ok(tuna), Ok(salmon)]))
+}
+
+test "2. plates come off in the order they went on" {
+  let (tx, rx) = channel::new::<Plate>(4)
+  let assert Ok(Nil) = channel::send_all(tx, [tuna, salmon, eel])
+  assert belt::take_plates(rx, 2) == [tuna, salmon]
+  assert belt::take_plates(rx, 1) == [eel]
+}
+
+test "2. taking no plates takes nothing" {
+  let (tx, rx) = channel::new::<Plate>(4)
+  let assert Ok(Nil) = channel::send(tx, tuna)
+  assert belt::take_plates(rx, 0) == []
+  assert belt::take_plates(rx, 1) == [tuna]
+}
+
+test "2. a stopped belt gives what is left on it" {
+  let (tx, rx) = channel::new::<Plate>(4)
+  let assert Ok(Nil) = channel::send_all(tx, [eel, tamago])
+  assert belt::take_plates(rx, 5) == [eel, tamago]
+}
+
+test "2. the diner waits for the chef" {
+  let outcome = {
+    use scope <- fiber::scope()
+    let (tx, rx) = channel::new::<Plate>(0)
+    let _ = fiber::spawn(scope, fn() { channel::send_all(tx, [salmon, tuna, eel]) })
+    belt::take_plates(rx, 3)
+  }
+  assert outcome == Ok([salmon, tuna, eel])
+}
+
+test "3. a plate goes on a belt with room" {
+  let (tx, rx) = channel::new::<Plate>(1)
+  assert belt::try_place(tx, tuna) == belt::Placed
+  assert channel::receive(rx) == Ok(tuna)
+}
+
+test "3. a full belt turns the plate away" {
+  let (tx, rx) = channel::new::<Plate>(1)
+  assert belt::try_place(tx, tuna) == belt::Placed
+  assert belt::try_place(tx, salmon) == belt::BeltFull
+  assert channel::receive(rx) == Ok(tuna)
+}
+
+test "3. a belt of no slots is full when nobody waits" {
+  let (tx, rx) = channel::new::<Plate>(0)
+  assert belt::try_place(tx, tuna) == belt::BeltFull
+  // `tx` is gone now, so the belt has stopped, and the plate never went on.
+  assert channel::receive_now(rx) == Some(Err(Nil))
+}
+
+test "3. a stopped belt says so" {
+  let (tx, _) = channel::new::<Plate>(3)
+  assert belt::try_place(tx, eel) == belt::BeltStopped
+}
+
+test "4. an empty belt gives nothing" {
+  let (tx, rx) = channel::new::<Plate>(2)
+  assert belt::grab(rx) == None
+  let assert Ok(Nil) = channel::send(tx, tamago)
+  assert belt::grab(rx) == Some(tamago)
+}
+
+test "4. plates are grabbed in order" {
+  let (tx, rx) = channel::new::<Plate>(2)
+  let assert Ok(Nil) = channel::send_all(tx, [salmon, eel])
+  assert belt::grab(rx) == Some(salmon)
+  assert belt::grab(rx) == Some(eel)
+  assert belt::grab(rx) == None
+}
+
+test "4. a stopped, empty belt gives nothing" {
+  let (_, rx) = channel::new::<Plate>(2)
+  assert belt::grab(rx) == None
+}
+
+test "5. the diner gets every plate, in order" {
+  assert belt::dinner([tuna, salmon, eel, tamago], 2) == Ok([tuna, salmon, eel, tamago])
+}
+
+test "5. a belt of no slots works too" {
+  assert belt::dinner([eel, tuna], 0) == Ok([eel, tuna])
+}
+
+test "5. a dinner with no plates" {
+  assert belt::dinner([], 3) == Ok([])
+}
+
+test "5. any belt delivers every plate in order" {
+  let cases = gen::pair(plates(), gen::int_between(0, 4))
+  use (menu, slots) <- property::for_all(cases)
+  assert belt::dinner(menu, slots) == Ok(menu)
+}
+
+test "6. the bill adds up every plate" {
+  let (tx, rx) = channel::new::<Plate>(4)
+  let assert Ok(Nil) = channel::send_all(tx, [tuna, salmon, eel])
+  assert belt::bill(rx) == 13
+}
+
+test "6. an empty, stopped belt costs nothing" {
+  let (_, rx) = channel::new::<Plate>(1)
+  assert belt::bill(rx) == 0
+}
+
+test "6. the bill waits for the chef to finish" {
+  let outcome = {
+    use scope <- fiber::scope()
+    let (tx, rx) = channel::new::<Plate>(0)
+    let _ = fiber::spawn(scope, fn() { channel::send_all(tx, [eel, eel, tamago]) })
+    belt::bill(rx)
+  }
+  assert outcome == Ok(14)
+}
+
+test "6. the bill is the sum of the prices" {
+  let menus = plates()
+  use menu <- property::for_all(menus)
+  let total = list::fold(menu, 0, fn(sum, plate) { sum + plate.price })
+  let outcome = {
+    use scope <- fiber::scope()
+    let (tx, rx) = channel::new::<Plate>(1)
+    let _ = fiber::spawn(scope, fn() { channel::send_all(tx, menu) })
+    belt::bill(rx)
+  }
+  assert outcome == Ok(total)
+}

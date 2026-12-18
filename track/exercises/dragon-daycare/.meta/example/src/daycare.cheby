@@ -1,0 +1,33 @@
+//! Answers the questions that the keepers of a dragon daycare ask.
+
+import std::bool
+
+/// Whether a dragon whose last snack was `hours` hours ago is hungry.
+pub fn is_hungry(hours: Int) -> Bool {
+  hours >= 3
+}
+
+/// Whether a dragon of `age` years may fly outside, given whether it is raining.
+pub fn can_fly_outside(age: Int, raining: Bool) -> Bool {
+  age >= 5 && !raining
+}
+
+/// Whether a keeper must come to a dragon.
+pub fn needs_keeper(hungry: Bool, crying: Bool, breathing_fire: Bool) -> Bool {
+  hungry || crying || breathing_fire
+}
+
+/// Whether the dragons nap at `hour`.
+pub fn is_nap_time(hour: Int) -> Bool {
+  hour >= 13 && hour <= 15
+}
+
+/// Whether the twins quarrel, given whether each of them is awake.
+pub fn twins_quarrel(spark_awake: Bool, cinder_awake: Bool) -> Bool {
+  spark_awake != cinder_awake
+}
+
+/// The line of the board for the dragon called `name`.
+pub fn board_line(name: String, fed: Bool) -> String {
+  name + " fed: " + bool::show(fed)
+}

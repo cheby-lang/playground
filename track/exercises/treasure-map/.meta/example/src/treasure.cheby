@@ -1,0 +1,67 @@
+//! Follows the clues of Captain Marrow's treasure map.
+
+import std::int
+
+/// The position `paces` paces in `direction` from `position`.
+pub fn walk(position: (Int, Int), direction: String, paces: Int) -> (Int, Int) {
+  let (x, y) = position
+  case direction {
+    "north" => (x, y + paces)
+    "south" => (x, y - paces)
+    "east" => (x + paces, y)
+    "west" => (x - paces, y)
+    _ => position
+  }
+}
+
+/// The paces along the grid from `from` to `to`.
+pub fn distance(from: (Int, Int), to: (Int, Int)) -> Int {
+  let (from_x, from_y) = from
+  let (to_x, to_y) = to
+  int::abs(to_x - from_x) + int::abs(to_y - from_y)
+}
+
+/// Where the two legs of a clue lead from `start`.
+pub fn follow(start: (Int, Int), first: (String, Int), second: (String, Int)) -> (Int, Int) {
+  let (first_direction, first_paces) = first
+  let (second_direction, second_paces) = second
+  let halfway = walk(start, first_direction, first_paces)
+  walk(halfway, second_direction, second_paces)
+}
+
+/// The direction in which `to` lies, seen from `from`.
+pub fn bearing(from: (Int, Int), to: (Int, Int)) -> String {
+  let (from_x, from_y) = from
+  let (to_x, to_y) = to
+  let north_south = case {
+    to_y > from_y => "north"
+    to_y < from_y => "south"
+    _ => ""
+  }
+  let east_west = case {
+    to_x > from_x => "east"
+    to_x < from_x => "west"
+    _ => ""
+  }
+  case north_south, east_west {
+    "", "" => "here"
+    "", _ => east_west
+    _, "" => north_south
+    _, _ => north_south + "-" + east_west
+  }
+}
+
+/// Where to dig for a clue of two legs from the landing.
+pub fn dig_report(first: (String, Int), second: (String, Int)) -> String {
+  let landing = (0, 0)
+  let spot = follow(landing, first, second)
+  let (x, y) = spot
+  case spot == landing {
+    True => "Dig right at the landing, at ({x}, {y})."
+    False => {
+      let paces = distance(landing, spot)
+      let direction = bearing(landing, spot)
+      "Dig {paces} paces {direction} of the landing, at ({x}, {y})."
+    }
+  }
+}

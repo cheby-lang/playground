@@ -1,0 +1,9 @@
+slug = "harbor-master"
+title = "Harbor Master"
+kind = "concept"
+blurb = "Run a busy harbour with a sorted tide table, a docking heap, a berth log in arrival order and a cargo multimap."
+concepts = ["more-collections"]
+prerequisites = ["maps", "sets", "sorting", "tuples"]
+difficulty = 4
+editable = ["src/harbor.cheby"]
+tests = ["src/harbor_test.cheby"]

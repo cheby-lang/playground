@@ -1,0 +1,20 @@
+//! The gears of the calculator: tokens into an expression, with `*`, `/` and `%` before `+` and
+//! `-`.
+
+import clockwork_calculator::lexer::{Lexeme}
+
+/// An expression. A `Num` is never negative: a minus sign makes a `Neg`.
+pub type Expr {
+  Num(Int),
+  Neg(Expr),
+  Add(Expr, Expr),
+  Sub(Expr, Expr),
+  Mul(Expr, Expr),
+  Div(Expr, Expr),
+  Rem(Expr, Expr),
+}
+
+/// The expression of `lexemes`, or what stopped the gears.
+pub fn parse(lexemes: List<Lexeme>) -> Result<Expr, String> {
+  todo as "a function per level: sums, products, signs and atoms"
+}

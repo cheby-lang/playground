@@ -1,0 +1,146 @@
+//! The tests of Mabel's sign helpers.
+
+import std::gen
+import std::int
+import std::list
+import std::property
+import std::string
+
+import sign_painter::signs
+
+/// Text with plenty of whitespace in it.
+fn messy_text() -> gen::Generator<String> {
+  gen::string_of("ab é\t\n")
+}
+
+test "1. stray whitespace is tidied away" {
+  assert signs::tidy("  Ye Olde\t  Tea   Shoppe \n") == "Ye Olde Tea Shoppe"
+}
+
+test "1. tidy text stays as it is" {
+  assert signs::tidy("The Old Mill") == "The Old Mill"
+  assert signs::tidy("") == ""
+  assert signs::tidy(" \t\n ") == ""
+}
+
+test "1. tidying twice is tidying once" {
+  use text <- property::for_all(messy_text())
+  let once = signs::tidy(text)
+  assert signs::tidy(once) == once
+  assert !string::contains(once, "  ")
+  assert string::trim(once) == once
+}
+
+test "2. every word gets a capital" {
+  assert signs::title_case("the  OLD mill") == "The Old Mill"
+  assert signs::title_case("bakery") == "Bakery"
+}
+
+test "2. title case works beyond English" {
+  assert signs::title_case("ÉCOLE de musique") == "École De Musique"
+}
+
+test "2. title case of nothing" {
+  assert signs::title_case("   ") == ""
+}
+
+test "3. spaces cost nothing" {
+  assert signs::letter_count("Tea Room") == 7
+  assert signs::letter_count("  \t ") == 0
+  assert signs::letter_count("") == 0
+}
+
+test "3. an accented letter is one letter" {
+  assert signs::letter_count("Cafe\u{301} ☕") == 5
+  assert signs::letter_count("Café") == 4
+}
+
+test "3. an emoji is one letter" {
+  assert signs::letter_count("👍🏽 OK") == 3
+}
+
+test "3. tidying does not change the price" {
+  use text <- property::for_all(messy_text())
+  assert signs::letter_count(signs::tidy(text)) == signs::letter_count(text)
+}
+
+test "4. a line is centred" {
+  assert signs::centered("INN", 7) == "  INN  "
+  assert signs::centered("", 2) == "  "
+}
+
+test "4. the odd space goes on the right" {
+  assert signs::centered("INN", 6) == " INN  "
+  assert signs::centered("INN", 4) == "INN "
+}
+
+test "4. a line that is wide enough stays as it is" {
+  assert signs::centered("INN", 3) == "INN"
+  assert signs::centered("TOWN HALL", 4) == "TOWN HALL"
+}
+
+test "4. a centred line has the asked width and the text in the middle" {
+  let lines = gen::string_of("ABC")
+  let cases = gen::pair(lines, gen::int_between(0, 30))
+  use (line, width) <- property::for_all(cases)
+  let result = signs::centered(line, width)
+  assert string::length(result) == int::max(string::length(line), width)
+  assert string::trim(result) == line
+  let left = string::length(result) - string::length(string::trim_start(result))
+  let right = string::length(result) - string::length(string::trim_end(result))
+  assert right == left || right == left + 1
+}
+
+test "5. a sign of two lines" {
+  let sign = signs::framed(["THE", "OLD MILL"])
+  let expected = "+----------+\n|   THE    |\n| OLD MILL |\n+----------+"
+  assert sign == expected
+}
+
+test "5. a sign of one line" {
+  assert signs::framed(["INN"]) == "+-----+\n| INN |\n+-----+"
+}
+
+test "5. a sign with no lines is an empty frame" {
+  assert signs::framed([]) == "+--+\n+--+"
+}
+
+test "5. every row of a frame is as wide as the border" {
+  let words = gen::string_of("ABCDEFG")
+  let signposts = gen::list_between(words, 1, 5)
+  use lines <- property::for_all(signposts)
+  let rows = string::lines(signs::framed(lines))
+  assert list::length(rows) == list::length(lines) + 2
+  let widths = list::unique(list::map(rows, string::length))
+  assert list::length(widths) == 1
+}
+
+test "6. abbreviations are spelled out" {
+  assert signs::expand("Mill Rd. & Church St.") == "Mill Road and Church Street"
+  assert signs::expand("St. Mary's & St. John's") == "Street Mary's and Street John's"
+}
+
+test "6. text without abbreviations stays as it is" {
+  assert signs::expand("Stone Bridge Road") == "Stone Bridge Road"
+  assert signs::expand("") == ""
+}
+
+test "7. a signpost order is read line by line" {
+  let order = "Bakery -> 250m\nFord -> 1200m"
+  assert signs::parse_signpost(order) == [("Bakery", 250), ("Ford", 1200)]
+}
+
+test "7. spaces around the parts do not matter" {
+  let order = "  Old Mill->40m  \nTown Hall   ->   3m"
+  assert signs::parse_signpost(order) == [("Old Mill", 40), ("Town Hall", 3)]
+}
+
+test "7. lines that do not follow the form are skipped" {
+  let order =
+    "Bakery -> 250m\n\n  \nsomewhere -> far\nno arrow 30m\n -> 50m\nPond -> 2.5m\nWell -> 70\nInn -> 90m"
+  assert signs::parse_signpost(order) == [("Bakery", 250), ("Inn", 90)]
+}
+
+test "7. an empty order has no arms" {
+  assert signs::parse_signpost("") == []
+}

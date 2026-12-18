@@ -1,0 +1,129 @@
+//! The tests of the snow gauge's reports.
+
+import std::gen
+import std::int
+import std::list
+import std::property
+import std::string
+
+import snow_gauge::gauge
+
+/// Readings as the gauge sends them: mostly snow, sometimes frozen.
+fn readings() -> gen::Generator<List<Int>> {
+  let reading = gen::frequency((1, gen::constant(-1)), [(4, gen::int_between(0, 40))])
+  gen::list(reading)
+}
+
+test "1. frozen readings are thrown away" {
+  assert gauge::valid_readings([4, -1, 0, 12]) == [4, 0, 12]
+  assert gauge::valid_readings([-1, -1]) == []
+  assert gauge::valid_readings([]) == []
+}
+
+test "1. an hour without snow is a valid reading" {
+  assert gauge::valid_readings([0, 0]) == [0, 0]
+}
+
+test "1. what is left is never negative" {
+  use hours <- property::for_all(readings())
+  let valid = gauge::valid_readings(hours)
+  assert list::all(valid, fn(reading) { reading >= 0 })
+  assert list::length(valid) == list::count(hours, fn(reading) { reading != -1 })
+}
+
+test "2. millimetres become centimetres" {
+  assert gauge::total_centimetres([4, -1, 0, 12, 9]) == 2
+  assert gauge::total_centimetres([10, 10, 10]) == 3
+}
+
+test "2. part of a centimetre is rounded down" {
+  assert gauge::total_centimetres([9]) == 0
+  assert gauge::total_centimetres([19]) == 1
+}
+
+test "2. frozen readings add nothing" {
+  assert gauge::total_centimetres([-1, -1, 20]) == 2
+  assert gauge::total_centimetres([]) == 0
+}
+
+test "3. the snowiest hours come largest first" {
+  assert gauge::snowiest_hours([4, -1, 0, 12, 9], 2) == [12, 9]
+  assert gauge::snowiest_hours([4, -1, 0, 12, 9], 3) == [12, 9, 4]
+}
+
+test "3. asking for more hours than there are gives them all" {
+  assert gauge::snowiest_hours([4, -1, 12], 5) == [12, 4]
+  assert gauge::snowiest_hours([], 2) == []
+}
+
+test "3. ties are all kept" {
+  assert gauge::snowiest_hours([7, 3, 7], 2) == [7, 7]
+}
+
+test "3. the snowiest hours are sorted and valid" {
+  let cases = gen::pair(readings(), gen::int_between(0, 30))
+  use (hours, count) <- property::for_all(cases)
+  let top = gauge::snowiest_hours(hours, count)
+  let valid = gauge::valid_readings(hours)
+  assert list::length(top) == int::min(count, list::length(valid))
+  assert list::reverse(top) == list::sort(top)
+  assert list::all(top, list::contains(valid, _))
+}
+
+test "4. the bulletin lists each valid reading" {
+  assert gauge::bulletin([4, -1, 12]) == "4mm, 12mm"
+  assert gauge::bulletin([0]) == "0mm"
+}
+
+test "4. no valid reading, no data" {
+  assert gauge::bulletin([-1]) == "no snow data"
+  assert gauge::bulletin([]) == "no snow data"
+}
+
+test "4. the bulletin has one part per valid reading" {
+  use hours <- property::for_all(readings())
+  let valid = gauge::valid_readings(hours)
+  let text = gauge::bulletin(hours)
+  let parts = case valid {
+    [] => 0
+    _ => list::length(string::split(text, ", "))
+  }
+  assert parts == list::length(valid)
+  assert (text == "no snow data") == (valid == [])
+}
+
+test "5. frozen readings become 0 and glitches the limit" {
+  assert gauge::smoothed([4, -1, 300, 12], 50) == [4, 0, 50, 12]
+  assert gauge::smoothed([50, 51], 50) == [50, 50]
+  assert gauge::smoothed([], 50) == []
+}
+
+test "5. smoothing keeps every hour in its place" {
+  use hours <- property::for_all(readings())
+  let smooth = gauge::smoothed(hours, 30)
+  assert list::length(smooth) == list::length(hours)
+  assert list::all(smooth, fn(reading) { reading >= 0 && reading <= 30 })
+  assert gauge::smoothed(smooth, 30) == smooth
+}
+
+test "6. days of 24 readings are totalled one by one" {
+  let first_day = list::repeat(5, 24)
+  let second_day = list::repeat(-1, 24)
+  let third_day = [60, 2]
+  let hours = list::flatten([first_day, second_day, third_day])
+  assert gauge::powder_days(hours, 100) == 1
+  assert gauge::powder_days(hours, 50) == 2
+  assert gauge::powder_days(hours, 0) == 3
+}
+
+test "6. snow does not spill over into the next day" {
+  let first_day = list::push(list::repeat(0, 23), 60)
+  let second_day = list::repeat(2, 24)
+  let hours = list::append(first_day, second_day)
+  assert gauge::powder_days(hours, 61) == 0
+  assert gauge::powder_days(hours, 48) == 2
+}
+
+test "6. no readings, no days" {
+  assert gauge::powder_days([], 0) == 0
+}

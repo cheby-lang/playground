@@ -1,0 +1,159 @@
+//! Tests of the score cards of Windmill Cove.
+
+import std::gen
+import std::property
+import std::string
+
+import mini_golf::golf
+
+test "1. a hole in one" {
+  assert golf::score_name(3, 1) == "hole in one"
+}
+
+test "2. a hole in one beats every other name" {
+  assert golf::score_name(1, 1) == "hole in one"
+  assert golf::score_name(2, 1) == "hole in one"
+  assert golf::score_name(6, 1) == "hole in one"
+}
+
+test "3. an albatross" {
+  assert golf::score_name(5, 2) == "albatross"
+  assert golf::score_name(6, 2) == "albatross"
+}
+
+test "4. an eagle" {
+  assert golf::score_name(4, 2) == "eagle"
+  assert golf::score_name(6, 4) == "eagle"
+}
+
+test "5. a birdie" {
+  assert golf::score_name(3, 2) == "birdie"
+}
+
+test "6. a par" {
+  assert golf::score_name(3, 3) == "par"
+  assert golf::score_name(5, 5) == "par"
+}
+
+test "7. a bogey" {
+  assert golf::score_name(3, 4) == "bogey"
+}
+
+test "8. a double bogey" {
+  assert golf::score_name(2, 4) == "double bogey"
+}
+
+test "9. a triple bogey" {
+  assert golf::score_name(2, 5) == "triple bogey"
+}
+
+test "10. far over par" {
+  assert golf::score_name(2, 6) == "4 over par"
+  assert golf::score_name(2, 7) == "5 over par"
+  assert golf::score_name(1, 31) == "30 over par"
+}
+
+test "11. strokes up to 7 count as they are" {
+  assert golf::counted_strokes(1) == 1
+  assert golf::counted_strokes(6) == 6
+  assert golf::counted_strokes(7) == 7
+}
+
+test "12. a ball is picked up after 7 strokes" {
+  assert golf::counted_strokes(8) == 7
+  assert golf::counted_strokes(11) == 7
+}
+
+test "13. a par is worth 2 points" {
+  assert golf::points(3, 3) == 2
+}
+
+test "14. each stroke under par is a point more" {
+  assert golf::points(4, 3) == 3
+  assert golf::points(5, 2) == 5
+}
+
+test "15. each stroke over par is a point less" {
+  assert golf::points(3, 4) == 1
+}
+
+test "16. points never go below 0" {
+  assert golf::points(3, 5) == 0
+  assert golf::points(3, 6) == 0
+  assert golf::points(2, 7) == 0
+}
+
+test "17. a hole in one earns a bonus" {
+  assert golf::points(3, 1) == 6
+  assert golf::points(1, 1) == 4
+}
+
+test "18. one more stroke never earns more points" {
+  let holes = gen::pair(gen::int_between(1, 6), gen::int_between(1, 7))
+  use (par, strokes) <- property::for_all(holes)
+  let now = golf::points(par, strokes)
+  let worse = golf::points(par, strokes + 1)
+  assert worse >= 0
+  assert worse <= now
+}
+
+test "19. a card line for a hole in one" {
+  assert golf::card_line(7, 3, 1) == "Hole 7, par 3: 1 stroke, hole in one, 6 points"
+}
+
+test "20. a card line for a birdie" {
+  assert golf::card_line(1, 4, 3) == "Hole 1, par 4: 3 strokes, birdie, 3 points"
+}
+
+test "21. a card line with a single point" {
+  assert golf::card_line(5, 2, 3) == "Hole 5, par 2: 3 strokes, bogey, 1 point"
+}
+
+test "22. a card line for a ball picked up" {
+  assert golf::card_line(12, 2, 9) == "Hole 12, par 2: 7 strokes, 5 over par, 0 points"
+}
+
+test "23. every card line names its hole and its score" {
+  let holes = gen::triple(gen::int_between(1, 18), gen::int_between(1, 6), gen::int_between(1, 20))
+  use (hole, par, strokes) <- property::for_all(holes)
+  let line = golf::card_line(hole, par, strokes)
+  let name = golf::score_name(par, golf::counted_strokes(strokes))
+  assert string::starts_with(line, "Hole {hole}, par {par}: ")
+  assert string::contains(line, ", {name}, ")
+}
+
+test "24. no handicap" {
+  assert golf::net_total(60, 0.0) == 60
+}
+
+test "25. three quarters of the handicap, rounded" {
+  assert golf::net_total(60, 10.0) == 52
+  assert golf::net_total(60, 10.4) == 52
+  assert golf::net_total(60, 4.0) == 57
+}
+
+test "26. halves round away from zero" {
+  assert golf::net_total(50, 2.0) == 48
+  assert golf::net_total(50, -2.0) == 52
+}
+
+test "27. a negative handicap raises the total" {
+  assert golf::net_total(40, -4.0) == 43
+}
+
+test "28. a missing handicap counts as none" {
+  assert golf::net_total(55, 0.0 / 0.0) == 55
+}
+
+test "29. the net total is never below 18" {
+  assert golf::net_total(30, 36.0) == 18
+  assert golf::net_total(18, 1.0) == 18
+}
+
+test "30. a handicap never raises the total" {
+  let rounds = gen::pair(gen::int_between(18, 120), gen::float_between(0.0, 54.0))
+  use (total, handicap) <- property::for_all(rounds)
+  let net = golf::net_total(total, handicap)
+  assert net <= total
+  assert net >= 18
+}

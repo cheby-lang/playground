@@ -1,0 +1,9 @@
+slug = "summit-weather"
+title = "Summit Weather"
+kind = "concept"
+blurb = "Turn the readings of a mountain weather station into advice for hikers, one case at a time."
+concepts = ["case"]
+prerequisites = ["basics", "strings", "booleans"]
+difficulty = 2
+editable = ["src/weather.cheby"]
+tests = ["src/weather_test.cheby"]

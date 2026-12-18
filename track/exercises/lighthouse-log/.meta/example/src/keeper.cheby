@@ -1,0 +1,69 @@
+//! The logbook of the Gull Rock lighthouse, which has run without a keeper
+//! since the last one retired to grow tomatoes.
+
+import std::channel
+import std::context
+import std::int
+import std::list
+import std::log
+import std::string
+import std::time
+
+/// Logs the wind at Gull Rock, measured in knots.
+pub fn report_wind(knots: Int) {
+  case {
+    knots >= 50 => log::error_with("storm", [log::int("knots", knots)])
+    knots >= 20 => log::warn_with("strong wind", [log::int("knots", knots)])
+    _ => log::info("calm seas")
+  }
+}
+
+/// Logs the state of each lamp of the lantern, numbered from 1, and then how
+/// many are out.
+pub fn check_lamps(lamps: List<Bool>) {
+  list::each(list::enumerate(lamps), fn((index, lit)) {
+    let lamp = log::int("lamp", index + 1)
+    case lit {
+      True => log::debug_with("lamp lit", [lamp])
+      False => log::error_with("lamp out", [lamp])
+    }
+  })
+  let out = list::count(lamps, fn(lit) { !lit })
+  log::info_with("lamps checked", [log::int("out", out)])
+}
+
+/// Logs one night's watch: its start, a report of each wind reading, and
+/// its end, all with the night's number.
+pub fn night_watch(night: Int, winds: List<Int>) {
+  use <- log::with_fields([log::int("night", night)])
+  log::info("watch begins")
+  list::each(winds, report_wind)
+  log::info("watch ends")
+}
+
+/// Writes `record` as a line of the paper logbook: its time, its level in
+/// upper case, its message, and each field as `name=value`.
+pub fn entry(record: log::Record) -> String {
+  let at = time::show(record.timestamp)
+  let level = string::uppercase(log::show(record.level))
+  let message = record.message
+  let fields = list::map(record.fields, fn(field) {
+    let name = log::field_name(field)
+    let value = log::field_value(field)
+    " {name}={value}"
+  })
+  let rest = string::join(fields, "")
+  "{at} {level} {message}{rest}"
+}
+
+/// Runs `body` and returns the logbook entries of its warnings and errors, in
+/// the order they were written.
+pub fn alerts(body: fn() -> Nil) -> List<String> {
+  let (tx, rx) = channel::new::<String>(int::max_safe)
+  let logger = log::custom_logger(log::Warn, fn(record) {
+    let _ = channel::send(tx, entry(record))
+    Nil
+  })
+  context::provide(log::logger, logger, body)
+  channel::to_list(rx)
+}

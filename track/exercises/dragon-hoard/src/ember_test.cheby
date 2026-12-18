@@ -1,0 +1,183 @@
+//! The tests of Ember's ledger.
+
+import std::gen
+import std::list
+import std::map
+import std::property
+
+import dragon_hoard::ember
+
+/// Names of treasure, few enough that they repeat.
+fn treasures() -> gen::Generator<String> {
+  gen::element("gold coin", ["ruby", "crown", "silver cup", "harp", "old boot"])
+}
+
+/// Hoards as the rules say: every count is at least 1.
+fn hoards() -> gen::Generator<ember::Hoard> {
+  gen::map_of(treasures(), gen::int_between(1, 1000))
+}
+
+fn loots() -> gen::Generator<List<(String, Int)>> {
+  gen::list(gen::pair(treasures(), gen::int_between(1, 100)))
+}
+
+test "1. an empty hoard has nothing" {
+  let nothing = ember::empty_hoard()
+  assert map::size(nothing) == 0
+  assert ember::count_of(nothing, "ruby") == 0
+}
+
+test "1. the count of a treasure in the hoard" {
+  let hoard = map::from_list([("gold coin", 120), ("ruby", 3)])
+  assert ember::count_of(hoard, "ruby") == 3
+  assert ember::count_of(hoard, "gold coin") == 120
+}
+
+test "1. a treasure that is not there counts 0" {
+  let hoard = map::from_list([("gold coin", 120)])
+  assert ember::count_of(hoard, "emerald") == 0
+  assert ember::count_of(hoard, "Gold coin") == 0
+}
+
+test "2. stashing adds to what is there" {
+  let hoard = map::from_list([("ruby", 3)])
+  let richer = ember::stash(hoard, "ruby", 2)
+  assert richer == map::from_list([("ruby", 5)])
+}
+
+test "2. stashing a new treasure starts its count" {
+  let hoard = map::from_list([("ruby", 3)])
+  let richer = ember::stash(hoard, "crown", 1)
+  assert richer == map::from_list([("ruby", 3), ("crown", 1)])
+}
+
+test "2. stashing changes only that treasure" {
+  let cases = gen::triple(hoards(), treasures(), gen::int_between(1, 100))
+  use (hoard, treasure, pieces) <- property::for_all(cases)
+  let richer = ember::stash(hoard, treasure, pieces)
+  assert ember::count_of(richer, treasure) == ember::count_of(hoard, treasure) + pieces
+  assert map::remove(richer, treasure) == map::remove(hoard, treasure)
+}
+
+test "3. loot of the same treasure adds up" {
+  let loot = ember::from_loot([("ruby", 2), ("gold coin", 50), ("ruby", 1)])
+  assert loot == map::from_list([("ruby", 3), ("gold coin", 50)])
+}
+
+test "3. no loot, empty hoard" {
+  assert ember::from_loot([]) == map::new()
+}
+
+test "3. no piece of loot is lost" {
+  use loot <- property::for_all(loots())
+  let pieces = list::fold(loot, 0, fn(sum, (_, n)) { sum + n })
+  let counted = ember::from_loot(loot)
+  assert map::fold(counted, 0, fn(sum, _, n) { sum + n }) == pieces
+}
+
+test "3. a pile counts one per name" {
+  let pile = ember::from_pile(["ruby", "crown", "ruby"])
+  assert pile == map::from_list([("ruby", 2), ("crown", 1)])
+  assert ember::from_pile([]) == map::new()
+}
+
+test "3. a pile and its loot are the same hoard" {
+  let piles = gen::list(treasures())
+  use pile <- property::for_all(piles)
+  let loot = list::map(pile, fn(name) { (name, 1) })
+  assert ember::from_pile(pile) == ember::from_loot(loot)
+}
+
+test "4. spending takes pieces away" {
+  let hoard = map::from_list([("ruby", 3), ("crown", 1)])
+  assert ember::spend(hoard, "ruby", 1) == Some(map::from_list([("ruby", 2), ("crown", 1)]))
+}
+
+test "4. spending the last piece removes the treasure" {
+  let hoard = map::from_list([("ruby", 3), ("crown", 1)])
+  assert ember::spend(hoard, "ruby", 3) == Some(map::from_list([("crown", 1)]))
+}
+
+test "4. spending more than there is spends nothing" {
+  let hoard = map::from_list([("ruby", 3)])
+  assert ember::spend(hoard, "ruby", 4) == None
+  assert ember::spend(hoard, "emerald", 1) == None
+}
+
+test "4. stashing what was spent gives the hoard back" {
+  let cases = gen::triple(hoards(), treasures(), gen::int_between(1, 100))
+  use (hoard, treasure, pieces) <- property::for_all(cases)
+  let richer = ember::stash(hoard, treasure, pieces)
+  assert ember::spend(richer, treasure, pieces) == Some(hoard)
+}
+
+test "4. no treasure is ever left with 0 pieces" {
+  let cases = gen::triple(hoards(), treasures(), gen::int_between(1, 1000))
+  use (hoard, treasure, pieces) <- property::for_all(cases)
+  case ember::spend(hoard, treasure, pieces) {
+    Some(after) => {
+      assert map::all(after, fn(_, count) { count > 0 })
+      assert ember::count_of(after, treasure) == ember::count_of(hoard, treasure) - pieces
+    }
+    None => {
+      assert ember::count_of(hoard, treasure) < pieces
+    }
+  }
+}
+
+test "5. the worth is count times price" {
+  let hoard = map::from_list([("ruby", 3), ("gold coin", 7)])
+  let prices = map::from_list([("ruby", 500), ("gold coin", 10)])
+  assert ember::worth(hoard, prices) == 1570
+}
+
+test "5. unpriced treasure is worth nothing" {
+  let hoard = map::from_list([("ruby", 3), ("old boot", 1)])
+  let prices = map::from_list([("ruby", 500), ("harp", 90)])
+  assert ember::worth(hoard, prices) == 1500
+  assert ember::worth(hoard, map::new()) == 0
+  assert ember::worth(map::new(), prices) == 0
+}
+
+test "6. married hoards add up their counts" {
+  let hoard = map::from_list([("ruby", 3), ("crown", 1)])
+  let cinder = map::from_list([("ruby", 2), ("harp", 1)])
+  let ours = map::from_list([("ruby", 5), ("crown", 1), ("harp", 1)])
+  assert ember::merge_hoards(hoard, cinder) == ours
+}
+
+test "6. marrying an empty hoard changes nothing" {
+  let hoard = map::from_list([("ruby", 3)])
+  assert ember::merge_hoards(hoard, map::new()) == hoard
+  assert ember::merge_hoards(map::new(), hoard) == hoard
+}
+
+test "6. it does not matter who marries whom" {
+  let couples = gen::pair(hoards(), hoards())
+  use (hoard, cinder) <- property::for_all(couples)
+  assert ember::merge_hoards(hoard, cinder) == ember::merge_hoards(cinder, hoard)
+}
+
+test "6. a married hoard is worth both hoards" {
+  let prices = map::from_list([("ruby", 500), ("gold coin", 10), ("crown", 2000)])
+  let couples = gen::pair(hoards(), hoards())
+  use (hoard, cinder) <- property::for_all(couples)
+  let ours = ember::merge_hoards(hoard, cinder)
+  assert ember::worth(ours, prices) == ember::worth(hoard, prices) + ember::worth(cinder, prices)
+}
+
+test "7. the ledger is in alphabetical order" {
+  let hoard = map::from_list([("ruby", 3), ("crown", 1), ("gold coin", 120)])
+  assert ember::ledger(hoard) == ["crown: 1", "gold coin: 120", "ruby: 3"]
+}
+
+test "7. an empty hoard has an empty ledger" {
+  assert ember::ledger(map::new()) == []
+}
+
+test "7. the ledger has a line for each treasure" {
+  use hoard <- property::for_all(hoards())
+  let lines = ember::ledger(hoard)
+  assert list::length(lines) == map::size(hoard)
+  assert list::sort(lines) == lines
+}

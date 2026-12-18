@@ -1,0 +1,184 @@
+//! Tests for the lighthouse's logbook.
+
+import std::context
+import std::duration
+import std::gen
+import std::list
+import std::log
+import std::property
+import std::time
+
+import lighthouse_log::keeper
+
+/// A record as its level, its message and its fields, as text.
+type Seen = (log::Level, String, List<(String, String)>)
+
+/// What `body` logs, as `Seen` values.
+fn seen(body: fn() -> Nil) -> List<Seen> {
+  let (_, records) = log::capture(body)
+  list::map(records, fn(record) {
+    let fields = list::map(record.fields, fn(f) { (log::field_name(f), log::field_value(f)) })
+    (record.level, record.message, fields)
+  })
+}
+
+/// Dusk on the first night of the new logbook.
+const dusk: time::Timestamp = time::from_unix(duration::seconds(1_955_548_800))
+
+test "1. a calm night" {
+  assert seen(fn() { keeper::report_wind(12) }) == [(log::Info, "calm seas", [])]
+}
+
+test "1. a strong wind is a warning" {
+  let expected = [(log::Warn, "strong wind", [("knots", "35")])]
+  assert seen(fn() { keeper::report_wind(35) }) == expected
+}
+
+test "1. a storm is an error" {
+  let expected = [(log::Error, "storm", [("knots", "64")])]
+  assert seen(fn() { keeper::report_wind(64) }) == expected
+}
+
+test "1. the edges of the scale" {
+  let level_of = fn(knots) {
+    let assert [(level, _, _)] = seen(fn() { keeper::report_wind(knots) })
+    level
+  }
+  assert level_of(0) == log::Info
+  assert level_of(19) == log::Info
+  assert level_of(20) == log::Warn
+  assert level_of(49) == log::Warn
+  assert level_of(50) == log::Error
+}
+
+test "1. the record points at the keeper's code" {
+  let (_, records) = log::capture(fn() { keeper::report_wind(40) })
+  let assert [record] = records
+  assert record.location.path == "src/keeper.cheby"
+}
+
+test "1. every wind is one record, as severe as the wind" {
+  let knots = gen::int_between(0, 150)
+  use wind <- property::for_all(knots)
+  let assert [(level, _, _)] = seen(fn() { keeper::report_wind(wind) })
+  assert case level {
+    log::Info => wind < 20
+    log::Warn => wind >= 20 && wind < 50
+    log::Error => wind >= 50
+    log::Debug => False
+  }
+}
+
+test "2. each lamp, then the summary" {
+  let expected = [
+    (log::Debug, "lamp lit", [("lamp", "1")]),
+    (log::Error, "lamp out", [("lamp", "2")]),
+    (log::Debug, "lamp lit", [("lamp", "3")]),
+    (log::Info, "lamps checked", [("out", "1")]),
+  ]
+  assert seen(fn() { keeper::check_lamps([True, False, True]) }) == expected
+}
+
+test "2. a lantern with no lamps" {
+  let expected = [(log::Info, "lamps checked", [("out", "0")])]
+  assert seen(fn() { keeper::check_lamps([]) }) == expected
+}
+
+test "2. one record per lamp, and the summary counts the dark ones" {
+  let lanterns = gen::list(gen::bool())
+  use lamps <- property::for_all(lanterns)
+  let records = seen(fn() { keeper::check_lamps(lamps) })
+  assert list::length(records) == list::length(lamps) + 1
+  let out = list::count(lamps, fn(lit) { !lit })
+  let errors = list::count(records, fn((level, _, _)) { level == log::Error })
+  assert errors == out
+  let assert Some((_, _, summary)) = list::last(records)
+  assert summary == [("out", "{out}")]
+}
+
+test "3. a whole watch, every record with the night" {
+  let expected = [
+    (log::Info, "watch begins", [("night", "7")]),
+    (log::Info, "calm seas", [("night", "7")]),
+    (log::Warn, "strong wind", [("night", "7"), ("knots", "22")]),
+    (log::Info, "watch ends", [("night", "7")]),
+  ]
+  assert seen(fn() { keeper::night_watch(7, [3, 22]) }) == expected
+}
+
+test "3. a watch with no readings" {
+  let expected = [
+    (log::Info, "watch begins", [("night", "1")]),
+    (log::Info, "watch ends", [("night", "1")]),
+  ]
+  assert seen(fn() { keeper::night_watch(1, []) }) == expected
+}
+
+test "3. the night's field ends with the watch" {
+  let records = seen(fn() {
+    keeper::night_watch(2, [])
+    keeper::report_wind(5)
+  })
+  let assert Some(last) = list::last(records)
+  assert last == (log::Info, "calm seas", [])
+}
+
+test "4. an entry has the time, the level and the message" {
+  use <- context::provide(time::clock, time::fixed_clock(dusk))
+  let (_, records) = log::capture(fn() { log::info("lamp lit") })
+  let assert [record] = records
+  assert keeper::entry(record) == "2031-12-20T16:00:00Z INFO lamp lit"
+}
+
+test "4. an entry lists the fields" {
+  use <- context::provide(time::clock, time::fixed_clock(dusk))
+  let (_, records) = log::capture(fn() { keeper::report_wind(55) })
+  let assert [record] = records
+  assert keeper::entry(record) == "2031-12-20T16:00:00Z ERROR storm knots=55"
+}
+
+test "4. every level and every kind of field" {
+  use <- context::provide(time::clock, time::fixed_clock(dusk))
+  let (_, records) = log::capture(fn() {
+    log::debug_with("fog", [log::float("visibility", 0.5), log::bool("horn", True)])
+    log::warn_with("ship", [log::field("name", "Marigold"), log::int("distance", 3)])
+  })
+  let entries = list::map(records, keeper::entry)
+  let expected = [
+    "2031-12-20T16:00:00Z DEBUG fog visibility=0.5 horn=True",
+    "2031-12-20T16:00:00Z WARN ship name=Marigold distance=3",
+  ]
+  assert entries == expected
+}
+
+test "5. only warnings and errors are alerts" {
+  use <- context::provide(time::clock, time::fixed_clock(dusk))
+  let alerts = keeper::alerts(fn() {
+    keeper::report_wind(10)
+    keeper::report_wind(30)
+    keeper::check_lamps([True, False])
+  })
+  let expected = [
+    "2031-12-20T16:00:00Z WARN strong wind knots=30",
+    "2031-12-20T16:00:00Z ERROR lamp out lamp=2",
+  ]
+  assert alerts == expected
+}
+
+test "5. a quiet night has no alerts" {
+  assert keeper::alerts(fn() { keeper::night_watch(4, [1, 2, 3]) }) == []
+}
+
+test "5. alerts keep the scoped fields" {
+  use <- context::provide(time::clock, time::fixed_clock(dusk))
+  let alerts = keeper::alerts(fn() { keeper::night_watch(9, [70]) })
+  assert alerts == ["2031-12-20T16:00:00Z ERROR storm night=9 knots=70"]
+}
+
+test "5. after the alerts, the old logger is back" {
+  let (_, records) = log::capture(fn() {
+    let _ = keeper::alerts(fn() { keeper::report_wind(30) })
+    keeper::report_wind(31)
+  })
+  assert list::length(records) == 1
+}

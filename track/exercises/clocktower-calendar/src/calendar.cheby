@@ -1,0 +1,31 @@
+//! The calendar of the clocktower of Brindlewick.
+
+/// Whether `year` has a 29th of February.
+pub fn is_leap_year(year: Int) -> Bool {
+  todo as "divides by 4, but not by 100 unless by 400"
+}
+
+/// The number of days of `month` in `year`, or 0 for a month that does not exist.
+pub fn days_in_month(year: Int, month: Int) -> Int {
+  todo as "30, 31, or February's 28 or 29"
+}
+
+/// Whether `year`, `month` and `day` make a date of the calendar.
+pub fn is_valid_date(year: Int, month: Int, day: Int) -> Bool {
+  todo as "a year from 1, a real month, a day within it"
+}
+
+/// The day of a valid date within its year, from 1 for the 1st of January.
+pub fn day_of_year(year: Int, month: Int, day: Int) -> Int {
+  todo as "the days of the months before, plus the day"
+}
+
+/// The name of the day of the week of a valid date.
+pub fn weekday(year: Int, month: Int, day: Int) -> String {
+  todo as "count the days since Monday the 1st of January of the year 1"
+}
+
+/// The text of the window: the weekday and the date, or "No such day".
+pub fn dial(year: Int, month: Int, day: Int) -> String {
+  todo as "the weekday, the day, the month's name and the year"
+}

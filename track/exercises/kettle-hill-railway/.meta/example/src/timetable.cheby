@@ -1,0 +1,96 @@
+//! The timetable of the Kettle Hill Railway: times of day and the gaps between them.
+
+import std::int
+import std::result
+import std::string
+
+/// The minutes since midnight of a time written `"HH:MM"`.
+pub fn parse_time(text: String) -> Result<Int, String> {
+  let bad = Err("bad time: {text}")
+  case string::split(text, ":") {
+    [hours, minutes] => case two_digits(hours, 23), two_digits(minutes, 59) {
+      Ok(h), Ok(m) => Ok(h * 60 + m)
+      _, _ => bad
+    }
+    _ => bad
+  }
+}
+
+/// Reads exactly two digits that make a number from 0 to `highest`.
+priv fn two_digits(text: String, highest: Int) -> Result<Int, Nil> {
+  use digits <- result::try(int::digits(text))
+  case digits {
+    [tens, ones] when tens * 10 + ones <= highest => Ok(tens * 10 + ones)
+    _ => Err(Nil)
+  }
+}
+
+/// The minutes from `from` to `to`, both minutes since midnight, going forward and past midnight
+/// when needed.
+pub fn minutes_between(from: Int, to: Int) -> Int {
+  case to - from {
+    gap when gap < 0 => gap + 1440
+    gap => gap
+  }
+}
+
+/// Panics when `parser` breaks one of the rules of `parse_time`.
+pub fn inspect_parser(parser: fn(String) -> Result<Int, String>) {
+  // The first and the last minute of the day, and one where the parts differ.
+  assert parser("00:00") == Ok(0)
+  assert parser("23:59") == Ok(1439)
+  assert parser("01:02") == Ok(62)
+  assert parser("12:30") == Ok(750)
+  // Just past each edge.
+  assert parser("24:00") == Err("bad time: 24:00")
+  assert parser("12:60") == Err("bad time: 12:60")
+  // The written form.
+  assert parser("7:30") == Err("bad time: 7:30")
+  assert parser("07:3") == Err("bad time: 07:3")
+  assert parser("08:30:15") == Err("bad time: 08:30:15")
+  assert parser("0830") == Err("bad time: 0830")
+  assert parser("") == Err("bad time: ")
+  assert parser("ab:cd") == Err("bad time: ab:cd")
+  assert parser("-1:30") == Err("bad time: -1:30")
+}
+
+/// Panics when `gap` breaks one of the rules of `minutes_between`.
+pub fn inspect_gap(gap: fn(Int, Int) -> Int) {
+  assert gap(540, 600) == 60
+  assert gap(600, 600) == 0
+  assert gap(0, 1439) == 1439
+  // Past midnight.
+  assert gap(600, 540) == 1380
+  assert gap(1439, 0) == 1
+  assert gap(1430, 10) == 20
+}
+
+/// The minutes that a train leaving at `departure` takes to reach `arrival`.
+pub fn journey(departure: String, arrival: String) -> Result<Int, String> {
+  use from <- result::try(parse_time(departure))
+  use to <- result::try(parse_time(arrival))
+  Ok(minutes_between(from, to))
+}
+
+test "my parser passes my inspection" {
+  inspect_parser(parse_time)
+}
+
+test "my gap passes my inspection" {
+  inspect_gap(minutes_between)
+}
+
+test "the night train crosses midnight" {
+  use minutes <- result::try(journey("23:40", "00:15"))
+  assert minutes == 35
+  Ok(Nil)
+}
+
+test "a bad departure is reported" {
+  assert journey("25:00", "10:00") == Err("bad time: 25:00")
+}
+
+test "two digits must be digits" {
+  assert two_digits("+1", 23) == Err(Nil)
+  assert two_digits("09", 23) == Ok(9)
+}

@@ -1,0 +1,39 @@
+//! The logbook of the Gull Rock lighthouse, which has run without a keeper
+//! since the last one retired to grow tomatoes.
+
+import std::channel
+import std::context
+import std::int
+import std::list
+import std::log
+import std::string
+import std::time
+
+/// Logs the wind at Gull Rock, measured in knots.
+pub fn report_wind(knots: Int) {
+  todo as "info, warn or error, by the knots"
+}
+
+/// Logs the state of each lamp of the lantern, numbered from 1, and then how
+/// many are out.
+pub fn check_lamps(lamps: List<Bool>) {
+  todo as "a record per lamp, then a summary"
+}
+
+/// Logs one night's watch: its start, a report of each wind reading, and
+/// its end, all with the night's number.
+pub fn night_watch(night: Int, winds: List<Int>) {
+  todo as "look up log::with_fields"
+}
+
+/// Writes `record` as a line of the paper logbook: its time, its level in
+/// upper case, its message, and each field as `name=value`.
+pub fn entry(record: log::Record) -> String {
+  todo as "time::show, log::show, string::uppercase"
+}
+
+/// Runs `body` and returns the logbook entries of its warnings and errors, in
+/// the order they were written.
+pub fn alerts(body: fn() -> Nil) -> List<String> {
+  todo as "a custom logger that sends entries through a channel"
+}

@@ -1,0 +1,113 @@
+//! Statistics of the poems read at the Lantern Café's poetry night.
+
+import std::int
+import std::list
+import std::map
+import std::order
+import std::set
+import std::string
+
+/// The marks that are stripped from the ends of a word.
+const marks: String = ".,;:!?\"()-"
+
+/// The letters of a rhyme scheme.
+const letters: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+/// The words of `text`, in lower case and without the punctuation at
+/// their ends, in order.
+pub fn words(text: String) -> List<String> {
+  text
+  |> string::words
+  |> list::map(_, strip)
+  |> list::filter(_, fn(word) { word != "" })
+  |> list::map(_, string::lowercase)
+}
+
+/// `piece` without punctuation marks at its ends.
+fn strip(piece: String) -> String {
+  case string::first(piece), string::last(piece) {
+    Some(first), _ when is_mark(first) => strip(string::drop_start(piece, 1))
+    _, Some(last) when is_mark(last) => strip(string::drop_end(piece, 1))
+    _, _ => piece
+  }
+}
+
+fn is_mark(character: String) -> Bool {
+  string::contains(marks, character)
+}
+
+/// The number of words of `text`.
+pub fn word_count(text: String) -> Int {
+  list::length(words(text))
+}
+
+/// The number of different words of `text`.
+pub fn vocabulary(text: String) -> Int {
+  set::size(set::from_list(words(text)))
+}
+
+/// The `count` most frequent words of `text`, each with how often it
+/// occurs, the most frequent first and ties in alphabetical order.
+pub fn favourites(text: String, count: Int) -> List<(String, Int)> {
+  text
+  |> words
+  |> map::frequencies
+  |> map::to_list
+  |> list::sort_with(_, fn((word_a, count_a), (word_b, count_b)) {
+    int::compare(count_b, count_a)
+    |> order::then(_, fn() { string::compare(word_a, word_b) })
+  })
+  |> list::take(_, count)
+}
+
+/// The first of the lines of `text` with the most characters, trimmed.
+pub fn longest_line(text: String) -> Option<String> {
+  text
+  |> string::lines
+  |> list::map(_, string::trim)
+  |> list::filter(_, fn(line) { line != "" })
+  |> list::fold(_, None, fn(longest, line) {
+    case longest {
+      Some(kept) when string::grapheme_length(kept) >= string::grapheme_length(line) => longest
+      _ => Some(line)
+    }
+  })
+}
+
+/// The stanzas of `text`, each as its lines.
+pub fn stanzas(text: String) -> List<List<String>> {
+  text
+  |> string::lines
+  |> list::split_when(_, fn(line) { string::trim(line) == "" })
+}
+
+/// The ending of the last word of `line`: its last two letters, or the
+/// whole word when it is shorter.
+fn ending(line: String) -> Option<String> {
+  case list::last(words(line)) {
+    Some(word) => Some(string::drop_start(word, string::length(word) - 2))
+    None => None
+  }
+}
+
+/// Tells whether the last words of two lines end in the same two letters.
+pub fn rhymes(first: String, second: String) -> Bool {
+  case ending(first) {
+    Some(end) => ending(second) == Some(end)
+    None => False
+  }
+}
+
+/// The rhyme scheme of the lines of a stanza, such as `ABAB`.
+pub fn rhyme_scheme(lines: List<String>) -> String {
+  let (lettered, _) = list::fold(lines, ([], 0), fn((seen, used), line) {
+    let earlier = list::find(seen, fn((other, _)) { rhymes(other, line) })
+    case earlier {
+      Some((_, letter)) => (list::push(seen, (line, letter)), used)
+      None => (list::push(seen, (line, string::slice(letters, used, used + 1))), used + 1)
+    }
+  })
+  lettered
+  |> list::map(_, fn((_, letter)) { letter })
+  |> string::join(_, "")
+}

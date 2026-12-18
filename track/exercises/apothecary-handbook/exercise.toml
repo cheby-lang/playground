@@ -1,0 +1,9 @@
+slug = "apothecary-handbook"
+title = "Apothecary Handbook"
+kind = "concept"
+blurb = "Document an apothecary's measures with examples that cheby test runs, so the handbook can never lie."
+concepts = ["doc-examples"]
+prerequisites = ["testing", "variants", "case", "strings"]
+difficulty = 2
+editable = ["src/measures.cheby"]
+tests = ["src/measures_test.cheby"]

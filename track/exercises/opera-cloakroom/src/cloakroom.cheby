@@ -1,0 +1,123 @@
+//! The cloakroom of the Teatro Lumière, and a model of it for property tests.
+
+import std::channel
+import std::gen
+import std::map
+import std::property
+
+// The real cloakroom. This part is already written.
+
+/// The desk of the cloakroom: its hooks, the next ticket it gives out, and the coats on its
+/// hooks by ticket.
+type Desk {
+  hooks: Int,
+  next_ticket: Int,
+  coats: map::Map<Int, String>,
+}
+
+/// A cloakroom. Everyone who holds it shares its one desk, which waits in a channel: each
+/// function takes the desk out, works on it and puts it back.
+pub type Cloakroom {
+  sender: channel::Sender<Desk>,
+  receiver: channel::Receiver<Desk>,
+}
+
+/// Opens a cloakroom with `hooks` hooks, all of them free.
+pub fn open(hooks: Int) -> Cloakroom {
+  let (sender, receiver) = channel::new::<Desk>(1)
+  let assert Ok(_) = channel::send(sender, Desk { hooks, next_ticket: 1, coats: map::new() })
+  Cloakroom { sender, receiver }
+}
+
+/// Hangs `coat` on a free hook and gives its ticket, or `None` when every hook is taken.
+pub fn hand_in(room: Cloakroom, coat: String) -> Option<Int> {
+  let desk = take(room)
+  case map::size(desk.coats) < desk.hooks {
+    True => {
+      let ticket = desk.next_ticket
+      let coats = map::insert(desk.coats, ticket, coat)
+      put_back(room, Desk { ..desk, next_ticket: ticket + 1, coats })
+      Some(ticket)
+    }
+    False => {
+      put_back(room, desk)
+      None
+    }
+  }
+}
+
+/// Gives back the coat of `ticket` and frees its hook, or `None` when no coat hangs on it.
+pub fn collect(room: Cloakroom, ticket: Int) -> Option<String> {
+  let desk = take(room)
+  let (coat, coats) = map::pop(desk.coats, ticket)
+  put_back(room, Desk { ..desk, coats })
+  coat
+}
+
+/// The number of coats on the hooks.
+pub fn count_coats(room: Cloakroom) -> Int {
+  let desk = take(room)
+  put_back(room, desk)
+  map::size(desk.coats)
+}
+
+priv fn take(room: Cloakroom) -> Desk {
+  let assert Ok(desk) = channel::receive(room.receiver)
+  desk
+}
+
+/// Puts the desk back for the next guest. When this was the last use of the cloakroom, nobody can
+/// take the desk again: the channel has lost its receiver, and the send hands the desk back to be
+/// dropped.
+priv fn put_back(room: Cloakroom, desk: Desk) {
+  let _ = channel::send(room.sender, desk)
+}
+
+// The model. This part is yours.
+
+/// What a guest asks of the cloakroom.
+pub type Command {
+  HandIn(String),
+  Collect(Int),
+  Count,
+}
+
+/// What the cloakroom answers.
+pub type Reply {
+  Ticket(Int),
+  Full,
+  Coat(String),
+  NoCoat,
+  Coats(Int),
+}
+
+/// The model's state: the hooks, the next ticket, and the coats on the hooks with their tickets,
+/// oldest first.
+pub type Model {
+  hooks: Int,
+  next_ticket: Int,
+  coats: List<(Int, String)>,
+}
+
+/// The coats that guests bring.
+pub const wardrobe: List<String> = ["velvet cape", "fur coat", "raincoat", "top hat"]
+
+/// What the model expects of `command` in the state `model`: its next state and the reply.
+pub fn expect(model: Model, command: Command) -> (Model, Reply) {
+  todo as "one case arm per command, and per outcome"
+}
+
+/// The commands that a guest may give when the cloakroom is in the state `model`.
+pub fn commands(model: Model) -> gen::Generator<Command> {
+  todo as "hand in a coat of the wardrobe, collect a ticket held or not, or count"
+}
+
+/// The model of a cloakroom of `hooks` hooks, as a machine for `property::run_sequential`.
+pub fn machine(hooks: Int) -> property::Machine<Model, Command, Reply> {
+  todo as "the first state, commands and expect"
+}
+
+/// Runs `command` on the real cloakroom `room`, and gives its reply.
+pub fn perform(room: Cloakroom, command: Command) -> Reply {
+  todo as "call hand_in, collect or count_coats, and turn the result into a Reply"
+}

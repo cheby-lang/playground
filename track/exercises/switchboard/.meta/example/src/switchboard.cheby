@@ -1,0 +1,76 @@
+//! The switchboard of the Millbrook telephone exchange: the operator
+//! listens to every line at once and answers whichever rings.
+
+import std::channel
+import std::duration
+import std::list
+import std::selector
+
+/// What the operator hears on the board.
+pub type Signal {
+  /// A call on the named line, with what the caller said.
+  Call(String, String),
+  /// The named line has gone dead: its channel is closed and empty.
+  Down(String),
+  /// Nothing rang for as long as the operator was willing to wait.
+  Quiet,
+}
+
+/// A line of the board: its name and the channel its calls arrive on.
+pub type Line = (String, channel::Receiver<String>)
+
+/// Turns what was heard on the line named `line` into a `Signal`.
+pub fn signal(line: String, heard: Result<String, Nil>) -> Signal {
+  case heard {
+    Ok(message) => Call(line, message)
+    Err(Nil) => Down(line)
+  }
+}
+
+/// Waits for a call on either line and answers the first one that rings.
+pub fn listen(north: channel::Receiver<String>, south: channel::Receiver<String>) -> Signal {
+  board([("north", north), ("south", south)])
+  |> selector::select
+}
+
+/// Like `listen`, but gives up with `Quiet` after `patience`.
+pub fn listen_for(
+  north: channel::Receiver<String>,
+  south: channel::Receiver<String>,
+  patience: duration::Duration,
+) -> Signal {
+  board([("north", north), ("south", south)])
+  |> selector::after(_, patience, fn() { Quiet })
+  |> selector::select
+}
+
+/// Answers a line of `lines` that is ringing right now, without waiting.
+pub fn ringing(lines: List<Line>) -> Option<Signal> {
+  selector::select_now(board(lines))
+}
+
+/// Answers calls until every line is dead, or until nothing has rung for
+/// `patience`, and returns the calls in the order they were answered, as
+/// pairs of the line and the message.
+pub fn shift(lines: List<Line>, patience: duration::Duration) -> List<(String, String)> {
+  case lines {
+    [] => []
+    _ => {
+      let heard = board(lines)
+        |> selector::after(_, patience, fn() { Quiet })
+        |> selector::select
+      case heard {
+        Call(line, message) => [(line, message), ..shift(lines, patience)]
+        Down(line) => shift(list::filter(lines, fn((name, _)) { name != line }), patience)
+        Quiet => []
+      }
+    }
+  }
+}
+
+/// A selector with an arm for each line.
+fn board(lines: List<Line>) -> selector::Selector<Signal> {
+  list::fold(lines, selector::new(), fn(arms, (name, wire)) {
+    selector::receive(arms, wire, fn(heard) { signal(name, heard) })
+  })
+}

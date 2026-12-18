@@ -1,0 +1,190 @@
+//! Tests for the kiosk of the bike rental.
+
+import std::gen
+import std::int
+import std::list
+import std::property
+import std::result
+
+import tandem_rentals::kiosk
+import tandem_rentals::kiosk::{
+  AlreadyRented,
+  BadHours,
+  BadRequest,
+  Bike,
+  NoSuchBike,
+  NotANumber,
+  Rental,
+}
+
+fn bikes() -> List<Bike> {
+  [
+    Bike { number: 1, hourly_rate: 300, rented: False },
+    Bike { number: 3, hourly_rate: 300, rented: True },
+    Bike { number: 7, hourly_rate: 500, rented: False },
+    Bike { number: 12, hourly_rate: 800, rented: False },
+  ]
+}
+
+test "1. a plain number" {
+  assert kiosk::parse_number("7") == Ok(7)
+}
+
+test "1. spaces around the number" {
+  assert kiosk::parse_number("  12 ") == Ok(12)
+}
+
+test "1. not a number" {
+  assert kiosk::parse_number("seven") == Err(NotANumber("seven"))
+}
+
+test "1. the error keeps the spaces" {
+  assert kiosk::parse_number(" 7x ") == Err(NotANumber(" 7x "))
+}
+
+test "1. an empty part" {
+  assert kiosk::parse_number("") == Err(NotANumber(""))
+}
+
+test "1. every number is read back" {
+  use n <- property::for_all(gen::int_between(-100_000, 100_000))
+  assert kiosk::parse_number(int::show(n)) == Ok(n)
+}
+
+test "2. the shortest and the longest rentals" {
+  assert kiosk::check_hours(1) == Ok(1)
+  assert kiosk::check_hours(8) == Ok(8)
+}
+
+test "2. too short" {
+  assert kiosk::check_hours(0) == Err(BadHours(0))
+  assert kiosk::check_hours(-2) == Err(BadHours(-2))
+}
+
+test "2. too long" {
+  assert kiosk::check_hours(9) == Err(BadHours(9))
+}
+
+test "2. only one to eight hours pass" {
+  use hours <- property::for_all(gen::int_between(-20, 30))
+  let allowed = hours >= 1 && hours <= 8
+  assert result::is_ok(kiosk::check_hours(hours)) == allowed
+}
+
+test "3. a free bike" {
+  assert kiosk::find_bike(bikes(), 7) == Ok(Bike { number: 7, hourly_rate: 500, rented: False })
+}
+
+test "3. a bike that is out" {
+  assert kiosk::find_bike(bikes(), 3) == Err(AlreadyRented(3))
+}
+
+test "3. a bike that does not exist" {
+  assert kiosk::find_bike(bikes(), 99) == Err(NoSuchBike(99))
+  assert kiosk::find_bike([], 1) == Err(NoSuchBike(1))
+}
+
+test "4. a good request" {
+  assert kiosk::rent(bikes(), "7 3") == Ok(Rental { bike: 7, hours: 3, price: 1500 })
+}
+
+test "4. extra spaces are fine" {
+  assert kiosk::rent(bikes(), "12  2 ") == Ok(Rental { bike: 12, hours: 2, price: 1600 })
+}
+
+test "4. no space at all" {
+  assert kiosk::rent(bikes(), "7") == Err(BadRequest("7"))
+  assert kiosk::rent(bikes(), "") == Err(BadRequest(""))
+}
+
+test "4. a bad bike number" {
+  assert kiosk::rent(bikes(), "seven 3") == Err(NotANumber("seven"))
+}
+
+test "4. bad hours text" {
+  assert kiosk::rent(bikes(), "7 lots") == Err(NotANumber("lots"))
+  assert kiosk::rent(bikes(), "7 3 4") == Err(NotANumber("3 4"))
+}
+
+test "4. too many hours" {
+  assert kiosk::rent(bikes(), "7 12") == Err(BadHours(12))
+}
+
+test "4. an unknown bike" {
+  assert kiosk::rent(bikes(), "99 2") == Err(NoSuchBike(99))
+}
+
+test "4. a bike that is out" {
+  assert kiosk::rent(bikes(), "3 2") == Err(AlreadyRented(3))
+}
+
+test "4. the hours are checked before the bike" {
+  assert kiosk::rent(bikes(), "99 0") == Err(BadHours(0))
+  assert kiosk::rent(bikes(), "3 x") == Err(NotANumber("x"))
+}
+
+test "4. the price is the rate times the hours" {
+  let cases = gen::pair(gen::element(1, [7, 12]), gen::int_between(1, 8))
+  use (number, hours) <- property::for_all(cases)
+  let request = "{number} {hours}"
+  let assert Ok(bike) = kiosk::find_bike(bikes(), number)
+  let expected = Rental { bike: number, hours, price: bike.hourly_rate * hours }
+  assert kiosk::rent(bikes(), request) == Ok(expected)
+}
+
+test "5. a bad request" {
+  assert kiosk::explain(BadRequest("hello")) == "Please type a bike and hours: hello"
+}
+
+test "5. not a number" {
+  assert kiosk::explain(NotANumber("lots")) == "Not a number: lots"
+}
+
+test "5. bad hours" {
+  assert kiosk::explain(BadHours(9)) == "Rentals last 1 to 8 hours, not 9"
+}
+
+test "5. no such bike" {
+  assert kiosk::explain(NoSuchBike(12)) == "There is no bike 12"
+}
+
+test "5. already rented" {
+  assert kiosk::explain(AlreadyRented(3)) == "Bike 3 is already out"
+}
+
+test "6. a whole class gets its bikes" {
+  let expected = [
+    Rental { bike: 1, hours: 2, price: 600 },
+    Rental { bike: 7, hours: 2, price: 1000 },
+  ]
+  assert kiosk::rent_all(bikes(), ["1 2", "7 2"]) == Ok(expected)
+}
+
+test "6. one bad request spoils the booking" {
+  assert kiosk::rent_all(bikes(), ["1 2", "3 2", "99 2"]) == Err(AlreadyRented(3))
+}
+
+test "6. the first error wins" {
+  assert kiosk::rent_all(bikes(), ["1 2", "x", "7 9"]) == Err(BadRequest("x"))
+}
+
+test "6. an empty booking" {
+  assert kiosk::rent_all(bikes(), []) == Ok([])
+}
+
+test "7. a busy day" {
+  let requests = ["7 3", "3 1", "1 1", "nonsense", "12 9"]
+  assert kiosk::day_takings(bikes(), requests) == (1800, 3)
+}
+
+test "7. a quiet day" {
+  assert kiosk::day_takings(bikes(), []) == (0, 0)
+}
+
+test "7. every request either pays or fails" {
+  let request = gen::element("1 1", ["7 2", "3 1", "12 8", "x", "99 1", "1 0"])
+  use requests <- property::for_all(gen::list(request))
+  let (_, failed) = kiosk::day_takings(bikes(), requests)
+  let worked = list::count(requests, fn(r) { result::is_ok(kiosk::rent(bikes(), r)) })
+  assert worked + failed == list::length(requests)
+}

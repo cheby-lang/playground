@@ -1,0 +1,9 @@
+slug = "switchboard"
+title = "Switchboard"
+kind = "concept"
+blurb = "Answer a 1920s telephone exchange, listening to every line at once with a selector."
+concepts = ["select"]
+prerequisites = ["channels", "variants", "tuples"]
+difficulty = 3
+editable = ["src/switchboard.cheby"]
+tests = ["src/switchboard_test.cheby"]

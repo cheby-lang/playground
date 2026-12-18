@@ -1,0 +1,222 @@
+//! Tests for Radio Driftwood.
+
+import std::gen
+import std::json
+import std::json::decode
+import std::list
+import std::property
+
+import pirate_radio::jingle
+import pirate_radio::song
+import pirate_radio::station
+import pirate_radio::weather
+
+/// A segment that only these tests know: an advert, read for a sponsor.
+pub type Advert {
+  sponsor: String,
+}
+
+pub fn show(advert: Advert) -> String {
+  "A word from {advert.sponsor}"
+}
+
+pub fn seconds(_advert: Advert) -> Int {
+  30
+}
+
+pub fn to_json(advert: Advert) -> json::Value {
+  json::Object([("type", json::String("advert")), ("sponsor", json::String(advert.sponsor))])
+}
+
+fn advert_decoder() -> decode::Decoder<Advert> {
+  use sponsor <- decode::field("sponsor", decode::string())
+  decode::success(Advert { sponsor })
+}
+
+fn tonight() -> String {
+  r#"[
+  {"type": "song", "title": "Sea Fever", "artist": "The Barnacles", "seconds": 185},
+  {"type": "jingle", "text": "Radio Driftwood!"},
+  {"type": "weather", "area": "Dogger", "wind": 9},
+  {"type": "song", "title": "Low Tide", "artist": "Mara Quill", "seconds": 240}
+]"#
+}
+
+fn shown(programme: List<dyn station::Segment>) -> List<String> {
+  list::map(programme, fn(segment) { "{segment}" })
+}
+
+fn written(segment: dyn station::Segment) -> String {
+  json::to_string(json::list([segment]))
+}
+
+/// Programmes made of the three standard kinds of segment.
+fn programmes() -> gen::Generator<List<dyn station::Segment>> {
+  let words = gen::string()
+  let songs = gen::map(gen::triple(words, words, gen::int_between(1, 600)), fn(drawn) {
+    let (title, artist, length) = drawn
+    let made: dyn station::Segment = song::new(title, artist, length)
+    made
+  })
+  let forecasts = gen::map(gen::pair(words, gen::int_between(0, 12)), fn(drawn) {
+    let (area, wind) = drawn
+    let made: dyn station::Segment = weather::new(area, wind)
+    made
+  })
+  let jingles = gen::map(words, fn(text) {
+    let made: dyn station::Segment = jingle::new(text)
+    made
+  })
+  gen::list(gen::one_of(songs, [forecasts, jingles]))
+}
+
+test "1. songs" {
+  let tune = song::new("Sea Fever", "The Barnacles", 185)
+  assert song::show(tune) == "Sea Fever by The Barnacles"
+  assert song::seconds(tune) == 185
+  let expected = r#"{"type":"song","title":"Sea Fever","artist":"The Barnacles","seconds":185}"#
+  assert json::to_string(song::to_json(tune)) == expected
+}
+
+test "1. reading a song" {
+  let text = r#"{"seconds": 240, "title": "Low Tide", "type": "song", "artist": "Mara Quill"}"#
+  assert json::parse(text, song::decoder()) == Ok(song::new("Low Tide", "Mara Quill", 240))
+  let assert Err(_) = json::parse(r#"{"title": "Low Tide"}"#, song::decoder())
+}
+
+test "2. the shipping weather" {
+  let calm = weather::new("Dogger", 6)
+  assert weather::show(calm) == "Weather for Dogger, wind 6"
+  assert weather::seconds(calm) == 45
+  assert weather::seconds(weather::new("Fisher", 7)) == 45
+  assert weather::seconds(weather::new("Fisher", 8)) == 60
+  let expected = r#"{"type":"weather","area":"Dogger","wind":6}"#
+  assert json::to_string(weather::to_json(calm)) == expected
+  assert json::parse(expected, weather::decoder()) == Ok(calm)
+}
+
+test "3. jingles" {
+  let ident = jingle::new("Radio Driftwood!")
+  assert jingle::show(ident) == "Jingle: Radio Driftwood!"
+  assert jingle::seconds(ident) == 5
+  let expected = r#"{"type":"jingle","text":"Radio Driftwood!"}"#
+  assert json::to_string(jingle::to_json(ident)) == expected
+  assert json::parse(expected, jingle::decoder()) == Ok(ident)
+}
+
+test "4. loading a programme" {
+  let assert Ok(programme) = station::load(tonight(), station::standard_plugins())
+  assert shown(programme) == [
+    "Sea Fever by The Barnacles",
+    "Jingle: Radio Driftwood!",
+    "Weather for Dogger, wind 9",
+    "Low Tide by Mara Quill",
+  ]
+  assert list::map(programme, station::Segment::seconds) == [185, 5, 60, 240]
+}
+
+test "4. an empty programme" {
+  let assert Ok(programme) = station::load("[]", station::standard_plugins())
+  assert programme == []
+}
+
+test "4. a kind that no plugin knows" {
+  let text = r#"[{"type": "jingle", "text": "Hi"}, {"type": "advert", "sponsor": "Kelp Crisps"}]"#
+  let problem = "unexpected JSON: expected Segment, found Object at 1"
+  assert station::load(text, station::standard_plugins()) == Err(problem)
+}
+
+test "4. a segment with a missing field" {
+  let text = r#"[{"type": "song", "title": "Sea Fever", "seconds": 185}]"#
+  let problem = "unexpected JSON: expected Field, found Nothing at 0.artist"
+  assert station::load(text, station::standard_plugins()) == Err(problem)
+}
+
+test "4. text that is not JSON" {
+  let problem = "invalid JSON at line 1, column 2"
+  assert station::load("[oops]", station::standard_plugins()) == Err(problem)
+}
+
+test "4. only the plugins given are used" {
+  let text =
+    r#"[{"type": "song", "title": "Sea Fever", "artist": "The Barnacles", "seconds": 185}]"#
+  let only_jingles = [station::plugin("jingle", jingle::decoder())]
+  let assert Err(_) = station::load(text, only_jingles)
+}
+
+test "4. a new kind of segment needs only a plugin" {
+  let plugins = [station::plugin("advert", advert_decoder()), ..station::standard_plugins()]
+  let text = r#"[{"type": "advert", "sponsor": "Kelp Crisps"}, {"type": "jingle", "text": "Hi"}]"#
+  let assert Ok(programme) = station::load(text, plugins)
+  assert shown(programme) == ["A word from Kelp Crisps", "Jingle: Hi"]
+  assert list::map(programme, station::Segment::seconds) == [30, 5]
+}
+
+test "5. saving a programme" {
+  let programme: List<dyn station::Segment> = [jingle::new("Ahoy"), weather::new("Viking", 4)]
+  let expected = r#"[{"type":"jingle","text":"Ahoy"},{"type":"weather","area":"Viking","wind":4}]"#
+  assert station::save(programme) == expected
+  assert station::save([]) == "[]"
+}
+
+test "5. a saved programme loads back" {
+  use programme <- property::for_all(programmes())
+  let assert Ok(loaded) = station::load(station::save(programme), station::standard_plugins())
+  assert list::map(loaded, written) == list::map(programme, written)
+  assert shown(loaded) == shown(programme)
+}
+
+test "6. the running order" {
+  let assert Ok(programme) = station::load(tonight(), station::standard_plugins())
+  assert station::running_order(programme) == [
+    "0:00 Sea Fever by The Barnacles",
+    "3:05 Jingle: Radio Driftwood!",
+    "3:10 Weather for Dogger, wind 9",
+    "4:10 Low Tide by Mara Quill",
+  ]
+  assert station::running_order([]) == []
+}
+
+test "6. a long night" {
+  let epic: List<dyn station::Segment> = [
+    song::new("The Ballad of the Kraken", "Ensemble", 3_725),
+    jingle::new("Still here"),
+  ]
+  assert station::running_order(epic) == [
+    "0:00 The Ballad of the Kraken by Ensemble",
+    "62:05 Jingle: Still here",
+  ]
+}
+
+test "7. what is on air" {
+  let assert Ok(programme) = station::load(tonight(), station::standard_plugins())
+  let on_air = fn(second) { option_shown(station::on_air(programme, second)) }
+  assert on_air(0) == Some("Sea Fever by The Barnacles")
+  assert on_air(184) == Some("Sea Fever by The Barnacles")
+  assert on_air(185) == Some("Jingle: Radio Driftwood!")
+  assert on_air(190) == Some("Weather for Dogger, wind 9")
+  assert on_air(489) == Some("Low Tide by Mara Quill")
+  assert on_air(490) == None
+  assert on_air(-1) == None
+}
+
+test "7. every second of a programme has one segment on air" {
+  let cases = gen::pair(programmes(), gen::int_between(0, 5_000))
+  use (programme, second) <- property::for_all(cases)
+  let total = list::sum(list::map(programme, station::Segment::seconds), 0)
+  case station::on_air(programme, second) {
+    Some(_) => {
+      assert second < total
+    }
+    None => {
+      assert second >= total
+    }
+  }
+}
+
+fn option_shown(found: Option<dyn station::Segment>) -> Option<String> {
+  case found {
+    Some(segment) => Some("{segment}")
+    None => None
+  }
+}

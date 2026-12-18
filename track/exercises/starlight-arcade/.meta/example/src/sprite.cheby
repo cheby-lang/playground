@@ -1,0 +1,93 @@
+//! Rows of the arcade's sprites, squeezed into runs of equal pixels, and the properties
+//! that check a squeezer.
+
+import std::gen
+import std::list
+import std::property
+import std::string
+
+/// The pixels of a sprite: background, wall, star and coin.
+pub const palette: String = ".#+o"
+
+/// `count` equal pixels in a row.
+pub type Run {
+  count: Int,
+  pixel: String,
+}
+
+/// Squeezes `row` into runs of equal pixels.
+pub fn encode(row: String) -> List<Run> {
+  row
+  |> string::to_code_points
+  |> list::fold(_, [], grow)
+  |> list::reverse
+}
+
+/// Adds `pixel` to the runs so far, which are kept with the last run first.
+priv fn grow(runs: List<Run>, pixel: String) -> List<Run> {
+  case runs {
+    [last, ..rest] when last.pixel == pixel => [Run { ..last, count: last.count + 1 }, ..rest]
+    _ => [Run { count: 1, pixel }, ..runs]
+  }
+}
+
+/// Expands `runs` into the row of pixels they stand for.
+pub fn decode(runs: List<Run>) -> String {
+  runs
+  |> list::map(_, fn(run) { string::repeat(run.pixel, run.count) })
+  |> string::join(_, "")
+}
+
+/// Rows of up to 32 pixels of `palette`, made of runs of 1 to 12 equal pixels.
+pub fn rows() -> gen::Generator<String> {
+  let assert [first, ..others] = string::to_code_points(palette)
+  let pixels = gen::element(first, others)
+  let runs = gen::list(gen::pair(gen::int_between(1, 12), pixels))
+  gen::map(runs, fn(drawn) {
+    drawn
+    |> list::map(_, fn(run) {
+      let (count, pixel) = run
+      string::repeat(pixel, count)
+    })
+    |> string::join(_, "")
+    |> string::slice(_, 0, 32)
+  })
+}
+
+/// A property: `expand` gives back every row of `rows` that `squeeze` squeezed.
+pub fn round_trips(squeeze: fn(String) -> List<Run>, expand: fn(List<Run>) -> String) {
+  use pixels <- property::for_all(rows())
+  assert expand(squeeze(pixels)) == pixels
+}
+
+/// A property: `squeeze` makes no empty run, and never two neighbouring runs of one pixel, from
+/// the rows of `rows`.
+pub fn compact(squeeze: fn(String) -> List<Run>) {
+  use <- property::check()
+  let pixels = property::draw(rows())
+  let runs = squeeze(pixels)
+  let label = case runs {
+    [] => "empty"
+    [_] => "one run"
+    _ => "several runs"
+  }
+  property::label(label)
+  assert list::all(runs, fn(run) { run.count > 0 })
+  list::each(list::windows(runs, 2), fn(pair) {
+    let assert [a, b] = pair
+    assert a.pixel != b.pixel
+  })
+}
+
+test "the encoder passes its own properties" {
+  round_trips(encode, decode)
+  compact(encode)
+}
+
+test "a row whose first pixels repeat is squeezed" {
+  assert encode("..##.") == [
+    Run { count: 2, pixel: "." },
+    Run { count: 2, pixel: "#" },
+    Run { count: 1, pixel: "." },
+  ]
+}

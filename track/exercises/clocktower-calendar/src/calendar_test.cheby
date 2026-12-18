@@ -1,0 +1,230 @@
+//! Tests of the calendar of the clocktower.
+
+import std::gen
+import std::property
+
+import clocktower_calendar::calendar
+
+/// Valid dates from the year 1 to the year 9999.
+fn dates() -> gen::Generator<(Int, Int, Int)> {
+  let months = gen::pair(gen::int_between(1, 9999), gen::int_between(1, 12))
+  gen::then(months, fn(pair) {
+    let (year, month) = pair
+    let last = calendar::days_in_month(year, month)
+    gen::map(gen::int_between(1, last), fn(day) { (year, month, day) })
+  })
+}
+
+/// The place of a day in the week, from 0 for Monday.
+fn place(name: String) -> Int {
+  case name {
+    "Monday" => 0
+    "Tuesday" => 1
+    "Wednesday" => 2
+    "Thursday" => 3
+    "Friday" => 4
+    "Saturday" => 5
+    "Sunday" => 6
+    _ => panic as "not a day of the week: {name}"
+  }
+}
+
+test "1. a year that divides by 4 is a leap year" {
+  assert calendar::is_leap_year(2024)
+  assert calendar::is_leap_year(1996)
+}
+
+test "2. most years are common years" {
+  assert !calendar::is_leap_year(2023)
+  assert !calendar::is_leap_year(2026)
+  assert !calendar::is_leap_year(1)
+}
+
+test "3. a century is a common year" {
+  assert !calendar::is_leap_year(1900)
+  assert !calendar::is_leap_year(2100)
+}
+
+test "4. every fourth century is a leap year" {
+  assert calendar::is_leap_year(2000)
+  assert calendar::is_leap_year(1600)
+  assert calendar::is_leap_year(400)
+}
+
+test "5. leap years come every four years within a century" {
+  use n <- property::for_all(gen::int_between(1, 24))
+  assert calendar::is_leap_year(2000 + n * 4)
+  assert !calendar::is_leap_year(2001 + n * 4)
+}
+
+test "6. months of 31 days" {
+  assert calendar::days_in_month(2023, 1) == 31
+  assert calendar::days_in_month(2023, 3) == 31
+  assert calendar::days_in_month(2023, 5) == 31
+  assert calendar::days_in_month(2023, 7) == 31
+  assert calendar::days_in_month(2023, 8) == 31
+  assert calendar::days_in_month(2023, 10) == 31
+  assert calendar::days_in_month(2023, 12) == 31
+}
+
+test "7. months of 30 days" {
+  assert calendar::days_in_month(2023, 4) == 30
+  assert calendar::days_in_month(2023, 6) == 30
+  assert calendar::days_in_month(2023, 9) == 30
+  assert calendar::days_in_month(2023, 11) == 30
+}
+
+test "8. February" {
+  assert calendar::days_in_month(2023, 2) == 28
+  assert calendar::days_in_month(2024, 2) == 29
+  assert calendar::days_in_month(1900, 2) == 28
+  assert calendar::days_in_month(2000, 2) == 29
+}
+
+test "9. months that do not exist" {
+  assert calendar::days_in_month(2023, 0) == 0
+  assert calendar::days_in_month(2023, 13) == 0
+  assert calendar::days_in_month(2023, -1) == 0
+}
+
+test "10. ordinary dates are valid" {
+  assert calendar::is_valid_date(2026, 12, 18)
+  assert calendar::is_valid_date(1, 1, 1)
+  assert calendar::is_valid_date(2024, 2, 29)
+}
+
+test "11. a 29th of February in a common year is not" {
+  assert !calendar::is_valid_date(2023, 2, 29)
+  assert !calendar::is_valid_date(1900, 2, 29)
+}
+
+test "12. a day past the end of its month is not" {
+  assert !calendar::is_valid_date(2023, 4, 31)
+  assert !calendar::is_valid_date(2023, 1, 32)
+}
+
+test "13. day zero and negative days are not" {
+  assert !calendar::is_valid_date(2023, 5, 0)
+  assert !calendar::is_valid_date(2023, 5, -3)
+}
+
+test "14. months outside the year are not" {
+  assert !calendar::is_valid_date(2023, 0, 10)
+  assert !calendar::is_valid_date(2023, 13, 1)
+}
+
+test "15. years before the year 1 are not" {
+  assert !calendar::is_valid_date(0, 6, 1)
+  assert !calendar::is_valid_date(-44, 3, 15)
+}
+
+test "16. the first day of the year" {
+  assert calendar::day_of_year(2023, 1, 1) == 1
+}
+
+test "17. a day in February" {
+  assert calendar::day_of_year(2023, 2, 14) == 45
+}
+
+test "18. the first of March, with and without a leap day" {
+  assert calendar::day_of_year(2023, 3, 1) == 60
+  assert calendar::day_of_year(2024, 3, 1) == 61
+}
+
+test "19. the last day of the year" {
+  assert calendar::day_of_year(2023, 12, 31) == 365
+  assert calendar::day_of_year(2024, 12, 31) == 366
+  assert calendar::day_of_year(1900, 12, 31) == 365
+}
+
+test "20. the next day of a month is the next day of the year" {
+  use (year, month, day) <- property::for_all(dates())
+  let last = calendar::days_in_month(year, month)
+  property::assume(day < last)
+  assert calendar::day_of_year(year, month, day + 1) == calendar::day_of_year(year, month, day) + 1
+}
+
+test "21. a new month follows on from the last" {
+  let months = gen::pair(gen::int_between(1, 9999), gen::int_between(1, 11))
+  use (year, month) <- property::for_all(months)
+  let last = calendar::days_in_month(year, month)
+  assert calendar::day_of_year(year, month + 1, 1) == calendar::day_of_year(year, month, last) + 1
+}
+
+test "22. the first day of all" {
+  assert calendar::weekday(1, 1, 1) == "Monday"
+}
+
+test "23. the millennium" {
+  assert calendar::weekday(2000, 1, 1) == "Saturday"
+}
+
+test "24. the first steps on the Moon" {
+  assert calendar::weekday(1969, 7, 20) == "Sunday"
+}
+
+test "25. leap days" {
+  assert calendar::weekday(2024, 2, 29) == "Thursday"
+  assert calendar::weekday(1600, 2, 29) == "Tuesday"
+}
+
+test "26. around a century without a leap day" {
+  assert calendar::weekday(1900, 3, 1) == "Thursday"
+  assert calendar::weekday(2100, 3, 1) == "Monday"
+}
+
+test "27. a winter's day" {
+  assert calendar::weekday(2026, 12, 18) == "Friday"
+}
+
+test "28. the last day the tower can show" {
+  assert calendar::weekday(9999, 12, 31) == "Friday"
+}
+
+test "29. each day of a month is the next day of the week" {
+  use (year, month, day) <- property::for_all(dates())
+  let last = calendar::days_in_month(year, month)
+  property::assume(day < last)
+  let today = place(calendar::weekday(year, month, day))
+  let tomorrow = place(calendar::weekday(year, month, day + 1))
+  assert tomorrow == (today + 1) % 7
+}
+
+test "30. a new year starts one day later, or two after a leap year" {
+  use year <- property::for_all(gen::int_between(1, 9998))
+  let shift = case calendar::is_leap_year(year) {
+    True => 2
+    False => 1
+  }
+  let this_year = place(calendar::weekday(year, 1, 1))
+  let next_year = place(calendar::weekday(year + 1, 1, 1))
+  assert next_year == (this_year + shift) % 7
+}
+
+test "31. the window on the millennium" {
+  assert calendar::dial(2000, 1, 1) == "Saturday, 1 January 2000"
+}
+
+test "32. the window on a summer's night" {
+  assert calendar::dial(1969, 7, 20) == "Sunday, 20 July 1969"
+}
+
+test "33. the window for each month" {
+  assert calendar::dial(2026, 2, 3) == "Tuesday, 3 February 2026"
+  assert calendar::dial(2026, 3, 3) == "Tuesday, 3 March 2026"
+  assert calendar::dial(2026, 4, 3) == "Friday, 3 April 2026"
+  assert calendar::dial(2026, 5, 3) == "Sunday, 3 May 2026"
+  assert calendar::dial(2026, 6, 3) == "Wednesday, 3 June 2026"
+  assert calendar::dial(2026, 8, 3) == "Monday, 3 August 2026"
+  assert calendar::dial(2026, 9, 3) == "Thursday, 3 September 2026"
+  assert calendar::dial(2026, 10, 3) == "Saturday, 3 October 2026"
+  assert calendar::dial(2026, 11, 3) == "Tuesday, 3 November 2026"
+  assert calendar::dial(2026, 12, 25) == "Friday, 25 December 2026"
+}
+
+test "34. no such day" {
+  assert calendar::dial(2023, 4, 31) == "No such day"
+  assert calendar::dial(2023, 2, 29) == "No such day"
+  assert calendar::dial(2023, 13, 1) == "No such day"
+  assert calendar::dial(0, 1, 1) == "No such day"
+}

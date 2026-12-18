@@ -1,0 +1,26 @@
+//! Lays out the menu of the Owl & Kettle for its printer.
+
+/// `cents` written as a price with two decimals.
+pub fn price(cents: Int) -> String {
+  todo as "units, a point and two digits of cents"
+}
+
+/// The line of the menu for `item`, exactly `width` characters long.
+pub fn menu_line(item: String, cents: Int, width: Int) -> String {
+  todo as "the item, dots and the price"
+}
+
+/// `text` in the middle of a line of `width` characters.
+pub fn centered(text: String, width: Int) -> String {
+  todo as "spaces before and after the text"
+}
+
+/// The header of the menu: `title` between two lines of `=`.
+pub fn header(title: String, width: Int) -> String {
+  todo as "three lines joined by line breaks"
+}
+
+/// The line that announces today's special.
+pub fn special(item: String, cents: Int, discount: Int) -> String {
+  todo as "three kinds of line, by the discount"
+}

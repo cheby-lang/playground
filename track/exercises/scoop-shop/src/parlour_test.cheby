@@ -1,0 +1,156 @@
+//! Tests for the till of Pete's ice-cream cart.
+
+import std::gen
+import std::list
+import std::property
+
+import scoop_shop::parlour
+import scoop_shop::parlour::{
+  Chocolate,
+  Cone,
+  Cup,
+  Pistachio,
+  Scoops,
+  Shake,
+  Strawberry,
+  Vanilla,
+  WaffleCone,
+  Water,
+}
+
+fn any_flavour() -> gen::Generator<parlour::Flavour> {
+  gen::element(Vanilla, [Chocolate, Strawberry, Pistachio])
+}
+
+fn any_container() -> gen::Generator<parlour::Container> {
+  gen::element(Cup, [Cone, WaffleCone { dipped: False }, WaffleCone { dipped: True }])
+}
+
+fn any_treat() -> gen::Generator<parlour::Treat> {
+  let parts = gen::pair(gen::list(any_flavour()), any_container())
+  let scoops = gen::map(parts, fn((flavours, container)) { Scoops { flavours, container } })
+  gen::one_of(scoops, [gen::map(any_flavour(), Shake), gen::constant(Water)])
+}
+
+test "1. every flavour has its name" {
+  assert parlour::flavour_name(Vanilla) == "vanilla"
+  assert parlour::flavour_name(Chocolate) == "chocolate"
+  assert parlour::flavour_name(Strawberry) == "strawberry"
+  assert parlour::flavour_name(Pistachio) == "pistachio"
+}
+
+test "2. a cup is free" {
+  assert parlour::container_price(Cup) == 0
+}
+
+test "2. a cone" {
+  assert parlour::container_price(Cone) == 50
+}
+
+test "2. a plain waffle cone" {
+  assert parlour::container_price(WaffleCone { dipped: False }) == 120
+}
+
+test "2. a dipped waffle cone" {
+  assert parlour::container_price(WaffleCone { dipped: True }) == 170
+}
+
+test "3. one scoop in a cup" {
+  assert parlour::price(Scoops { flavours: [Vanilla], container: Cup }) == 150
+}
+
+test "3. three scoops in a dipped waffle cone" {
+  let treat = Scoops {
+    flavours: [Chocolate, Pistachio, Chocolate],
+    container: WaffleCone { dipped: True },
+  }
+  assert parlour::price(treat) == 620
+}
+
+test "3. an empty cone costs the cone" {
+  assert parlour::price(Scoops { flavours: [], container: Cone }) == 50
+}
+
+test "3. shakes" {
+  assert parlour::price(Shake(Vanilla)) == 400
+  assert parlour::price(Shake(Strawberry)) == 400
+  assert parlour::price(Shake(Pistachio)) == 450
+}
+
+test "3. water is free" {
+  assert parlour::price(Water) == 0
+}
+
+test "3. every extra scoop costs 150" {
+  let cases = gen::triple(gen::list(any_flavour()), any_flavour(), any_container())
+  use (scoops, extra, container) <- property::for_all(cases)
+  let before = parlour::price(Scoops { flavours: scoops, container })
+  let after = parlour::price(Scoops { flavours: [extra, ..scoops], container })
+  assert after == before + 150
+}
+
+test "4. one scoop in a cup" {
+  assert parlour::describe(Scoops { flavours: [Vanilla], container: Cup }) == "1 scoop in a cup"
+}
+
+test "4. two scoops in a cone" {
+  let treat = Scoops { flavours: [Vanilla, Chocolate], container: Cone }
+  assert parlour::describe(treat) == "2 scoops in a cone"
+}
+
+test "4. waffle cones, plain and dipped" {
+  let plain = Scoops { flavours: [Strawberry, Strawberry], container: WaffleCone { dipped: False } }
+  let dipped = Scoops { flavours: [Strawberry, Pistachio], container: WaffleCone { dipped: True } }
+  assert parlour::describe(plain) == "2 scoops in a waffle cone"
+  assert parlour::describe(dipped) == "2 scoops in a dipped waffle cone"
+}
+
+test "4. zero scoops are scoops" {
+  assert parlour::describe(Scoops { flavours: [], container: Cup }) == "0 scoops in a cup"
+}
+
+test "4. shakes name their flavour" {
+  assert parlour::describe(Shake(Strawberry)) == "a strawberry shake"
+  assert parlour::describe(Shake(Pistachio)) == "a pistachio shake"
+}
+
+test "4. water" {
+  assert parlour::describe(Water) == "a glass of water"
+}
+
+test "5. scoops are swapped and the container stays" {
+  let treat = Scoops { flavours: [Pistachio, Vanilla, Pistachio], container: Cone }
+  let expected = Scoops { flavours: [Chocolate, Vanilla, Chocolate], container: Cone }
+  assert parlour::substitute(treat, Pistachio, Chocolate) == expected
+}
+
+test "5. a shake of the missing flavour is swapped" {
+  assert parlour::substitute(Shake(Pistachio), Pistachio, Vanilla) == Shake(Vanilla)
+}
+
+test "5. other shakes stay" {
+  assert parlour::substitute(Shake(Strawberry), Pistachio, Vanilla) == Shake(Strawberry)
+}
+
+test "5. water is still water" {
+  assert parlour::substitute(Water, Pistachio, Vanilla) == Water
+}
+
+test "5. nothing of the missing flavour is left, and the size stays" {
+  let cases = gen::triple(any_treat(), any_flavour(), any_flavour())
+  use (treat, missing, instead) <- property::for_all(cases)
+  property::assume(missing != instead)
+  let swapped = parlour::substitute(treat, missing, instead)
+  case treat, swapped {
+    Scoops { flavours: before, container: a }, Scoops { flavours: after, container: b } => {
+      assert !list::contains(after, missing)
+      assert list::length(after) == list::length(before)
+      assert a == b
+    }
+    Shake(_), Shake(flavour) => {
+      assert flavour != missing
+    }
+    Water, Water => Nil
+    _, _ => panic as "the order changed its kind"
+  }
+}

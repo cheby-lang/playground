@@ -1,0 +1,38 @@
+//! Spans of time in the ring, counted in whole seconds.
+
+/// A span of time, in whole seconds.
+pub type Span {
+  Span(Int),
+}
+
+/// A span of `count` seconds.
+pub fn from_seconds(count: Int) -> Span {
+  Span(count)
+}
+
+/// A span of `minutes` minutes.
+pub fn from_minutes(minutes: Int) -> Span {
+  Span(minutes * 60)
+}
+
+/// The number of seconds in `span`.
+pub fn seconds(span: Span) -> Int {
+  let Span(total) = span
+  total
+}
+
+/// Writes a span as minutes and two digits of seconds, as in `2:05`. Makes `Span` satisfy
+/// `Show`.
+pub fn show(span: Span) -> String {
+  todo as "minutes, a colon, two digits of seconds"
+}
+
+/// The two spans one after the other. Makes `Span` satisfy `ops::Add`.
+pub fn add(a: Span, b: Span) -> Span {
+  todo as "add the seconds"
+}
+
+/// Orders spans by length. Makes `Span` satisfy `ops::Compare`.
+pub fn compare(a: Span, b: Span) -> Order {
+  todo as "compare the seconds"
+}

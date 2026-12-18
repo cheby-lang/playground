@@ -1,0 +1,67 @@
+//! Registry codes of the ships that dock at Hesperine Station.
+
+import std::bigint
+import std::int
+import std::list
+import std::result
+import std::string
+
+/// `text` without spaces, in capital letters.
+pub fn tidy(text: String) -> String {
+  string::uppercase(string::replace(text, " ", ""))
+}
+
+/// The number that `text` stands for, each letter written as two digits.
+pub fn to_number(text: String) -> Result<bigint::BigInt, Nil> {
+  use digits <- result::try(list::try_map(string::to_code_points(text), fn(character) {
+    guard string::uppercase(character) == character else {
+      Err(Nil)
+    }
+    result::map(int::parse_base(character, 36), int::show)
+  }))
+  bigint::parse(string::join(digits, ""))
+}
+
+/// The two check digits of `hull`.
+pub fn check_digits(hull: String) -> Result<String, Nil> {
+  guard !string::is_empty(hull) else {
+    Err(Nil)
+  }
+  use number <- result::try(to_number(hull + "SR00"))
+  let check = bigint::from_int(98) - number % bigint::from_int(97)
+  Ok(string::pad_start(bigint::show(check), 2, "0"))
+}
+
+/// The registry code of `hull`.
+pub fn register(hull: String) -> Result<String, Nil> {
+  let tidied = tidy(hull)
+  use check <- result::try(check_digits(tidied))
+  Ok("SR" + check + tidied)
+}
+
+/// Tells whether `code` is a valid registry code.
+pub fn is_valid(code: String) -> Bool {
+  let tidied = tidy(code)
+  let front = string::slice(tidied, 0, 4)
+  let hull = string::drop_start(tidied, 4)
+  let valid_start = string::starts_with(front, "SR") && string::length(front) == 4
+  case valid_start && !string::is_empty(hull) {
+    False => False
+    True => {
+      case to_number(hull + front) {
+        Ok(number) => number % bigint::from_int(97) == bigint::from_int(1)
+        Err(_) => False
+      }
+    }
+  }
+}
+
+/// `code` in groups of four characters.
+pub fn printed(code: String) -> String {
+  code
+  |> tidy
+  |> string::to_code_points
+  |> list::chunks(_, 4)
+  |> list::map(_, fn(group) { string::join(group, "") })
+  |> string::join(_, " ")
+}

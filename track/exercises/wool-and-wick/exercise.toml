@@ -1,0 +1,9 @@
+slug = "wool-and-wick"
+title = "Wool and Wick"
+kind = "practice"
+blurb = "Run the till of a tiny shop of yarn and candles: baskets, stock, discount codes and receipts."
+concepts = ["records", "type-aliases", "option", "result", "tuples"]
+prerequisites = ["records", "type-aliases", "option", "result", "tuples"]
+difficulty = 4
+editable = ["src/shop.cheby"]
+tests = ["src/shop_test.cheby"]

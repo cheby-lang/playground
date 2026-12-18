@@ -1,0 +1,112 @@
+//! Tests of the questions of the dragon daycare.
+
+import std::gen
+import std::property
+
+import dragon_daycare::daycare
+
+test "1. three hours after a snack, a dragon is hungry" {
+  assert daycare::is_hungry(3)
+}
+
+test "1. one hour after a snack, a dragon is not hungry" {
+  assert daycare::is_hungry(1) == False
+}
+
+test "1. right after a snack, a dragon is not hungry" {
+  assert daycare::is_hungry(0) == False
+}
+
+test "1. a long time after a snack, a dragon is hungry" {
+  assert daycare::is_hungry(48)
+}
+
+test "1. hunger starts at three hours" {
+  use hours <- property::for_all(gen::int_between(0, 100))
+  assert daycare::is_hungry(hours) == (hours > 2)
+}
+
+test "2. a six-year-old flies on a dry day" {
+  assert daycare::can_fly_outside(6, False)
+}
+
+test "2. a five-year-old flies on a dry day" {
+  assert daycare::can_fly_outside(5, False)
+}
+
+test "2. a four-year-old stays inside" {
+  assert daycare::can_fly_outside(4, False) == False
+}
+
+test "2. nobody flies in the rain" {
+  use age <- property::for_all(gen::int_between(0, 1000))
+  assert daycare::can_fly_outside(age, True) == False
+}
+
+test "3. a calm, fed dragon needs nobody" {
+  assert daycare::needs_keeper(False, False, False) == False
+}
+
+test "3. a crying dragon needs a keeper" {
+  assert daycare::needs_keeper(False, True, False)
+}
+
+test "3. a hungry dragon needs a keeper" {
+  assert daycare::needs_keeper(True, False, False)
+}
+
+test "3. a dragon breathing fire needs a keeper" {
+  assert daycare::needs_keeper(False, False, True)
+}
+
+test "3. any trouble at all calls a keeper" {
+  let flags = gen::triple(gen::bool(), gen::bool(), gen::bool())
+  use (hungry, crying, fire) <- property::for_all(flags)
+  let calm = !hungry && !crying && !fire
+  assert daycare::needs_keeper(hungry, crying, fire) == !calm
+}
+
+test "4. hour 14 is nap time" {
+  assert daycare::is_nap_time(14)
+}
+
+test "4. naps start at hour 13" {
+  assert daycare::is_nap_time(13)
+  assert daycare::is_nap_time(12) == False
+}
+
+test "4. naps end with hour 15" {
+  assert daycare::is_nap_time(15)
+  assert daycare::is_nap_time(16) == False
+}
+
+test "4. no naps at night" {
+  assert daycare::is_nap_time(2) == False
+}
+
+test "5. one twin awake means a quarrel" {
+  assert daycare::twins_quarrel(True, False)
+  assert daycare::twins_quarrel(False, True)
+}
+
+test "5. two sleeping twins are quiet" {
+  assert daycare::twins_quarrel(False, False) == False
+}
+
+test "5. two awake twins play together" {
+  assert daycare::twins_quarrel(True, True) == False
+}
+
+test "5. it does not matter which twin is awake" {
+  let twins = gen::pair(gen::bool(), gen::bool())
+  use (spark, cinder) <- property::for_all(twins)
+  assert daycare::twins_quarrel(spark, cinder) == daycare::twins_quarrel(cinder, spark)
+}
+
+test "6. a fed dragon" {
+  assert daycare::board_line("Scorch", True) == "Scorch fed: True"
+}
+
+test "6. a dragon still waiting" {
+  assert daycare::board_line("Ashling", False) == "Ashling fed: False"
+}

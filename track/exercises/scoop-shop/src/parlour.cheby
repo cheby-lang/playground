@@ -1,0 +1,48 @@
+//! The till of Pete's ice-cream cart.
+
+/// A flavour of ice cream.
+pub type Flavour {
+  Vanilla,
+  Chocolate,
+  Strawberry,
+  Pistachio,
+}
+
+/// What the ice cream comes in.
+pub type Container {
+  Cup,
+  Cone,
+  WaffleCone { dipped: Bool },
+}
+
+/// What a customer asks for.
+pub type Treat {
+  Scoops { flavours: List<Flavour>, container: Container },
+  Shake(Flavour),
+  Water,
+}
+
+/// The name of a flavour, in lower case.
+pub fn flavour_name(flavour: Flavour) -> String {
+  todo as "one arm per flavour"
+}
+
+/// The price of a container, in cents.
+pub fn container_price(container: Container) -> Int {
+  todo as "match on the container"
+}
+
+/// The price of a treat, in cents.
+pub fn price(treat: Treat) -> Int {
+  todo as "match on the treat"
+}
+
+/// The treat as Pete reads it back.
+pub fn describe(treat: Treat) -> String {
+  todo as "match on the treat"
+}
+
+/// The treat with `missing` swapped for `instead`.
+pub fn substitute(treat: Treat, missing: Flavour, instead: Flavour) -> Treat {
+  todo as "rebuild the treat with other flavours"
+}

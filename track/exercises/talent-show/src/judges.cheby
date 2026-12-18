@@ -1,0 +1,44 @@
+//! The lists of the Starlight Talent Show.
+
+import std::int
+import std::list
+import std::order
+import std::string
+
+/// An act of the show: its name, its score from the judges and its
+/// length in minutes.
+pub type Act {
+  name: String,
+  score: Int,
+  minutes: Int,
+}
+
+/// Compares two acts by their scores, the lower score first.
+pub fn by_score(a: Act, b: Act) -> Order {
+  todo as "compare the scores"
+}
+
+/// The acts, highest score first, ties in sign-up order.
+pub fn leaderboard(acts: List<Act>) -> List<Act> {
+  todo as "sort by score, the other way round"
+}
+
+/// The acts, highest score first, ties in alphabetical order.
+pub fn ranking(acts: List<Act>) -> List<Act> {
+  todo as "sort by score, then by name"
+}
+
+/// The acts, shortest first, ties in alphabetical order ignoring case.
+pub fn running_order(acts: List<Act>) -> List<Act> {
+  todo as "sort by minutes, then by name in lower case"
+}
+
+/// The act at the top of the ranking.
+pub fn winner(acts: List<Act>) -> Option<Act> {
+  todo as "the first act of the ranking"
+}
+
+/// The natural order of acts: by name, then the higher score first.
+pub fn compare(a: Act, b: Act) -> Order {
+  todo as "compare the names, then the scores"
+}

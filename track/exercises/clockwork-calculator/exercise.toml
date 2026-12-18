@@ -1,0 +1,9 @@
+slug = "clockwork-calculator"
+title = "Clockwork Calculator"
+kind = "practice"
+blurb = "Build an airship's brass calculator in three modules: a lexer, a parser and an evaluator that prints its sums back."
+concepts = ["modules", "variants", "recursion", "result", "string-processing", "patterns"]
+prerequisites = ["modules", "variants", "recursion", "result", "string-processing", "patterns"]
+difficulty = 4
+editable = ["src/lexer.cheby", "src/parser.cheby", "src/calculator.cheby"]
+tests = ["src/calculator_test.cheby"]

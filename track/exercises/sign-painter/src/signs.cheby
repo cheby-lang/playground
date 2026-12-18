@@ -1,0 +1,41 @@
+//! Helpers for Mabel Thistlewood's sign shop.
+
+import std::int
+import std::list
+import std::string
+
+/// `text` without whitespace at its ends, and with one space between
+/// words.
+pub fn tidy(text: String) -> String {
+  todo as "split into words and join them again"
+}
+
+/// `text` tidied, with every word capitalized.
+pub fn title_case(text: String) -> String {
+  todo as "capitalize each word"
+}
+
+/// The number of characters of `text` that are not whitespace.
+pub fn letter_count(text: String) -> Int {
+  todo as "count the graphemes that are not whitespace"
+}
+
+/// `line` padded with spaces to `width` code points, in the middle.
+pub fn centered(line: String, width: Int) -> String {
+  todo as "share out the missing spaces"
+}
+
+/// The sign of `lines` with a frame around it.
+pub fn framed(lines: List<String>) -> String {
+  todo as "a border, a row for each line, a border"
+}
+
+/// `text` with `St.`, `Rd.` and `&` spelled out.
+pub fn expand(text: String) -> String {
+  todo as "replace each abbreviation"
+}
+
+/// The arms of a signpost order, as places and distances in metres.
+pub fn parse_signpost(order: String) -> List<(String, Int)> {
+  todo as "read each line, keep the good ones"
+}

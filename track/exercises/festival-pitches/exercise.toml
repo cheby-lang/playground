@@ -1,0 +1,9 @@
+slug = "festival-pitches"
+title = "Festival Pitches"
+kind = "concept"
+blurb = "Lay out the camping field of a music festival with types that have good names."
+concepts = ["type-aliases"]
+prerequisites = ["tuples", "generics", "option"]
+difficulty = 2
+editable = ["src/plan.cheby"]
+tests = ["src/plan_test.cheby"]

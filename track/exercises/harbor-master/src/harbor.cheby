@@ -1,0 +1,88 @@
+//! The tools of the harbour master of Port Saltwick. Times are minutes
+//! after midnight.
+
+import std::heap
+import std::list
+import std::ordered_map
+import std::sorted_map
+import std::sorted_multimap
+
+/// The heights of the high tides, in centimetres, by time.
+pub fn tide_table(tides: List<(Int, Int)>) -> sorted_map::SortedMap<Int, Int> {
+  todo as "make a sorted map"
+}
+
+/// The first high tide at or after `time`.
+pub fn next_tide(table: sorted_map::SortedMap<Int, Int>, time: Int) -> Option<(Int, Int)> {
+  todo as "look at the tides from `time` on"
+}
+
+/// The high tides at or after `start` and before `end`, in order.
+pub fn tides_between(
+  table: sorted_map::SortedMap<Int, Int>,
+  start: Int,
+  end: Int,
+) -> List<(Int, Int)> {
+  todo as "a range of the table"
+}
+
+/// The waiting ships, each a pair of its priority and its name.
+pub fn waiting(ships: List<(Int, String)>) -> heap::Heap<(Int, String)> {
+  todo as "make a heap"
+}
+
+/// The name of the next ship to dock, and the queue without it.
+pub fn dock_next(queue: heap::Heap<(Int, String)>) -> Option<(String, heap::Heap<(Int, String)>)> {
+  todo as "pop the heap"
+}
+
+/// The names of the waiting ships, in the order they will dock.
+pub fn docking_order(queue: heap::Heap<(Int, String)>) -> List<String> {
+  todo as "every ship, in the order of the heap"
+}
+
+/// A berth log with no ship in it.
+pub fn empty_log() -> ordered_map::OrderedMap<String, Int> {
+  todo as "make an empty ordered map"
+}
+
+/// `log` with `ship` at `berth`.
+pub fn arrive(
+  log: ordered_map::OrderedMap<String, Int>,
+  ship: String,
+  berth: Int,
+) -> ordered_map::OrderedMap<String, Int> {
+  todo as "record the ship"
+}
+
+/// `log` without `ship`.
+pub fn depart(
+  log: ordered_map::OrderedMap<String, Int>,
+  ship: String,
+) -> ordered_map::OrderedMap<String, Int> {
+  todo as "take the ship out"
+}
+
+/// The ships of `log` and their berths, in the order of the log.
+pub fn berths(log: ordered_map::OrderedMap<String, Int>) -> List<(String, Int)> {
+  todo as "the entries in order"
+}
+
+/// The crates by ship, from pairs of a ship and a crate.
+pub fn manifest(crates: List<(String, String)>) -> sorted_multimap::SortedMultimap<String, String> {
+  todo as "make a sorted multimap"
+}
+
+/// The crates of `ship`, in the order they were unloaded.
+pub fn cargo_of(
+  cargo: sorted_multimap::SortedMultimap<String, String>,
+  ship: String,
+) -> List<String> {
+  todo as "look up the ship"
+}
+
+/// Each ship and its number of crates, in the alphabetical order of the
+/// ships.
+pub fn crate_counts(cargo: sorted_multimap::SortedMultimap<String, String>) -> List<(String, Int)> {
+  todo as "count the crates of each ship"
+}

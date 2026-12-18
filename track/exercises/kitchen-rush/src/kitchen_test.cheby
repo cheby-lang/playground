@@ -1,0 +1,139 @@
+//! Tests for the lunch rush at the Seven Bowls.
+
+import std::duration
+import std::gen
+import std::list
+import std::property
+import std::result
+import std::time
+
+import kitchen_rush::kitchen
+import kitchen_rush::kitchen::{Bowl, Service, Ticket}
+
+/// The tickets of `dishes`, numbered from 1.
+fn tickets(dishes: List<String>) -> List<Ticket> {
+  list::map(list::enumerate(dishes), fn((index, dish)) { Ticket { number: index + 1, dish: dish } })
+}
+
+/// Orders drawn from the menu and a few dishes the kitchen cannot make.
+fn rush() -> gen::Generator<List<Ticket>> {
+  let dish = gen::element("ramen", ["gyoza", "curry", "onigiri", "tea", "pizza", "fondue"])
+  gen::map(gen::list(dish), tickets)
+}
+
+test "1. every dish of the menu has its time" {
+  assert kitchen::cook_time("ramen") == Ok(duration::milliseconds(8))
+  assert kitchen::cook_time("gyoza") == Ok(duration::milliseconds(5))
+  assert kitchen::cook_time("curry") == Ok(duration::milliseconds(12))
+  assert kitchen::cook_time("onigiri") == Ok(duration::milliseconds(2))
+  assert kitchen::cook_time("tea") == Ok(duration::milliseconds(1))
+}
+
+test "2. a dish that is not on the menu" {
+  assert kitchen::cook_time("pizza") == Err("not on the menu: pizza")
+  assert kitchen::cook_time("") == Err("not on the menu: ")
+}
+
+test "3. a cook plates the bowl with their number" {
+  let bowl = kitchen::cook(2, Ticket { number: 14, dish: "gyoza" })
+  assert bowl == Ok(Bowl { ticket: 14, dish: "gyoza", cook: 2 })
+}
+
+test "4. a cook refuses what is not on the menu" {
+  assert kitchen::cook(1, Ticket { number: 3, dish: "fondue" }) == Err("not on the menu: fondue")
+}
+
+test "5. cooking takes the dish's time" {
+  use <- property::check()
+  let start = time::monotonic()
+  let _ = kitchen::cook(1, Ticket { number: 1, dish: "curry" })
+  assert time::elapsed(start) == duration::milliseconds(12)
+}
+
+test "6. a refusal takes no time" {
+  use <- property::check()
+  let start = time::monotonic()
+  let _ = kitchen::cook(1, Ticket { number: 1, dish: "pizza" })
+  assert time::elapsed(start) == duration::zero
+}
+
+test "7. a small rush is served and sorted" {
+  let assert Ok(service) = kitchen::lunch_rush(tickets(["ramen", "pizza", "tea", "gyoza"]), 2)
+  let served = list::map(service.served, fn(bowl) { (bowl.ticket, bowl.dish) })
+  assert served == [(1, "ramen"), (3, "tea"), (4, "gyoza")]
+  assert service.refused == [2]
+  assert list::all(service.served, fn(bowl) { bowl.cook == 1 || bowl.cook == 2 })
+}
+
+test "8. one cook makes everything" {
+  let assert Ok(service) = kitchen::lunch_rush(tickets(["tea", "onigiri", "tea"]), 1)
+  assert list::map(service.served, fn(bowl) { bowl.cook }) == [1, 1, 1]
+}
+
+test "9. a quiet lunch" {
+  assert kitchen::lunch_rush([], 3) == Ok(Service { served: [], refused: [] })
+}
+
+test "10. every ticket is served or refused, whatever the crew" {
+  let cases = gen::pair(rush(), gen::int_between(1, 4))
+  use (orders, cooks) <- property::for_all(cases)
+  let assert Ok(service) = kitchen::lunch_rush(orders, cooks)
+  let known = list::filter(orders, fn(order) { result::is_ok(kitchen::cook_time(order.dish)) })
+  let expected = list::map(known, fn(order) { (order.number, order.dish) })
+  assert list::map(service.served, fn(bowl) { (bowl.ticket, bowl.dish) }) == expected
+  assert list::length(service.served) + list::length(service.refused) == list::length(orders)
+  assert list::all(service.served, fn(bowl) { bowl.cook >= 1 && bowl.cook <= cooks })
+}
+
+test "11. the cooks work at the same time" {
+  use <- property::check()
+  let start = time::monotonic()
+  let _ = kitchen::lunch_rush(tickets(["curry", "curry", "curry"]), 3)
+  assert time::elapsed(start) == duration::milliseconds(12)
+}
+
+test "12. one cook works through the rail in order" {
+  use <- property::check()
+  let start = time::monotonic()
+  let _ = kitchen::lunch_rush(tickets(["curry", "ramen", "tea"]), 1)
+  assert time::elapsed(start) == duration::milliseconds(21)
+}
+
+test "13. only what is ready before closing is served" {
+  use <- property::check()
+  // One cook: ramen is ready at 8, gyoza at 13 and curry at 25.
+  let orders = tickets(["ramen", "gyoza", "curry"])
+  assert kitchen::rush_hour(orders, 1, duration::milliseconds(14)) == Ok([1, 2])
+  assert kitchen::rush_hour(orders, 1, duration::milliseconds(7)) == Ok([])
+}
+
+test "14. two cooks get more done before closing" {
+  use <- property::check()
+  // Two cooks: ramen is ready at 8, gyoza at 5, and the curry, which the
+  // cook of the gyoza takes next, at 17.
+  let orders = tickets(["ramen", "gyoza", "curry"])
+  assert kitchen::rush_hour(orders, 2, duration::milliseconds(6)) == Ok([2])
+  assert kitchen::rush_hour(orders, 2, duration::milliseconds(16)) == Ok([1, 2])
+  assert kitchen::rush_hour(orders, 2, duration::milliseconds(18)) == Ok([1, 2, 3])
+}
+
+test "15. the kitchen closes early when every ticket is done" {
+  use <- property::check()
+  let start = time::monotonic()
+  let served = kitchen::rush_hour(tickets(["tea", "pizza", "onigiri"]), 2, duration::hours(1))
+  assert served == Ok([1, 3])
+  assert time::elapsed(start) == duration::milliseconds(2)
+}
+
+test "16. the cooks go home at closing" {
+  use <- property::check()
+  let start = time::monotonic()
+  let orders = tickets(["curry", "curry", "curry", "curry"])
+  assert kitchen::rush_hour(orders, 1, duration::milliseconds(30)) == Ok([1, 2])
+  assert time::elapsed(start) == duration::milliseconds(30)
+}
+
+test "17. a rush hour in real time" {
+  let served = kitchen::rush_hour(tickets(["tea", "onigiri"]), 2, duration::seconds(5))
+  assert served == Ok([1, 2])
+}

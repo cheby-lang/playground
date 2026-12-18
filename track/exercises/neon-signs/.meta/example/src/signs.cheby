@@ -1,0 +1,34 @@
+//! Turns the orders of a neon sign workshop into signs.
+
+import std::string
+
+/// The price of one letter of a sign.
+pub const coins_per_letter: Int = 4
+
+/// The door sign of the shop called `shop`.
+pub fn greeting(shop: String) -> String {
+  "Welcome to {shop}!"
+}
+
+/// The price of the letters of `text`. Spaces are free.
+pub fn letter_cost(text: String) -> Int {
+  let letters = string::replace(text, " ", "")
+  string::length(letters) * coins_per_letter
+}
+
+/// `text` without whitespace at its ends, in upper case.
+pub fn glow(text: String) -> String {
+  string::uppercase(string::trim(text))
+}
+
+/// `text` with a border above and below it.
+pub fn framed(text: String) -> String {
+  let dashes = string::repeat("-", string::length(text) + 2)
+  let border = "+" + dashes + "+"
+  border + "\n| " + text + " |\n" + border
+}
+
+/// The work order for `copies` signs that show `text`.
+pub fn work_order(text: String, copies: Int) -> String {
+  "Order: {text:?} x{copies}"
+}

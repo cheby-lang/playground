@@ -1,0 +1,144 @@
+//! The tests of the Starlight Talent Show's lists.
+
+import std::gen
+import std::list
+import std::property
+import std::string
+
+import talent_show::judges
+
+fn postman() -> judges::Act {
+  judges::Act { name: "Juggling Postman", score: 21, minutes: 4 }
+}
+
+fn choir() -> judges::Act {
+  judges::Act { name: "Granny Choir", score: 27, minutes: 6 }
+}
+
+fn dog() -> judges::Act {
+  judges::Act { name: "Counting Dog", score: 27, minutes: 2 }
+}
+
+fn banjo() -> judges::Act {
+  judges::Act { name: "banjo Bob", score: 15, minutes: 4 }
+}
+
+fn bubbles() -> judges::Act {
+  judges::Act { name: "Bubbles", score: 21, minutes: 4 }
+}
+
+/// The acts in the order they signed up.
+fn line_up() -> List<judges::Act> {
+  [postman(), choir(), dog(), banjo(), bubbles()]
+}
+
+/// Lists of acts with different names, numbered in the order they signed
+/// up: `act 00`, `act 01` and so on, with few different scores.
+fn line_ups() -> gen::Generator<List<judges::Act>> {
+  let details = gen::pair(gen::int_between(0, 5), gen::int_between(1, 4))
+  let pairs = gen::list_between(details, 0, 30)
+  gen::map(pairs, fn(drawn) {
+    list::map(list::enumerate(drawn), fn((index, (score, minutes))) {
+      let number = string::pad_start("{index}", 2, "0")
+      judges::Act { name: "act {number}", score: score, minutes: minutes }
+    })
+  })
+}
+
+fn names(acts: List<judges::Act>) -> List<String> {
+  list::map(acts, fn(act) { act.name })
+}
+
+test "1. the lower score comes first" {
+  assert judges::by_score(postman(), choir()) == Less
+  assert judges::by_score(choir(), postman()) == Greater
+}
+
+test "1. the same score is equal, whatever else differs" {
+  assert judges::by_score(choir(), dog()) == Equal
+  assert judges::by_score(dog(), dog()) == Equal
+}
+
+test "2. the leaderboard starts with the highest score" {
+  let board = judges::leaderboard(line_up())
+  let expected = ["Granny Choir", "Counting Dog", "Juggling Postman", "Bubbles", "banjo Bob"]
+  assert names(board) == expected
+}
+
+test "2. an empty show has an empty leaderboard" {
+  assert judges::leaderboard([]) == []
+}
+
+test "2. equal scores keep the sign-up order" {
+  use acts <- property::for_all(line_ups())
+  let board = judges::leaderboard(acts)
+  assert list::length(board) == list::length(acts)
+  let in_order = fn((a, b): (judges::Act, judges::Act)) {
+    a.score > b.score || a.score == b.score && a.name < b.name
+  }
+  assert list::all(list::zip(board, list::drop(board, 1)), in_order)
+}
+
+test "3. the ranking breaks ties by name" {
+  let ranked = judges::ranking(line_up())
+  let expected = ["Counting Dog", "Granny Choir", "Bubbles", "Juggling Postman", "banjo Bob"]
+  assert names(ranked) == expected
+}
+
+test "3. the ranking does not depend on the sign-up order" {
+  use acts <- property::for_all(line_ups())
+  assert judges::ranking(list::reverse(acts)) == judges::ranking(acts)
+  let scores = list::map(judges::ranking(acts), fn(act) { act.score })
+  assert list::reverse(list::sort(scores)) == scores
+}
+
+test "4. the short acts go first" {
+  let order = judges::running_order(line_up())
+  let expected = ["Counting Dog", "banjo Bob", "Bubbles", "Juggling Postman", "Granny Choir"]
+  assert names(order) == expected
+}
+
+test "4. case does not count in the running order" {
+  let lower = judges::Act { name: "alpha", score: 1, minutes: 3 }
+  let upper = judges::Act { name: "Beta", score: 1, minutes: 3 }
+  assert judges::running_order([upper, lower]) == [lower, upper]
+}
+
+test "4. the running order goes from short to long" {
+  use acts <- property::for_all(line_ups())
+  let minutes = list::map(judges::running_order(acts), fn(act) { act.minutes })
+  assert list::sort(minutes) == minutes
+}
+
+test "5. the winner tops the ranking" {
+  assert judges::winner(line_up()) == Some(dog())
+  assert judges::winner([postman()]) == Some(postman())
+}
+
+test "5. no acts, no winner" {
+  assert judges::winner([]) == None
+}
+
+test "5. the winner is the first of the ranking" {
+  use acts <- property::for_all(line_ups())
+  assert judges::winner(acts) == list::first(judges::ranking(acts))
+}
+
+test "6. acts compare by name" {
+  assert judges::compare(choir(), postman()) == Less
+  assert judges::compare(postman(), choir()) == Greater
+  assert judges::compare(choir(), choir()) == Equal
+}
+
+test "6. two acts of the same name put the higher score first" {
+  let encore = judges::Act { name: "Granny Choir", score: 30, minutes: 6 }
+  assert judges::compare(encore, choir()) == Less
+  assert encore < choir()
+}
+
+test "6. the programme is sorted like the names" {
+  let programme = list::sort(line_up())
+  let expected = ["Bubbles", "Counting Dog", "Granny Choir", "Juggling Postman", "banjo Bob"]
+  assert names(programme) == expected
+  assert list::max(line_up()) == Some(banjo())
+}

@@ -1,0 +1,9 @@
+slug = "tandem-rentals"
+title = "Tandem Rentals"
+kind = "concept"
+blurb = "Run the self-service kiosk of a seaside bike rental, where every request can go wrong."
+concepts = ["result"]
+prerequisites = ["option", "tuples"]
+difficulty = 3
+editable = ["src/kiosk.cheby"]
+tests = ["src/kiosk_test.cheby"]

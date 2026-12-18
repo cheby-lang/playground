@@ -1,0 +1,184 @@
+//! Tests for the Autumn Regatta.
+
+import std::duration
+import std::gen
+import std::int
+import std::list
+import std::log
+import std::property
+import std::random
+import std::string
+
+import regatta::regatta
+import regatta::regatta::{Boat}
+
+const heron: Boat = Boat { name: "Heron", speed: 150 }
+
+const puffin: Boat = Boat { name: "Puffin", speed: 140 }
+
+const tern: Boat = Boat { name: "Tern", speed: 160 }
+
+const course: List<Int> = [1000, 500, 2000]
+
+/// Boats with speeds from 1 to 300 metres per minute.
+fn fleet() -> gen::Generator<List<Boat>> {
+  let speeds = gen::list_between(gen::int_between(1, 300), 0, 6)
+  gen::map(speeds, fn(all) {
+    list::map(list::enumerate(all), fn((index, speed)) {
+      Boat { name: "boat {index}", speed: speed }
+    })
+  })
+}
+
+/// Courses of legs from 0 to 5000 metres.
+fn courses() -> gen::Generator<List<Int>> {
+  gen::list_between(gen::int_between(0, 5000), 0, 5)
+}
+
+/// The time of one leg, worked out from the rule.
+fn expected_leg(generator: random::Generator, boat: Boat, metres: Int) -> duration::Duration {
+  let (gust, _) = random::next_int_between(generator, -20, 20)
+  duration::milliseconds(metres * 60_000 / int::max(boat.speed + gust, 1))
+}
+
+/// The ranked results of a race, worked out one boat at a time.
+fn expected_race(
+  seed: Int,
+  boats: List<Boat>,
+  legs: List<Int>,
+) -> List<(String, duration::Duration)> {
+  list::zip(boats, regatta::crews(seed, list::length(boats)))
+  |> list::map(_, fn((boat, generator)) { (boat.name, regatta::sail(generator, boat, legs)) })
+  |> list::sort_with(_, fn((a_name, a_time), (b_name, b_time)) {
+    case duration::compare(a_time, b_time) {
+      Equal => string::compare(a_name, b_name)
+      order => order
+    }
+  })
+}
+
+/// What `body` logs, as levels, messages and fields.
+fn logged(body: fn() -> Nil) -> List<(log::Level, String, List<(String, String)>)> {
+  let (_, records) = log::capture(body)
+  list::map(records, fn(record) {
+    let fields = list::map(record.fields, fn(f) { (log::field_name(f), log::field_value(f)) })
+    (record.level, record.message, fields)
+  })
+}
+
+test "1. a recorded leg replays" {
+  // Seed 1 draws a gust of 7, so the Heron makes 157 metres a minute.
+  let (took, _) = regatta::leg_time(random::from_seed(1), heron, 1000)
+  assert took == duration::milliseconds(382_165)
+}
+
+test "2. a leg hands on the generator after the gust" {
+  let start = random::from_seed(1)
+  let (_, next) = regatta::leg_time(start, heron, 1000)
+  let (_, after_gust) = random::next_int_between(start, -20, 20)
+  assert next == after_gust
+}
+
+test "3. a leg of no metres takes no time" {
+  let (took, _) = regatta::leg_time(random::from_seed(5), puffin, 0)
+  assert took == duration::zero
+}
+
+test "4. a slow boat never stops" {
+  let seeds = gen::int()
+  use seed <- property::for_all(seeds)
+  let slow = Boat { name: "Driftwood", speed: 3 }
+  let (took, _) = regatta::leg_time(random::from_seed(seed), slow, 10)
+  assert duration::compare(took, duration::milliseconds(600_000)) != Greater
+}
+
+test "5. every leg follows the rule" {
+  let cases = gen::triple(gen::int(), gen::int_between(1, 300), gen::int_between(0, 5000))
+  use (seed, speed, metres) <- property::for_all(cases)
+  let boat = Boat { name: "Gannet", speed: speed }
+  let (took, _) = regatta::leg_time(random::from_seed(seed), boat, metres)
+  assert took == expected_leg(random::from_seed(seed), boat, metres)
+}
+
+test "6. a recorded course replays" {
+  assert regatta::sail(random::from_seed(1), heron, course) == duration::milliseconds(1_415_349)
+}
+
+test "7. an empty course takes no time" {
+  assert regatta::sail(random::from_seed(1), heron, []) == duration::zero
+}
+
+test "8. each leg has a gust of its own" {
+  let start = random::from_seed(77)
+  let (first, next) = regatta::leg_time(start, tern, 800)
+  let (second, _) = regatta::leg_time(next, tern, 1200)
+  assert regatta::sail(start, tern, [800, 1200]) == duration::add(first, second)
+}
+
+test "9. no boats, no crews" {
+  assert regatta::crews(42, 0) == []
+}
+
+test "10. each crew is split off in turn" {
+  let (first, rest) = random::split(random::from_seed(42))
+  let (second, more) = random::split(rest)
+  let (third, _) = random::split(more)
+  assert regatta::crews(42, 3) == [first, second, third]
+}
+
+test "11. a crew for every boat" {
+  let cases = gen::pair(gen::int(), gen::int_between(0, 20))
+  use (seed, count) <- property::for_all(cases)
+  let generators = regatta::crews(seed, count)
+  assert list::length(generators) == count
+  assert list::take(regatta::crews(seed, count + 1), count) == generators
+}
+
+test "12. the recorded race replays" {
+  let expected = [
+    ("Tern", duration::milliseconds(1_252_690)),
+    ("Heron", duration::milliseconds(1_333_607)),
+    ("Puffin", duration::milliseconds(1_521_137)),
+  ]
+  assert regatta::race(2026, [heron, puffin, tern], course) == Ok(expected)
+}
+
+test "13. a race with no boats" {
+  assert regatta::race(2026, [], course) == Ok([])
+}
+
+test "14. boats with the same time are ranked by name" {
+  let expected = [("Heron", duration::zero), ("Puffin", duration::zero), ("Tern", duration::zero)]
+  assert regatta::race(7, [tern, heron, puffin], []) == Ok(expected)
+}
+
+test "15. a race comes out the same as sailing one boat at a time" {
+  let cases = gen::triple(gen::int(), fleet(), courses())
+  use (seed, boats, legs) <- property::for_all(cases)
+  assert regatta::race(seed, boats, legs) == Ok(expected_race(seed, boats, legs))
+}
+
+test "16. the winner is announced with the time" {
+  let results = [("Tern", duration::seconds(90)), ("Heron", duration::seconds(120))]
+  let expected = [(log::Info, "winner", [("boat", "Tern"), ("time", "90s")])]
+  assert logged(fn() { regatta::announce(results) }) == expected
+}
+
+test "17. the boats far behind are warned" {
+  let results = [
+    ("Tern", duration::seconds(100)),
+    ("Heron", duration::seconds(200)),
+    ("Puffin", duration::milliseconds(200_500)),
+    ("Driftwood", duration::seconds(900)),
+  ]
+  let expected = [
+    (log::Info, "winner", [("boat", "Tern"), ("time", "100s")]),
+    (log::Warn, "far behind", [("boat", "Puffin")]),
+    (log::Warn, "far behind", [("boat", "Driftwood")]),
+  ]
+  assert logged(fn() { regatta::announce(results) }) == expected
+}
+
+test "18. a race nobody finished" {
+  assert logged(fn() { regatta::announce([]) }) == [(log::Warn, "no finishers", [])]
+}

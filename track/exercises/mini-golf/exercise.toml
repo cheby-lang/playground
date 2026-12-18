@@ -1,0 +1,9 @@
+slug = "mini-golf"
+title = "Mini Golf"
+kind = "practice"
+blurb = "Keep the score cards of a crazy golf course on a pier, from birdies to handicaps."
+concepts = ["basics", "strings", "booleans", "case", "floats", "blocks-and-bindings"]
+prerequisites = ["strings", "case", "floats", "blocks-and-bindings"]
+difficulty = 2
+editable = ["src/golf.cheby"]
+tests = ["src/golf_test.cheby"]

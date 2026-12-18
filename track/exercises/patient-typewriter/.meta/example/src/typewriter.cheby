@@ -1,0 +1,98 @@
+//! The memory of a patient typewriter: every draft, and a notary for them.
+
+import std::bytes
+import std::digest
+import std::hex
+import std::list
+
+/// One page of a draft.
+pub type Page {
+  title: String,
+  lines: List<String>,
+}
+
+/// Every version of a page.
+pub type History {
+  /// Older pages, the newest first.
+  past: List<Page>,
+  present: Page,
+  /// Pages that an undo stepped back from, the nearest first.
+  future: List<Page>,
+}
+
+/// Hashes the pages it is shown.
+pub type Notary {
+  hasher: digest::Hasher,
+  stamped: Int,
+}
+
+/// `page` with `line` added at the end.
+pub fn type_line(page: Page, line: String) -> Page {
+  Page { ..page, lines: list::push(page.lines, line) }
+}
+
+/// `page` with a new title.
+pub fn retitle(page: Page, title: String) -> Page {
+  Page { ..page, title }
+}
+
+/// A history with only `page` in it.
+pub fn start(page: Page) -> History {
+  History { past: [], present: page, future: [] }
+}
+
+/// Applies `change` to the present page, remembering the old one.
+pub fn edit(history: History, change: fn(Page) -> Page) -> History {
+  History { past: [history.present, ..history.past], present: change(history.present), future: [] }
+}
+
+/// Steps back to the newest page of the past.
+pub fn undo(history: History) -> History {
+  case history.past {
+    [] => history
+    [newest, ..older] => {
+      History { past: older, present: newest, future: [history.present, ..history.future] }
+    }
+  }
+}
+
+/// Steps forward to the nearest page of the future.
+pub fn redo(history: History) -> History {
+  case history.future {
+    [] => history
+    [nearest, ..later] => {
+      History { past: [history.present, ..history.past], present: nearest, future: later }
+    }
+  }
+}
+
+/// Every page of `history`, from the oldest to the furthest in the future.
+pub fn timeline(history: History) -> List<Page> {
+  history.past
+  |> list::reverse
+  |> list::push(_, history.present)
+  |> list::append(_, history.future)
+}
+
+/// A notary that has seen nothing.
+pub fn notary() -> Notary {
+  Notary { hasher: digest::new(digest::Sha256), stamped: 0 }
+}
+
+/// Shows `page` to the notary.
+pub fn stamp(witness: Notary, page: Page) -> Notary {
+  let hasher = list::fold([page.title, ..page.lines], witness.hasher, fn(hash, text) {
+    digest::update(hash, bytes::from_string(text + "\n"))
+  })
+  Notary { hasher, stamped: witness.stamped + 1 }
+}
+
+/// The hex hash of everything the notary has seen.
+pub fn seal(witness: Notary) -> String {
+  hex::encode(digest::finish(witness.hasher))
+}
+
+/// Tells whether two notaries have seen the same text.
+pub fn same_seal(a: Notary, b: Notary) -> Bool {
+  seal(a) == seal(b)
+}

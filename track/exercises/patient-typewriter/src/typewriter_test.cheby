@@ -1,0 +1,201 @@
+//! Tests for the patient typewriter.
+
+import std::bytes
+import std::digest
+import std::fiber
+import std::gen
+import std::hex
+import std::list
+import std::property
+import std::string
+
+import patient_typewriter::typewriter
+
+fn chapter_one() -> typewriter::Page {
+  typewriter::Page { title: "Chapter One", lines: ["It was raining in Lyon."] }
+}
+
+/// Pages with short titles and a few lines.
+fn pages() -> gen::Generator<typewriter::Page> {
+  let words = gen::string_of("abc ")
+  gen::map(gen::pair(words, gen::list(words)), fn(drawn) {
+    let (title, lines) = drawn
+    typewriter::Page { title, lines }
+  })
+}
+
+/// Histories built by a few edits and undos from a page.
+fn histories() -> gen::Generator<typewriter::History> {
+  let steps = gen::list(gen::option(gen::string_of("xyz")))
+  gen::map(gen::pair(pages(), steps), fn(drawn) {
+    let (page, moves) = drawn
+    list::fold(moves, typewriter::start(page), fn(history, step) {
+      case step {
+        Some(line) => typewriter::edit(history, typewriter::type_line(_, line))
+        None => typewriter::undo(history)
+      }
+    })
+  })
+}
+
+/// Tells whether `a == b`, where the compiler cannot see what the values hold.
+fn equal<T>(a: T, b: T) -> Bool {
+  a == b
+}
+
+/// The first line of the message of the panic that `f` raises, or `None`.
+fn panic_line<T>(f: fn() -> T) -> Option<String> {
+  case fiber::scope(fn(_) { f() }) {
+    Ok(_) => None
+    Err(failure) => list::first(string::lines(fiber::message(failure)))
+  }
+}
+
+fn sha256_hex(written: String) -> String {
+  hex::encode(digest::hash(digest::Sha256, bytes::from_string(written)))
+}
+
+test "1. typing adds a line at the end" {
+  let page = typewriter::type_line(chapter_one(), "Nobody saw the cat.")
+  assert page.lines == ["It was raining in Lyon.", "Nobody saw the cat."]
+  assert page.title == "Chapter One"
+}
+
+test "1. the old page stays as it was" {
+  let before = chapter_one()
+  let after = typewriter::retitle(typewriter::type_line(before, "The end."), "Epilogue")
+  assert before == chapter_one()
+  assert after == typewriter::Page {
+    title: "Epilogue",
+    lines: ["It was raining in Lyon.", "The end."],
+  }
+}
+
+test "2. a new history" {
+  let history = typewriter::start(chapter_one())
+  assert history == typewriter::History { past: [], present: chapter_one(), future: [] }
+}
+
+test "2. an edit remembers the old page" {
+  let history = typewriter::start(chapter_one())
+    |> typewriter::edit(_, typewriter::retitle(_, "Prologue"))
+  assert history.present.title == "Prologue"
+  assert history.past == [chapter_one()]
+  assert history.future == []
+}
+
+test "2. the newest past page comes first" {
+  let history = typewriter::start(chapter_one())
+    |> typewriter::edit(_, typewriter::type_line(_, "a"))
+    |> typewriter::edit(_, typewriter::type_line(_, "b"))
+  let assert [newest, oldest] = history.past
+  assert newest.lines == ["It was raining in Lyon.", "a"]
+  assert oldest == chapter_one()
+}
+
+test "3. undo and redo" {
+  let edited = typewriter::start(chapter_one())
+    |> typewriter::edit(_, typewriter::retitle(_, "Prologue"))
+  let undone = typewriter::undo(edited)
+  assert undone.present == chapter_one()
+  assert undone.past == []
+  assert undone.future == [edited.present]
+  assert typewriter::redo(undone) == edited
+}
+
+test "3. nothing to undo or redo" {
+  let history = typewriter::start(chapter_one())
+  assert typewriter::undo(history) == history
+  assert typewriter::redo(history) == history
+}
+
+test "3. an edit after an undo forgets the future" {
+  let history = typewriter::start(chapter_one())
+    |> typewriter::edit(_, typewriter::retitle(_, "Prologue"))
+    |> typewriter::undo
+    |> typewriter::edit(_, typewriter::retitle(_, "Interlude"))
+  assert history.future == []
+  assert typewriter::redo(history) == history
+  assert history.past == [chapter_one()]
+}
+
+test "3. redo takes back an undo" {
+  use history <- property::for_all(histories())
+  case history.past {
+    [] => {
+      assert typewriter::undo(history) == history
+    }
+    _ => {
+      assert typewriter::redo(typewriter::undo(history)) == history
+    }
+  }
+}
+
+test "4. the timeline of a fresh history" {
+  assert typewriter::timeline(typewriter::start(chapter_one())) == [chapter_one()]
+}
+
+test "4. the timeline runs from the oldest page" {
+  let first = chapter_one()
+  let second = typewriter::retitle(first, "two")
+  let third = typewriter::retitle(first, "three")
+  let history = typewriter::History { past: [second, first], present: third, future: [] }
+  assert typewriter::timeline(history) == [first, second, third]
+  let rewound = typewriter::undo(typewriter::undo(history))
+  assert typewriter::timeline(rewound) == [first, second, third]
+}
+
+test "4. stepping through time never loses a page" {
+  use history <- property::for_all(histories())
+  assert typewriter::timeline(typewriter::undo(history)) == typewriter::timeline(history)
+  assert typewriter::timeline(typewriter::redo(history)) == typewriter::timeline(history)
+}
+
+test "5. a fresh notary has seen nothing" {
+  let witness = typewriter::notary()
+  assert witness.stamped == 0
+  assert typewriter::seal(witness) == sha256_hex("")
+}
+
+test "5. stamping hashes the title and the lines" {
+  let witness = typewriter::stamp(typewriter::notary(), chapter_one())
+  assert witness.stamped == 1
+  assert typewriter::seal(witness) == sha256_hex("Chapter One\nIt was raining in Lyon.\n")
+}
+
+test "5. stamping several pages hashes them in order" {
+  let blank = typewriter::Page { title: "Blank", lines: [] }
+  let witness = typewriter::notary()
+    |> typewriter::stamp(_, chapter_one())
+    |> typewriter::stamp(_, blank)
+  assert witness.stamped == 2
+  assert typewriter::seal(witness) == sha256_hex("Chapter One\nIt was raining in Lyon.\nBlank\n")
+}
+
+test "5. two notaries from one start go their own ways" {
+  let base = typewriter::stamp(typewriter::notary(), chapter_one())
+  let left = typewriter::stamp(base, typewriter::retitle(chapter_one(), "Left"))
+  let right = typewriter::stamp(base, typewriter::retitle(chapter_one(), "Right"))
+  assert typewriter::seal(base) == sha256_hex("Chapter One\nIt was raining in Lyon.\n")
+  assert !typewriter::same_seal(left, right)
+  assert typewriter::same_seal(base, typewriter::stamp(typewriter::notary(), chapter_one()))
+}
+
+test "5. a notary cannot be compared with ==" {
+  let a = typewriter::notary()
+  let b = typewriter::notary()
+  let line = panic_line(fn() { equal(a, b) })
+  assert line == Some("equality or hashing reached a function value or a handle")
+  assert typewriter::same_seal(a, b)
+}
+
+test "5. the seal is the hash of everything shown" {
+  use shown <- property::for_all(gen::list(pages()))
+  let witness = list::fold(shown, typewriter::notary(), typewriter::stamp)
+  let written = shown
+    |> list::flat_map(_, fn(page) { [page.title, ..page.lines] })
+    |> list::map(_, fn(line) { line + "\n" })
+    |> string::join(_, "")
+  assert typewriter::seal(witness) == sha256_hex(written)
+  assert witness.stamped == list::length(shown)
+}

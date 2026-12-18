@@ -1,0 +1,44 @@
+//! Songs, the heart of the programme.
+
+import std::json
+import std::json::decode
+
+/// A song.
+pub type Song {
+  title: String,
+  artist: String,
+  length: Int,
+}
+
+/// A song called `title` by `artist`, `length` seconds long.
+pub fn new(title: String, artist: String, length: Int) -> Song {
+  Song { title, artist, length }
+}
+
+/// Writes the song, as in `Sea Fever by The Barnacles`.
+pub fn show(song: Song) -> String {
+  "{song.title} by {song.artist}"
+}
+
+/// How long the song lasts.
+pub fn seconds(song: Song) -> Int {
+  song.length
+}
+
+/// Writes the song as JSON, with `"type": "song"` first.
+pub fn to_json(song: Song) -> json::Value {
+  json::Object([
+    ("type", json::String("song")),
+    ("title", json::String(song.title)),
+    ("artist", json::String(song.artist)),
+    ("seconds", json::Int(song.length)),
+  ])
+}
+
+/// Reads a song written by `to_json`.
+pub fn decoder() -> decode::Decoder<Song> {
+  use title <- decode::field("title", decode::string())
+  use artist <- decode::field("artist", decode::string())
+  use length <- decode::field("seconds", decode::int())
+  decode::success(Song { title, artist, length })
+}

@@ -1,0 +1,168 @@
+//! The program runner of Big Bertha, the snowplough of Frostholm.
+
+import std::list
+import std::result
+import std::string
+
+/// Where the plough is facing.
+pub type Heading {
+  North,
+  East,
+  South,
+  West,
+}
+
+/// One instruction of a program.
+pub type Command {
+  Forward,
+  Left,
+  Right,
+  BladeDown,
+  BladeUp,
+}
+
+/// The snowplough and what it has done so far.
+pub type Plough {
+  position: (Int, Int),
+  heading: Heading,
+  blade_down: Bool,
+  /// The corners cleared so far, in the order they were first cleared.
+  cleared: List<(Int, Int)>,
+}
+
+/// The town: its size, and the corners where cars are parked.
+pub type Town {
+  width: Int,
+  height: Int,
+  cars: List<(Int, Int)>,
+}
+
+/// Why a program stopped.
+pub type PloughError {
+  UnknownCommand { character: String, at: Int },
+  OffMap(Int, Int),
+  Crash(Int, Int),
+}
+
+/// A plough at `position`, facing north, with its blade up.
+pub fn start(position: (Int, Int)) -> Plough {
+  Plough { position, heading: North, blade_down: False, cleared: [] }
+}
+
+/// The heading a quarter turn to the left.
+pub fn turn_left(heading: Heading) -> Heading {
+  case heading {
+    North => West
+    West => South
+    South => East
+    East => North
+  }
+}
+
+/// The heading a quarter turn to the right.
+pub fn turn_right(heading: Heading) -> Heading {
+  case heading {
+    North => East
+    East => South
+    South => West
+    West => North
+  }
+}
+
+/// The corner one step from `position` towards `heading`.
+pub fn ahead(position: (Int, Int), heading: Heading) -> (Int, Int) {
+  let (x, y) = position
+  case heading {
+    North => (x, y + 1)
+    East => (x + 1, y)
+    South => (x, y - 1)
+    West => (x - 1, y)
+  }
+}
+
+fn command_of(character: String) -> Option<Command> {
+  case character {
+    "F" => Some(Forward)
+    "L" => Some(Left)
+    "R" => Some(Right)
+    "D" => Some(BladeDown)
+    "U" => Some(BladeUp)
+    _ => None
+  }
+}
+
+/// The commands of a program such as `"DFF RFF"`.
+pub fn parse(program: String) -> Result<List<Command>, PloughError> {
+  let numbered = list::enumerate(string::to_graphemes(program))
+  use commands, (at, character) <- list::try_fold(numbered, [])
+  case character, command_of(character) {
+    " ", _ => Ok(commands)
+    _, Some(command) => Ok([..commands, command])
+    _, None => Err(UnknownCommand { character, at })
+  }
+}
+
+fn clear(plough: Plough) -> Plough {
+  case list::contains(plough.cleared, plough.position) {
+    True => plough
+    False => Plough { ..plough, cleared: list::push(plough.cleared, plough.position) }
+  }
+}
+
+/// The plough after one command.
+pub fn step(plough: Plough, town: Town, command: Command) -> Result<Plough, PloughError> {
+  case command {
+    Left => Ok(Plough { ..plough, heading: turn_left(plough.heading) })
+    Right => Ok(Plough { ..plough, heading: turn_right(plough.heading) })
+    BladeUp => Ok(Plough { ..plough, blade_down: False })
+    BladeDown => Ok(clear(Plough { ..plough, blade_down: True }))
+    Forward => {
+      let (x, y) = ahead(plough.position, plough.heading)
+      guard x >= 0 && x < town.width && y >= 0 && y < town.height else {
+        Err(OffMap(x, y))
+      }
+      guard !list::contains(town.cars, (x, y)) else {
+        Err(Crash(x, y))
+      }
+      let moved = Plough { ..plough, position: (x, y) }
+      case moved.blade_down {
+        True => Ok(clear(moved))
+        False => Ok(moved)
+      }
+    }
+  }
+}
+
+/// The plough after the whole program, or the first error.
+pub fn run(plough: Plough, town: Town, program: String) -> Result<Plough, PloughError> {
+  use commands <- result::try(parse(program))
+  list::try_fold(commands, plough, fn(current, command) { step(current, town, command) })
+}
+
+fn heading_name(heading: Heading) -> String {
+  case heading {
+    North => "north"
+    East => "east"
+    South => "south"
+    West => "west"
+  }
+}
+
+/// One line about how the program went.
+pub fn report(plough: Plough, town: Town, program: String) -> String {
+  case run(plough, town, program) {
+    Ok(done) => {
+      let count = list::length(done.cleared)
+      let corners = case count {
+        1 => "corner"
+        _ => "corners"
+      }
+      let (x, y) = done.position
+      let facing = heading_name(done.heading)
+      "Cleared {count} {corners}, ended at ({x}, {y}) facing {facing}"
+    }
+    Err(UnknownCommand { character, at }) => "Unknown command {character} at {at}"
+    Err(OffMap(x, y)) => "Drove off the map at ({x}, {y})"
+    Err(Crash(x, y)) => "Crashed into a car at ({x}, {y})"
+  }
+}

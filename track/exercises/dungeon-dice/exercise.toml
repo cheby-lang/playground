@@ -1,0 +1,9 @@
+slug = "dungeon-dice"
+title = "Dungeon Dice"
+kind = "concept"
+blurb = "Roll dice, shuffle decks and drop loot for a tabletop dungeon, with seeds that make every game replayable."
+concepts = ["randomness"]
+prerequisites = ["tuples", "recursion", "fibers"]
+difficulty = 3
+editable = ["src/dice.cheby"]
+tests = ["src/dice_test.cheby"]

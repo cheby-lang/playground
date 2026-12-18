@@ -1,0 +1,9 @@
+slug = "puddleby-cup"
+title = "Puddleby Cup"
+kind = "concept"
+blurb = "Keep the scores of a muddy village football cup, two numbers at a time."
+concepts = ["tuples"]
+prerequisites = ["basics", "case"]
+difficulty = 1
+editable = ["src/league.cheby"]
+tests = ["src/league_test.cheby"]

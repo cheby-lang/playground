@@ -1,0 +1,9 @@
+slug = "dragon-hoard"
+title = "Dragon Hoard"
+kind = "concept"
+blurb = "Keep the ledger of a dragon's treasure with std::map: count, stash, spend, price and merge."
+concepts = ["maps"]
+prerequisites = ["lists", "anonymous-functions", "option", "tuples"]
+difficulty = 3
+editable = ["src/ember.cheby"]
+tests = ["src/ember_test.cheby"]

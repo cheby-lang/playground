@@ -1,0 +1,134 @@
+//! Tests for the audio guide.
+
+import std::context
+import std::fiber
+import std::gen
+import std::list
+import std::property
+
+import museum_guide::guide
+
+test "1. the language is English unless someone says otherwise" {
+  assert context::get(guide::language) == "en"
+}
+
+test "1. the guide does not know the visitor unless told" {
+  assert context::get(guide::visitor) == None
+}
+
+test "1. the keys hold what is provided" {
+  use <- context::provide(guide::language, "fr")
+  use <- context::provide(guide::visitor, Some("Ada"))
+  assert context::get(guide::language) == "fr"
+  assert context::get(guide::visitor) == Some("Ada")
+}
+
+test "2. a guest who has not said a word" {
+  assert guide::greeting() == "Welcome, guest!"
+}
+
+test "2. a visitor with a name" {
+  use <- context::provide(guide::visitor, Some("Ada"))
+  assert guide::greeting() == "Welcome, Ada!"
+}
+
+test "2. every language of the guide" {
+  use <- context::provide(guide::visitor, Some("Noor"))
+  let greet = fn(lang) { context::provide(guide::language, lang, guide::greeting) }
+  assert greet("en") == "Welcome, Noor!"
+  assert greet("fr") == "Bienvenue, Noor!"
+  assert greet("es") == "Bienvenido, Noor!"
+  assert greet("de") == "Willkommen, Noor!"
+}
+
+test "2. an unknown language falls back to English" {
+  use <- context::provide(guide::language, "tlh")
+  assert guide::greeting() == "Welcome, guest!"
+}
+
+test "2. the innermost visitor is greeted" {
+  use <- context::provide(guide::visitor, Some("Ada"))
+  let inner = context::provide(guide::visitor, Some("Bo"), guide::greeting)
+  assert inner == "Welcome, Bo!"
+  assert guide::greeting() == "Welcome, Ada!"
+}
+
+test "3. a tour greets and shows every room" {
+  let rooms = ["Hall of Gears", "Steam Vault"]
+  let expected = ["Bienvenue, Ada!", "[fr] Hall of Gears", "[fr] Steam Vault"]
+  assert guide::tour("Ada", "fr", rooms) == expected
+}
+
+test "3. a tour of no rooms is a greeting" {
+  assert guide::tour("Bo", "de", []) == ["Willkommen, Bo!"]
+}
+
+test "3. after the tour the guide forgets the visitor" {
+  let _ = guide::tour("Ada", "es", ["Clock Tower"])
+  assert guide::greeting() == "Welcome, guest!"
+  assert guide::room_card("Clock Tower") == "[en] Clock Tower"
+}
+
+test "3. a tour inside another tour" {
+  use <- context::provide(guide::language, "de")
+  assert guide::tour("Kai", "es", ["Loom"]) == ["Bienvenido, Kai!", "[es] Loom"]
+  assert guide::room_card("Loom") == "[de] Loom"
+}
+
+test "3. every room gets a card in the visitor's language" {
+  let rooms = gen::list(gen::string_of("abcdefgh "))
+  use cards <- property::for_all(rooms)
+  let shown = guide::tour("Ada", "fr", cards)
+  assert list::length(shown) == list::length(cards) + 1
+  assert list::drop(shown, 1) == list::map(cards, fn(room) { "[fr] {room}" })
+}
+
+test "4. each visitor of the group is greeted in the group's language" {
+  let expected = ["Bienvenido, Ada!", "Bienvenido, Bo!", "Bienvenido, Cy!"]
+  assert guide::group_tour("es", ["Ada", "Bo", "Cy"]) == Ok(expected)
+}
+
+test "4. an empty group" {
+  assert guide::group_tour("fr", []) == Ok([])
+}
+
+test "4. the group's language does not leak out" {
+  let _ = guide::group_tour("de", ["Ada"])
+  assert guide::greeting() == "Welcome, guest!"
+}
+
+test "4. each visitor of the group wins over a visitor outside it" {
+  use <- context::provide(guide::visitor, Some("the test"))
+  assert guide::group_tour("fr", ["Ada", "Bo"]) == Ok(["Bienvenue, Ada!", "Bienvenue, Bo!"])
+}
+
+test "5. a bookmark plays the greeting of when it was made" {
+  let replay = {
+    use <- context::provide(guide::language, "de")
+    use <- context::provide(guide::visitor, Some("Kai"))
+    guide::bookmark()
+  }
+  assert replay() == "Willkommen, Kai!"
+}
+
+test "5. a bookmark ignores who listens now" {
+  let replay = context::provide(guide::language, "fr", guide::bookmark)
+  use <- context::provide(guide::language, "es")
+  use <- context::provide(guide::visitor, Some("Bo"))
+  assert replay() == "Bienvenue, guest!"
+}
+
+test "5. a bookmark plays on another fiber" {
+  let replay = context::provide(guide::visitor, Some("Ada"), guide::bookmark)
+  let outcome = {
+    use scope <- fiber::scope()
+    fiber::join(fiber::spawn(scope, fn() { replay() }))
+  }
+  assert outcome == Ok("Welcome, Ada!")
+}
+
+test "5. a bookmark made with nothing provided" {
+  let replay = guide::bookmark()
+  use <- context::provide(guide::language, "fr")
+  assert replay() == "Welcome, guest!"
+}

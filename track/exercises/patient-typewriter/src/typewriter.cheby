@@ -1,0 +1,79 @@
+//! The memory of a patient typewriter: every draft, and a notary for them.
+
+import std::digest
+
+/// One page of a draft.
+pub type Page {
+  title: String,
+  lines: List<String>,
+}
+
+/// Every version of a page.
+pub type History {
+  /// Older pages, the newest first.
+  past: List<Page>,
+  present: Page,
+  /// Pages that an undo stepped back from, the nearest first.
+  future: List<Page>,
+}
+
+/// Hashes the pages it is shown.
+pub type Notary {
+  hasher: digest::Hasher,
+  stamped: Int,
+}
+
+/// `page` with `line` added at the end.
+pub fn type_line(page: Page, line: String) -> Page {
+  todo as "push the line"
+}
+
+/// `page` with a new title.
+pub fn retitle(page: Page, title: String) -> Page {
+  todo as "update the title"
+}
+
+/// A history with only `page` in it.
+pub fn start(page: Page) -> History {
+  todo as "nothing in the past or the future"
+}
+
+/// Applies `change` to the present page, remembering the old one.
+pub fn edit(history: History, change: fn(Page) -> Page) -> History {
+  todo as "the present goes to the past, and the future is forgotten"
+}
+
+/// Steps back to the newest page of the past.
+pub fn undo(history: History) -> History {
+  todo as "move the present to the future"
+}
+
+/// Steps forward to the nearest page of the future.
+pub fn redo(history: History) -> History {
+  todo as "move the present to the past"
+}
+
+/// Every page of `history`, from the oldest to the furthest in the future.
+pub fn timeline(history: History) -> List<Page> {
+  todo as "past reversed, present, future"
+}
+
+/// A notary that has seen nothing.
+pub fn notary() -> Notary {
+  todo as "a SHA-256 hasher"
+}
+
+/// Shows `page` to the notary.
+pub fn stamp(witness: Notary, page: Page) -> Notary {
+  todo as "feed the title and the lines, each with a line feed"
+}
+
+/// The hex hash of everything the notary has seen.
+pub fn seal(witness: Notary) -> String {
+  todo as "finish and encode"
+}
+
+/// Tells whether two notaries have seen the same text.
+pub fn same_seal(a: Notary, b: Notary) -> Bool {
+  todo as "compare what they can tell you"
+}

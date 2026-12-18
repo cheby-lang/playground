@@ -1,0 +1,9 @@
+slug = "kettle-hill-railway"
+title = "Kettle Hill Railway"
+kind = "concept"
+blurb = "Write the timetable code of a miniature railway, and the inspections that catch its apprentices' bugs."
+concepts = ["testing"]
+prerequisites = ["result", "case", "string-processing", "anonymous-functions"]
+difficulty = 2
+editable = ["src/timetable.cheby"]
+tests = ["src/timetable_test.cheby"]

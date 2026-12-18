@@ -1,0 +1,95 @@
+//! Ghost sightings at Hollowmere Manor, and their JSON.
+
+import std::json
+import std::json::decode
+import std::list
+import std::result
+
+/// A kind of ghost.
+pub type Ghost {
+  /// Moans in corridors.
+  Wailer,
+  /// Carries its head under its arm.
+  Headless,
+  /// Throws things.
+  Poltergeist { thrown: Int },
+}
+
+/// One ghost seen once during a tour.
+pub type Sighting {
+  room: String,
+  minute: Int,
+  ghost: Ghost,
+  /// How far the temperature dropped, in degrees.
+  chill: Float,
+  witnesses: List<String>,
+  note: Option<String>,
+}
+
+/// Writes a ghost as an object with a `"kind"` key.
+pub fn ghost_to_json(ghost: Ghost) -> json::Value {
+  case ghost {
+    Wailer => json::Object([("kind", json::String("wailer"))])
+    Headless => json::Object([("kind", json::String("headless"))])
+    Poltergeist { thrown } => {
+      json::Object([("kind", json::String("poltergeist")), ("thrown", json::Int(thrown))])
+    }
+  }
+}
+
+/// Writes a sighting as a JSON object.
+pub fn to_json(sighting: Sighting) -> json::Value {
+  json::Object([
+    ("room", json::String(sighting.room)),
+    ("minute", json::Int(sighting.minute)),
+    ("ghost", ghost_to_json(sighting.ghost)),
+    ("chill", json::Float(sighting.chill)),
+    ("witnesses", json::array(sighting.witnesses, json::String)),
+    ("note", json::nullable(sighting.note, json::String)),
+  ])
+}
+
+/// Reads a ghost written by `ghost_to_json`.
+pub fn ghost_decoder() -> decode::Decoder<Ghost> {
+  use kind <- decode::field("kind", decode::string())
+  case kind {
+    "wailer" => decode::success(Wailer)
+    "headless" => decode::success(Headless)
+    "poltergeist" => {
+      use thrown <- decode::field("thrown", decode::int())
+      decode::success(Poltergeist { thrown })
+    }
+    _ => decode::failure(Wailer, "Ghost")
+  }
+}
+
+/// Reads a sighting, forgiving a missing witness list and a missing note.
+pub fn decoder() -> decode::Decoder<Sighting> {
+  use room <- decode::field("room", decode::string())
+  use minute <- decode::field("minute", decode::int())
+  use ghost <- decode::field("ghost", ghost_decoder())
+  use chill <- decode::field("chill", decode::float())
+  use witnesses <- decode::optional_field("witnesses", [], decode::list(decode::string()))
+  use note <- decode::optional_field("note", None, decode::optional(decode::string()))
+  decode::success(Sighting { room, minute, ghost, chill, witnesses, note })
+}
+
+/// The sightings of a night's log, or the error as text.
+pub fn read_log(text: String) -> Result<List<Sighting>, String> {
+  let log = decode::field("sightings", decode::list(decoder()), decode::success)
+  result::map_error(json::parse(text, log), json::show)
+}
+
+/// The number of values in `document` that are not arrays or objects.
+pub fn count_values(document: json::Value) -> Int {
+  case document {
+    json::Array(items) => list::fold(items, 0, fn(sum, item) { sum + count_values(item) })
+    json::Object(pairs) => {
+      list::fold(pairs, 0, fn(sum, pair) {
+        let (_, value) = pair
+        sum + count_values(value)
+      })
+    }
+    _ => 1
+  }
+}

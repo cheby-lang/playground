@@ -1,0 +1,45 @@
+//! Packets of the Nautilette deep-sea probe.
+
+import std::bytes
+
+/// One reading of the probe.
+pub type Reading {
+  /// The depth, in centimetres.
+  Depth(Int),
+  /// The water temperature, in hundredths of a degree Celsius.
+  Temperature(Int),
+  /// Echo distances, in metres.
+  Sonar(List<Int>),
+  /// A line of text from the probe's computer.
+  Log(String),
+}
+
+/// What is wrong with a packet.
+pub type ProbeError {
+  Truncated,
+  TrailingBytes,
+  BadMagic(U8),
+  BadChecksum,
+  UnknownKind(U8),
+  BadPayload,
+}
+
+/// The packet of `reading`, or `Err(Nil)` when a value does not fit its field.
+pub fn encode(reading: Reading) -> Result<bytes::Bytes, Nil> {
+  todo as "encode the payload, then add the header and the checksum"
+}
+
+/// The reading in `packet`, or what is wrong with it.
+pub fn decode(packet: bytes::Bytes) -> Result<Reading, ProbeError> {
+  todo as "check the size, the magic byte, the checksum, the kind and the payload"
+}
+
+/// Every reading of a recording of packets, one after another.
+pub fn decode_stream(recording: bytes::Bytes) -> Result<List<Reading>, ProbeError> {
+  todo as "decode one packet at a time"
+}
+
+/// The greatest depth among `readings`, in centimetres.
+pub fn deepest(readings: List<Reading>) -> Option<Int> {
+  todo as "keep the depths, then find the largest"
+}

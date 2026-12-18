@@ -1,0 +1,88 @@
+//! The message office of Featherby & Daughters, carriers by pigeon.
+
+import std::base64
+import std::bytes
+import std::digest
+import std::hex
+import std::int
+import std::result
+import std::string
+import std::u16
+
+/// What can go wrong with a parcel.
+pub type ParcelError {
+  /// Fewer than 6 bytes: not even the length and the checksum.
+  TooShort,
+  /// The length field disagrees with the bytes of the message.
+  WrongLength,
+  /// The checksum does not match the message.
+  Damaged,
+  /// The message is not valid UTF-8.
+  NotText,
+}
+
+/// The number of bytes that `message` takes in UTF-8.
+pub fn weight(message: String) -> Int {
+  bytes::length(bytes::from_string(message))
+}
+
+/// The message as URL-safe Base64.
+pub fn engrave(message: String) -> String {
+  base64::url_encode(bytes::from_string(message))
+}
+
+/// The message engraved on a ring.
+pub fn read_ring(ring: String) -> Result<String, Nil> {
+  use data <- result::try(base64::url_decode(ring))
+  string::from_bytes(data)
+}
+
+/// The hex HMAC-SHA256 of `message` under `key`.
+pub fn seal(message: String, key: String) -> String {
+  hex::encode(mac(message, key))
+}
+
+/// Tells whether `stamp` is the seal of `message` under `key`.
+pub fn seal_matches(message: String, key: String, stamp: String) -> Bool {
+  case hex::decode(stamp) {
+    Ok(given) => digest::equal(given, mac(message, key))
+    Err(_) => False
+  }
+}
+
+fn mac(message: String, key: String) -> bytes::Bytes {
+  digest::hmac(digest::Sha256, bytes::from_string(key), bytes::from_string(message))
+}
+
+/// The parcel of `message`: its length, its bytes and their CRC32.
+pub fn pack(message: String) -> Result<bytes::Bytes, Nil> {
+  let data = bytes::from_string(message)
+  use length <- result::try(u16::from_int(bytes::length(data)))
+  bytes::new()
+  |> bytes::push_u16_be(_, length)
+  |> bytes::append(_, data)
+  |> bytes::push_u32_be(_, digest::crc32(data))
+  |> Ok
+}
+
+/// The message inside `parcel`.
+pub fn unpack(parcel: bytes::Bytes) -> Result<String, ParcelError> {
+  let size = bytes::length(parcel)
+  guard size >= 6 else {
+    Err(TooShort)
+  }
+  let guard Some(length) = bytes::read_u16_be(parcel, 0) else {
+    Err(TooShort)
+  }
+  let guard Some(crc) = bytes::read_u32_be(parcel, size - 4) else {
+    Err(TooShort)
+  }
+  guard int::from_u16(length) == size - 6 else {
+    Err(WrongLength)
+  }
+  let data = bytes::slice(parcel, 2, size - 4)
+  guard digest::crc32(data) == crc else {
+    Err(Damaged)
+  }
+  result::replace_error(string::from_bytes(data), NotText)
+}

@@ -1,0 +1,196 @@
+//! Tests for the switchboard.
+
+import std::channel
+import std::duration
+import std::fiber
+import std::gen
+import std::list
+import std::property
+import std::time
+
+import switchboard::switchboard
+import switchboard::switchboard::{Call, Down, Quiet}
+
+/// A line whose callers have said `messages` and hung up for good.
+fn finished_line(messages: List<String>) -> channel::Receiver<String> {
+  let (tx, rx) = channel::new::<String>(list::length(messages) + 1)
+  let assert Ok(Nil) = channel::send_all(tx, messages)
+  rx
+}
+
+/// The messages of `line` among the answered calls, in order.
+fn heard_on(calls: List<(String, String)>, line: String) -> List<String> {
+  calls
+  |> list::filter(_, fn((name, _)) { name == line })
+  |> list::map(_, fn((_, message)) { message })
+}
+
+test "1. a message is a call on its line" {
+  assert switchboard::signal("north", Ok("hello?")) == Call("north", "hello?")
+}
+
+test "1. a closed line is down" {
+  assert switchboard::signal("harbour", Err(Nil)) == Down("harbour")
+}
+
+test "2. a call on the north line" {
+  let (north_tx, north) = channel::new::<String>(1)
+  let (south_tx, south) = channel::new::<String>(1)
+  let assert Ok(Nil) = channel::send(north_tx, "the mill is on fire")
+  assert switchboard::listen(north, south) == Call("north", "the mill is on fire")
+  // Keeps the south line open while the operator listens.
+  let assert Ok(Nil) = channel::send(south_tx, "later")
+  assert channel::receive(south) == Ok("later")
+}
+
+test "2. a call on the south line" {
+  let (north_tx, north) = channel::new::<String>(1)
+  let (south_tx, south) = channel::new::<String>(1)
+  let assert Ok(Nil) = channel::send(south_tx, "lost cow")
+  assert switchboard::listen(north, south) == Call("south", "lost cow")
+  let assert Ok(Nil) = channel::send(north_tx, "later")
+  assert channel::receive(north) == Ok("later")
+}
+
+test "2. the operator waits for a call" {
+  let outcome = {
+    use scope <- fiber::scope()
+    let (north_tx, north) = channel::new::<String>(0)
+    let (south_tx, south) = channel::new::<String>(0)
+    let _ = fiber::spawn(scope, fn() {
+      time::sleep(duration::milliseconds(2))
+      channel::send(south_tx, "is anyone there?")
+    })
+    let heard = switchboard::listen(north, south)
+    let _ = channel::send_now(north_tx, "keeps the north line open")
+    heard
+  }
+  assert outcome == Ok(Call("south", "is anyone there?"))
+}
+
+test "2. a dead line is reported" {
+  let (north_tx, north) = channel::new::<String>(1)
+  let (_, south) = channel::new::<String>(1)
+  assert switchboard::listen(north, south) == Down("south")
+  let assert Ok(Nil) = channel::send(north_tx, "later")
+  assert channel::receive(north) == Ok("later")
+}
+
+test "3. a call that comes in time is answered" {
+  let outcome = {
+    use scope <- fiber::scope()
+    let (north_tx, north) = channel::new::<String>(0)
+    let (south_tx, south) = channel::new::<String>(0)
+    let _ = fiber::spawn(scope, fn() {
+      time::sleep(duration::milliseconds(2))
+      channel::send(north_tx, "sheep on the road")
+    })
+    let heard = switchboard::listen_for(north, south, duration::seconds(5))
+    let _ = channel::send_now(south_tx, "keeps the south line open")
+    heard
+  }
+  assert outcome == Ok(Call("north", "sheep on the road"))
+}
+
+test "3. a quiet board ends the wait" {
+  let (north_tx, north) = channel::new::<String>(1)
+  let (south_tx, south) = channel::new::<String>(1)
+  assert switchboard::listen_for(north, south, duration::milliseconds(5)) == Quiet
+  let assert Ok(Nil) = channel::send(north_tx, "later")
+  let assert Ok(Nil) = channel::send(south_tx, "later")
+  assert (channel::receive(north), channel::receive(south)) == (Ok("later"), Ok("later"))
+}
+
+test "3. a waiting call is answered at once" {
+  let (north_tx, north) = channel::new::<String>(1)
+  let (south_tx, south) = channel::new::<String>(1)
+  let assert Ok(Nil) = channel::send(north_tx, "quick question")
+  let heard = switchboard::listen_for(north, south, duration::seconds(5))
+  assert heard == Call("north", "quick question")
+  let assert Ok(Nil) = channel::send(south_tx, "later")
+  assert channel::receive(south) == Ok("later")
+}
+
+test "4. no line rings" {
+  let (bakery_tx, bakery) = channel::new::<String>(1)
+  let (school_tx, school) = channel::new::<String>(1)
+  assert switchboard::ringing([("bakery", bakery), ("school", school)]) == None
+  let assert Ok(Nil) = channel::send(bakery_tx, "later")
+  let assert Ok(Nil) = channel::send(school_tx, "later")
+  assert (channel::receive(bakery), channel::receive(school)) == (Ok("later"), Ok("later"))
+}
+
+test "4. the one ringing line is answered" {
+  let (bakery_tx, bakery) = channel::new::<String>(1)
+  let (school_tx, school) = channel::new::<String>(1)
+  let (doctor_tx, doctor) = channel::new::<String>(1)
+  let assert Ok(Nil) = channel::send(school_tx, "snow day")
+  let lines = [("bakery", bakery), ("school", school), ("doctor", doctor)]
+  assert switchboard::ringing(lines) == Some(Call("school", "snow day"))
+  let assert Ok(Nil) = channel::send(bakery_tx, "later")
+  let assert Ok(Nil) = channel::send(doctor_tx, "later")
+  assert (channel::receive(bakery), channel::receive(doctor)) == (Ok("later"), Ok("later"))
+}
+
+test "4. a board with no lines never rings" {
+  assert switchboard::ringing([]) == None
+}
+
+test "4. a dead line counts as ringing" {
+  let (_, harbour) = channel::new::<String>(1)
+  assert switchboard::ringing([("harbour", harbour)]) == Some(Down("harbour"))
+}
+
+test "5. every call of every line is answered" {
+  let lines = [
+    ("bakery", finished_line(["two loaves", "no, three"])),
+    ("school", finished_line(["snow day"])),
+    ("doctor", finished_line([])),
+  ]
+  let calls = switchboard::shift(lines, duration::seconds(5))
+  assert list::length(calls) == 3
+  assert heard_on(calls, "bakery") == ["two loaves", "no, three"]
+  assert heard_on(calls, "school") == ["snow day"]
+}
+
+test "5. a board with no lines makes a short shift" {
+  assert switchboard::shift([], duration::seconds(5)) == []
+}
+
+test "5. a quiet board ends the shift" {
+  let (tx, rx) = channel::new::<String>(2)
+  let assert Ok(Nil) = channel::send(tx, "first")
+  let calls = switchboard::shift([("mill", rx)], duration::milliseconds(5))
+  assert calls == [("mill", "first")]
+  // The mill's line was open all through the shift, because `tx` is used
+  // here. Now that the shift is over, nobody listens to it any more.
+  assert channel::send(tx, "second") == Err("second")
+}
+
+test "5. calls that come while the shift runs are answered" {
+  let outcome = {
+    use scope <- fiber::scope()
+    let (tx, rx) = channel::new::<String>(0)
+    let _ = fiber::spawn(scope, fn() {
+      list::each(["one", "two", "three"], fn(message) {
+        time::sleep(duration::milliseconds(1))
+        let assert Ok(Nil) = channel::send(tx, message)
+      })
+    })
+    switchboard::shift([("farm", rx), ("inn", finished_line(["a room"]))], duration::seconds(5))
+  }
+  let assert Ok(calls) = outcome
+  assert heard_on(calls, "farm") == ["one", "two", "three"]
+  assert heard_on(calls, "inn") == ["a room"]
+}
+
+test "5. each line keeps its own order" {
+  let messages = gen::list(gen::string_of("abcxyz"))
+  let cases = gen::pair(messages, messages)
+  use (first, second) <- property::for_all(cases)
+  let lines = [("first", finished_line(first)), ("second", finished_line(second))]
+  let calls = switchboard::shift(lines, duration::seconds(5))
+  assert heard_on(calls, "first") == first
+  assert heard_on(calls, "second") == second
+  assert list::length(calls) == list::length(first) + list::length(second)
+}

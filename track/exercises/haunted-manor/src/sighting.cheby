@@ -1,0 +1,55 @@
+//! Ghost sightings at Hollowmere Manor, and their JSON.
+
+import std::json
+import std::json::decode
+
+/// A kind of ghost.
+pub type Ghost {
+  /// Moans in corridors.
+  Wailer,
+  /// Carries its head under its arm.
+  Headless,
+  /// Throws things.
+  Poltergeist { thrown: Int },
+}
+
+/// One ghost seen once during a tour.
+pub type Sighting {
+  room: String,
+  minute: Int,
+  ghost: Ghost,
+  /// How far the temperature dropped, in degrees.
+  chill: Float,
+  witnesses: List<String>,
+  note: Option<String>,
+}
+
+/// Writes a ghost as an object with a `"kind"` key.
+pub fn ghost_to_json(ghost: Ghost) -> json::Value {
+  todo as "a json::Object with the kind, and the thrown objects of a poltergeist"
+}
+
+/// Writes a sighting as a JSON object.
+pub fn to_json(sighting: Sighting) -> json::Value {
+  todo as "one pair per field, in order"
+}
+
+/// Reads a ghost written by `ghost_to_json`.
+pub fn ghost_decoder() -> decode::Decoder<Ghost> {
+  todo as "read the kind, then choose"
+}
+
+/// Reads a sighting, forgiving a missing witness list and a missing note.
+pub fn decoder() -> decode::Decoder<Sighting> {
+  todo as "one decode::field per key, then decode::success"
+}
+
+/// The sightings of a night's log, or the error as text.
+pub fn read_log(text: String) -> Result<List<Sighting>, String> {
+  todo as "decode the sightings key, and show the error"
+}
+
+/// The number of values in `document` that are not arrays or objects.
+pub fn count_values(document: json::Value) -> Int {
+  todo as "match on the json::Value"
+}

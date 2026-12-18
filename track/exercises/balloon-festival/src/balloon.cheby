@@ -1,0 +1,31 @@
+//! The calculator that a balloon pilot takes up in the basket.
+
+/// The volume in cubic metres of a spherical envelope of `radius` metres.
+pub fn envelope_volume(radius: Float) -> Float {
+  todo as "4/3 times pi times the radius cubed"
+}
+
+/// How many passengers an envelope of `volume` cubic metres can carry.
+pub fn passengers(volume: Float) -> Int {
+  todo as "the lift less the basket, in whole passengers"
+}
+
+/// The price of a ride of `minutes` minutes.
+pub fn fare(minutes: Int) -> Float {
+  todo as "boarding plus the minutes"
+}
+
+/// The text of a ticket's price.
+pub fn price_tag(amount: Float) -> String {
+  todo as "two decimals, then crowns"
+}
+
+/// An altitude of `metres` metres in whole feet, or 0 for a broken altimeter.
+pub fn feet(metres: Float) -> Int {
+  todo as "divide by 0.3048 and round"
+}
+
+/// The metres climbed per minute from `start` to `end` in `minutes` minutes.
+pub fn climb_rate(start: Float, end: Float, minutes: Int) -> Float {
+  todo as "the difference over the minutes, and 0.0 for no time"
+}

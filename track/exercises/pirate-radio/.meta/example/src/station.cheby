@@ -1,0 +1,98 @@
+//! The programme of Radio Driftwood, built from plug-in segments.
+
+import std::int
+import std::json
+import std::json::decode
+import std::list
+import std::result
+import std::string
+
+import pirate_radio::jingle
+import pirate_radio::song
+import pirate_radio::weather
+
+/// A segment of the programme.
+pub interface Segment: Show + json::ToJson {
+  /// How many seconds the segment lasts.
+  fn seconds(Self) -> Int
+}
+
+/// A kind of segment that the station can read: the name in `"type"`, and its decoder.
+pub type Plugin {
+  kind: String,
+  decoder: decode::Decoder<dyn Segment>,
+}
+
+/// The plugin for segments of kind `kind`, read with `decoder`.
+pub fn plugin<S: Segment>(kind: String, decoder: decode::Decoder<S>) -> Plugin {
+  Plugin { kind, decoder: decode::map(decoder, fn(segment) -> dyn Segment { segment }) }
+}
+
+/// The plugins of songs, weather and jingles.
+pub fn standard_plugins() -> List<Plugin> {
+  [
+    plugin("song", song::decoder()),
+    plugin("weather", weather::decoder()),
+    plugin("jingle", jingle::decoder()),
+  ]
+}
+
+/// Reads one segment with the plugin of its `"type"`.
+pub fn segment_decoder(plugins: List<Plugin>) -> decode::Decoder<dyn Segment> {
+  use kind <- decode::field("type", decode::string())
+  case list::find(plugins, fn(known) { known.kind == kind }) {
+    Some(found) => found.decoder
+    None => {
+      let placeholder: dyn Segment = jingle::new("")
+      decode::failure(placeholder, "Segment")
+    }
+  }
+}
+
+/// Reads a programme, or gives the problem as text.
+pub fn load(text: String, plugins: List<Plugin>) -> Result<List<dyn Segment>, String> {
+  let programme = decode::list(segment_decoder(plugins))
+  result::map_error(json::parse(text, programme), json::show)
+}
+
+/// Writes a programme as compact JSON.
+pub fn save(programme: List<dyn Segment>) -> String {
+  json::to_string(json::list(programme))
+}
+
+/// One line per segment: its start time and the segment.
+pub fn running_order(programme: List<dyn Segment>) -> List<String> {
+  let (_, lines) = list::fold(programme, (0, []), fn(state, segment) {
+    let (start, done) = state
+    let time = clock(start)
+    let line = "{time} {segment}"
+    (start + Segment::seconds(segment), list::push(done, line))
+  })
+  lines
+}
+
+/// The segment playing `second` seconds into the programme.
+pub fn on_air(programme: List<dyn Segment>, second: Int) -> Option<dyn Segment> {
+  let ends = list::scan(programme, 0, fn(total, segment) { total + Segment::seconds(segment) })
+  case second < 0 {
+    True => None
+    False => {
+      list::zip(programme, ends)
+      |> list::find_map(_, fn(pair) {
+        let (segment, end) = pair
+        case second < end {
+          True => Some(segment)
+          False => None
+        }
+      })
+    }
+  }
+}
+
+/// `seconds` as minutes and two digits of seconds.
+fn clock(seconds: Int) -> String {
+  let minutes = seconds / 60
+  let rest = int::show(seconds % 60)
+  let padded = string::pad_start(rest, 2, "0")
+  "{minutes}:{padded}"
+}

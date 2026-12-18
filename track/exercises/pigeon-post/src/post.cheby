@@ -1,0 +1,50 @@
+//! The message office of Featherby & Daughters, carriers by pigeon.
+
+import std::bytes
+
+/// What can go wrong with a parcel.
+pub type ParcelError {
+  /// Fewer than 6 bytes: not even the length and the checksum.
+  TooShort,
+  /// The length field disagrees with the bytes of the message.
+  WrongLength,
+  /// The checksum does not match the message.
+  Damaged,
+  /// The message is not valid UTF-8.
+  NotText,
+}
+
+/// The number of bytes that `message` takes in UTF-8.
+pub fn weight(message: String) -> Int {
+  todo as "count bytes, not letters"
+}
+
+/// The message as URL-safe Base64.
+pub fn engrave(message: String) -> String {
+  todo as "encode the UTF-8 bytes"
+}
+
+/// The message engraved on a ring.
+pub fn read_ring(ring: String) -> Result<String, Nil> {
+  todo as "decode the Base64, then the UTF-8"
+}
+
+/// The hex HMAC-SHA256 of `message` under `key`.
+pub fn seal(message: String, key: String) -> String {
+  todo as "use digest::hmac and hex::encode"
+}
+
+/// Tells whether `stamp` is the seal of `message` under `key`.
+pub fn seal_matches(message: String, key: String, stamp: String) -> Bool {
+  todo as "decode the hex and compare with digest::equal"
+}
+
+/// The parcel of `message`: its length, its bytes and their CRC32.
+pub fn pack(message: String) -> Result<bytes::Bytes, Nil> {
+  todo as "push a U16, the bytes and a U32"
+}
+
+/// The message inside `parcel`.
+pub fn unpack(parcel: bytes::Bytes) -> Result<String, ParcelError> {
+  todo as "check the length, the size, the checksum and the text"
+}

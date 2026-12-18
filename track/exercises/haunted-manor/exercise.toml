@@ -1,0 +1,9 @@
+slug = "haunted-manor"
+title = "Haunted Manor"
+kind = "concept"
+blurb = "Log the ghosts of Hollowmere Manor as JSON, and read the logs back with decoders."
+concepts = ["json"]
+prerequisites = ["records", "variants", "option", "result", "lists", "anonymous-functions"]
+difficulty = 3
+editable = ["src/sighting.cheby"]
+tests = ["src/sighting_test.cheby"]

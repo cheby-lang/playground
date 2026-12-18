@@ -1,0 +1,148 @@
+//! Tests of the menu of the Owl & Kettle.
+
+import std::gen
+import std::int
+import std::property
+import std::string
+
+import cafe_menu_board::menu
+
+test "1. a price with cents" {
+  assert menu::price(350) == "3.50"
+}
+
+test "2. a price under one unit" {
+  assert menu::price(5) == "0.05"
+  assert menu::price(99) == "0.99"
+}
+
+test "3. a round price" {
+  assert menu::price(1200) == "12.00"
+  assert menu::price(100) == "1.00"
+}
+
+test "4. nothing at all" {
+  assert menu::price(0) == "0.00"
+}
+
+test "5. a large order" {
+  assert menu::price(123_456) == "1234.56"
+}
+
+test "6. a price reads back as its cents" {
+  use cents <- property::for_all(gen::int_between(0, 1_000_000))
+  let shown = menu::price(cents)
+  assert int::parse(string::replace(shown, ".", "")) == Ok(cents)
+  assert string::slice(shown, string::length(shown) - 3, string::length(shown) - 2) == "."
+}
+
+test "7. a short item" {
+  assert menu::menu_line("Tea", 250, 16) == "Tea.........2.50"
+}
+
+test "8. a longer item" {
+  assert menu::menu_line("Hot chocolate", 390, 20) == "Hot chocolate...3.90"
+}
+
+test "9. an item that just fits" {
+  assert menu::menu_line("Flat white", 320, 16) == "Flat white..3.20"
+}
+
+test "10. an item one character too long" {
+  assert menu::menu_line("Flat whites", 320, 16) == "Flat whit~..3.20"
+}
+
+test "11. a long item is cut short" {
+  assert menu::menu_line("Blueberry muffin", 375, 16) == "Blueberry~..3.75"
+}
+
+test "12. an expensive item" {
+  assert menu::menu_line("Cake", 2450, 14) == "Cake.....24.50"
+}
+
+test "13. an item with an accent" {
+  assert menu::menu_line("Café crème", 280, 20) == "Café crème......2.80"
+}
+
+test "14. every line has the width of the menu" {
+  let items = gen::string_of("abcdefg hijklmnop")
+  let lines = gen::triple(items, gen::int_between(0, 99_999), gen::int_between(12, 40))
+  use (item, cents, width) <- property::for_all(lines)
+  let line = menu::menu_line(item, cents, width)
+  assert string::length(line) == width
+  assert string::ends_with(line, ".." + menu::price(cents))
+}
+
+test "15. an item that fits is shown whole" {
+  let items = gen::string_of("abc xyz")
+  use item <- property::for_all(items)
+  let line = menu::menu_line(item, 100, string::length(item) + 6)
+  assert line == item + "..1.00"
+}
+
+test "16. centred with equal spaces" {
+  assert menu::centered("MENU", 10) == "   MENU   "
+}
+
+test "17. the odd space goes after the text" {
+  assert menu::centered("TEA", 10) == "   TEA    "
+  assert menu::centered("A", 4) == " A  "
+}
+
+test "18. a text as wide as the line" {
+  assert menu::centered("SCONES", 6) == "SCONES"
+}
+
+test "19. a text wider than the line" {
+  assert menu::centered("SANDWICHES", 4) == "SANDWICHES"
+}
+
+test "20. an empty text is all spaces" {
+  assert menu::centered("", 3) == "   "
+}
+
+test "21. centring keeps the text and fills the line" {
+  let texts = gen::string_of("OWLKETTLE")
+  use (text, width) <- property::for_all(gen::pair(texts, gen::int_between(0, 40)))
+  let line = menu::centered(text, width)
+  assert string::trim(line) == text
+  assert string::length(line) == int::max(width, string::length(text))
+}
+
+test "22. a header" {
+  assert menu::header("owl tea", 10) == "==========\n OWL TEA  \n=========="
+}
+
+test "23. a wider header" {
+  let expected = "================\n  OWL & KETTLE  \n================"
+  assert menu::header("Owl & Kettle", 16) == expected
+}
+
+test "24. a header has three lines of the same width" {
+  use width <- property::for_all(gen::int_between(8, 60))
+  let lines = string::lines(menu::header("Menu", width))
+  let rule = string::repeat("=", width)
+  let middle = menu::centered("MENU", width)
+  assert lines == [rule, middle, rule]
+}
+
+test "25. a special at a fifth off" {
+  assert menu::special("Scone", 300, 20) == "Today: Scone 3.00, now 2.40!"
+}
+
+test "26. the new price is rounded down" {
+  assert menu::special("Tea", 250, 15) == "Today: Tea 2.50, now 2.12!"
+  assert menu::special("Bun", 99, 50) == "Today: Bun 0.99, now 0.49!"
+}
+
+test "27. no discount, no special price" {
+  assert menu::special("Scone", 300, 0) == "Today: Scone 3.00"
+}
+
+test "28. all of it off" {
+  assert menu::special("Scone", 300, 100) == "Today: Scone 3.00, now free!"
+}
+
+test "29. more than all of it off is still free" {
+  assert menu::special("Biscuit", 120, 150) == "Today: Biscuit 1.20, now free!"
+}

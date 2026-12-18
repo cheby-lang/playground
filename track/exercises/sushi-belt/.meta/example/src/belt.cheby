@@ -1,0 +1,81 @@
+//! The conveyor belt of the Spinning Fish sushi bar: the chef puts plates
+//! on it at one end, and the diners take them off at the other.
+
+import std::channel
+import std::fiber
+
+/// A plate of sushi and its price in coins.
+pub type Plate {
+  dish: String,
+  price: Int,
+}
+
+/// What happened when the chef tried to put a plate on the belt without
+/// waiting.
+pub type Placement {
+  Placed,
+  BeltFull,
+  BeltStopped,
+}
+
+/// Puts `plates` on the belt in order, waiting for room as needed, and
+/// returns how many went on before the belt stopped.
+pub fn place_plates(belt: channel::Sender<Plate>, plates: List<Plate>) -> Int {
+  place_counting(belt, plates, 0)
+}
+
+fn place_counting(belt: channel::Sender<Plate>, plates: List<Plate>, placed: Int) -> Int {
+  case plates {
+    [] => placed
+    [plate, ..rest] => case channel::send(belt, plate) {
+      Ok(Nil) => place_counting(belt, rest, placed + 1)
+      Err(_) => placed
+    }
+  }
+}
+
+/// Takes up to `count` plates off the belt, in order, and fewer when the
+/// belt stops and runs empty first.
+pub fn take_plates(belt: channel::Receiver<Plate>, count: Int) -> List<Plate> {
+  case count {
+    0 => []
+    _ => case channel::receive(belt) {
+      Ok(plate) => [plate, ..take_plates(belt, count - 1)]
+      Err(Nil) => []
+    }
+  }
+}
+
+/// Puts `plate` on the belt only if that needs no waiting.
+pub fn try_place(belt: channel::Sender<Plate>, plate: Plate) -> Placement {
+  case channel::send_now(belt, plate) {
+    Ok(Nil) => Placed
+    Err(channel::Full(_)) => BeltFull
+    Err(channel::Closed(_)) => BeltStopped
+  }
+}
+
+/// Takes the next plate off the belt if one is waiting there now.
+pub fn grab(belt: channel::Receiver<Plate>) -> Option<Plate> {
+  case channel::receive_now(belt) {
+    Some(Ok(plate)) => Some(plate)
+    Some(Err(Nil)) => None
+    None => None
+  }
+}
+
+/// Runs a whole dinner on a belt of `slots` slots: the chef places every
+/// plate from a fiber of its own while the diner takes them all off, and the
+/// diner's plates are returned.
+pub fn dinner(plates: List<Plate>, slots: Int) -> Result<List<Plate>, fiber::Panic> {
+  use scope <- fiber::scope()
+  let (tx, rx) = channel::new::<Plate>(slots)
+  let _ = fiber::spawn(scope, fn() { place_plates(tx, plates) })
+  channel::to_list(rx)
+}
+
+/// Adds up the prices of every plate that comes off the belt until it stops
+/// and runs empty.
+pub fn bill(belt: channel::Receiver<Plate>) -> Int {
+  channel::fold(belt, 0, fn(total, plate) { total + plate.price })
+}

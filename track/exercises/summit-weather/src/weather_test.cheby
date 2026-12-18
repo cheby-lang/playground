@@ -1,0 +1,163 @@
+//! Tests of the bulletins of the weather station.
+
+import std::gen
+import std::property
+
+import summit_weather::weather
+
+test "1. no wind is calm" {
+  assert weather::wind_word(0) == "calm"
+}
+
+test "1. a light wind is a breeze" {
+  assert weather::wind_word(1) == "breeze"
+  assert weather::wind_word(19) == "breeze"
+}
+
+test "1. from 20 it is wind" {
+  assert weather::wind_word(20) == "wind"
+  assert weather::wind_word(35) == "wind"
+  assert weather::wind_word(49) == "wind"
+}
+
+test "1. from 50 it is a gale" {
+  assert weather::wind_word(50) == "gale"
+  assert weather::wind_word(89) == "gale"
+}
+
+test "1. from 90 it is a storm" {
+  assert weather::wind_word(90) == "storm"
+  assert weather::wind_word(250) == "storm"
+}
+
+test "1. a negative speed is a broken sensor" {
+  assert weather::wind_word(-1) == "sensor fault"
+  assert weather::wind_word(-40) == "sensor fault"
+}
+
+test "1. every strong wind is a storm" {
+  use speed <- property::for_all(gen::int_between(90, 1_000_000))
+  assert weather::wind_word(speed) == "storm"
+}
+
+test "2. a clear sky" {
+  assert weather::sky(0) == "clear"
+}
+
+test "2. some clouds" {
+  assert weather::sky(1) == "some clouds"
+  assert weather::sky(2) == "some clouds"
+}
+
+test "2. overcast" {
+  assert weather::sky(3) == "overcast"
+}
+
+test "2. fog" {
+  assert weather::sky(45) == "fog"
+  assert weather::sky(48) == "fog"
+}
+
+test "2. rain" {
+  assert weather::sky(61) == "rain"
+  assert weather::sky(63) == "rain"
+  assert weather::sky(65) == "rain"
+}
+
+test "2. snow" {
+  assert weather::sky(71) == "snow"
+  assert weather::sky(73) == "snow"
+  assert weather::sky(75) == "snow"
+}
+
+test "2. a thunderstorm" {
+  assert weather::sky(95) == "thunderstorm"
+}
+
+test "2. codes in between are unknown" {
+  assert weather::sky(4) == "unknown"
+  assert weather::sky(62) == "unknown"
+  assert weather::sky(-1) == "unknown"
+  assert weather::sky(99) == "unknown"
+}
+
+test "3. wet and freezing is snow" {
+  assert weather::precipitation(True, True) == "snow"
+}
+
+test "3. wet and mild is rain" {
+  assert weather::precipitation(True, False) == "rain"
+}
+
+test "3. dry and freezing is frost" {
+  assert weather::precipitation(False, True) == "frost"
+}
+
+test "3. dry and mild is dry" {
+  assert weather::precipitation(False, False) == "dry"
+}
+
+test "4. a thunderstorm closes the trail, even without wind" {
+  assert weather::trail(95, 0) == "closed"
+}
+
+test "4. a storm closes the trail under any sky" {
+  let readings = gen::pair(gen::int_between(0, 99), gen::int_between(90, 300))
+  use (code, speed) <- property::for_all(readings)
+  assert weather::trail(code, speed) == "closed"
+}
+
+test "4. snow in a gale closes the trail" {
+  assert weather::trail(73, 60) == "closed"
+  assert weather::trail(71, 50) == "closed"
+}
+
+test "4. snow in a breeze needs crampons" {
+  assert weather::trail(73, 10) == "bring crampons"
+  assert weather::trail(75, 49) == "bring crampons"
+}
+
+test "4. fog allows guided walks" {
+  assert weather::trail(45, 30) == "guided walks only"
+  assert weather::trail(48, 89) == "guided walks only"
+}
+
+test "4. fog in a storm still closes the trail" {
+  assert weather::trail(45, 95) == "closed"
+}
+
+test "4. rain in a gale leaves the trail open" {
+  assert weather::trail(63, 70) == "open"
+}
+
+test "4. a clear day is open" {
+  assert weather::trail(0, 5) == "open"
+}
+
+test "5. an overcast, windy hour" {
+  assert weather::bulletin(3, 25) == "Summit: overcast, wind. Trail: open."
+}
+
+test "5. a snowy gale" {
+  assert weather::bulletin(71, 60) == "Summit: snow, gale. Trail: closed."
+}
+
+test "5. a foggy breeze" {
+  assert weather::bulletin(48, 3) == "Summit: fog, breeze. Trail: guided walks only."
+}
+
+test "5. a clear sky with some wind is not perfect" {
+  assert weather::bulletin(0, 12) == "Summit: clear, breeze. Trail: open."
+}
+
+test "5. a calm, cloudy day is not perfect" {
+  assert weather::bulletin(2, 0) == "Summit: some clouds, calm. Trail: open."
+}
+
+test "5. a clear and calm day is perfect" {
+  assert weather::bulletin(0, 0) == "Summit: a perfect day! Trail: open."
+}
+
+test "5. a broken sensor shows in the bulletin" {
+  assert weather::bulletin(99, -3) == "Summit: unknown, sensor fault. Trail: open."
+}

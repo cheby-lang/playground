@@ -1,0 +1,56 @@
+//! Reports from the snow gauge on Mount Brindle. A reading is the snow
+//! that fell in one hour, in millimetres, or `-1` when the gauge froze.
+
+import std::int
+import std::list
+import std::string
+
+/// The readings without the frozen ones, in order.
+pub fn valid_readings(readings: List<Int>) -> List<Int> {
+  readings
+  |> list::filter(_, fn(reading) { reading >= 0 })
+}
+
+/// The snow of the valid readings, in whole centimetres, rounded down.
+pub fn total_centimetres(readings: List<Int>) -> Int {
+  readings
+  |> valid_readings
+  |> list::sum(_, 0)
+  |> int::div(_, 10)
+}
+
+/// The `count` largest valid readings, largest first.
+pub fn snowiest_hours(readings: List<Int>, count: Int) -> List<Int> {
+  readings
+  |> valid_readings
+  |> list::sort
+  |> list::reverse
+  |> list::take(_, count)
+}
+
+/// The valid readings as `4mm, 12mm`, or `no snow data`.
+pub fn bulletin(readings: List<Int>) -> String {
+  let text = readings
+    |> valid_readings
+    |> list::map(_, fn(reading) { "{reading}mm" })
+    |> string::join(_, ", ")
+  case text {
+    "" => "no snow data"
+    _ => text
+  }
+}
+
+/// Every reading between 0 and `limit`.
+pub fn smoothed(readings: List<Int>, limit: Int) -> List<Int> {
+  readings
+  |> list::map(_, int::clamp(_, 0, limit))
+}
+
+/// The number of days of 24 readings whose valid readings add up to at
+/// least `threshold` millimetres.
+pub fn powder_days(readings: List<Int>, threshold: Int) -> Int {
+  readings
+  |> list::chunks(_, 24)
+  |> list::map(_, fn(day) { list::sum(valid_readings(day), 0) })
+  |> list::count(_, fn(total) { total >= threshold })
+}

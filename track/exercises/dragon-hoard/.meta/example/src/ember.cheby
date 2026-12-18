@@ -1,0 +1,69 @@
+//! The ledger of Ember's hoard.
+
+import std::list
+import std::map
+
+/// The number of pieces of each treasure. A treasure with no pieces is
+/// not in the map.
+pub type Hoard = map::Map<String, Int>
+
+/// A hoard with nothing in it.
+pub fn empty_hoard() -> Hoard {
+  map::new()
+}
+
+/// The number of pieces of `treasure` in `hoard`.
+pub fn count_of(hoard: Hoard, treasure: String) -> Int {
+  map::get_or(hoard, treasure, 0)
+}
+
+/// `hoard` with `pieces` more pieces of `treasure`.
+pub fn stash(hoard: Hoard, treasure: String, pieces: Int) -> Hoard {
+  map::upsert(hoard, treasure, fn(count) {
+    case count {
+      Some(already) => already + pieces
+      None => pieces
+    }
+  })
+}
+
+/// A hoard of every pair of a treasure and its pieces in `loot`.
+pub fn from_loot(loot: List<(String, Int)>) -> Hoard {
+  list::fold(loot, empty_hoard(), fn(hoard, (treasure, pieces)) { stash(hoard, treasure, pieces) })
+}
+
+/// A hoard of one piece for each name in `pile`.
+pub fn from_pile(pile: List<String>) -> Hoard {
+  map::frequencies(pile)
+}
+
+/// `hoard` with `pieces` fewer pieces of `treasure`, or `None` when there
+/// are not enough.
+pub fn spend(hoard: Hoard, treasure: String, pieces: Int) -> Option<Hoard> {
+  let count = count_of(hoard, treasure)
+  case {
+    count < pieces => None
+    count == pieces => Some(map::remove(hoard, treasure))
+    _ => Some(map::insert(hoard, treasure, count - pieces))
+  }
+}
+
+/// The price of the whole hoard, by the price of one piece of each
+/// treasure.
+pub fn worth(hoard: Hoard, prices: map::Map<String, Int>) -> Int {
+  map::fold(hoard, 0, fn(total, treasure, count) {
+    total + count * map::get_or(prices, treasure, 0)
+  })
+}
+
+/// The treasure of both hoards together.
+pub fn merge_hoards(first: Hoard, second: Hoard) -> Hoard {
+  map::fold(second, first, stash)
+}
+
+/// A line `<treasure>: <pieces>` for each treasure, in alphabetical order.
+pub fn ledger(hoard: Hoard) -> List<String> {
+  hoard
+  |> map::to_sorted_list
+  |> list::map(_, fn((treasure, count)) { "{treasure}: {count}" })
+}

@@ -1,0 +1,51 @@
+//! The shelves of the lost-property office at Willowmere station.
+
+import std::list
+import std::option
+
+/// Something that was found and handed in.
+pub type Item {
+  /// The number on the tag that the office tied to it.
+  tag: Int,
+  /// What kind of thing it is, such as `"umbrella"`.
+  what: String,
+  colour: String,
+  /// Who it belongs to, when the finder knew.
+  owner: Option<String>,
+}
+
+/// The item with the tag `tag`.
+pub fn find_item(items: List<Item>, tag: Int) -> Option<Item> {
+  list::find(items, fn(item) { item.tag == tag })
+}
+
+/// The owner of the item with the tag `tag`, when the item and its owner are known.
+pub fn owner_of(items: List<Item>, tag: Int) -> Option<String> {
+  option::then(find_item(items, tag), fn(item) { item.owner })
+}
+
+/// The label of an item's shelf.
+pub fn label(item: Item) -> String {
+  let owner = option::unwrap_or(item.owner, "unknown")
+  "{item.colour} {item.what}, owner {owner}"
+}
+
+fn first_of(items: List<Item>, what: String) -> Option<Item> {
+  list::find(items, fn(item) { item.what == what })
+}
+
+/// The tag of the first item that is a `what`.
+pub fn first_tag_of(items: List<Item>, what: String) -> Option<Int> {
+  option::map(first_of(items, what), fn(item) { item.tag })
+}
+
+/// The known owners of the items, in order.
+pub fn known_owners(items: List<Item>) -> List<String> {
+  list::filter_map(items, fn(item) { item.owner })
+}
+
+/// The item that a traveller with `ticket` who lost a `what` gets.
+pub fn claim(items: List<Item>, ticket: Option<Int>, what: String) -> Option<Item> {
+  let by_ticket = option::then(ticket, fn(tag) { find_item(items, tag) })
+  option::or(by_ticket, first_of(items, what))
+}

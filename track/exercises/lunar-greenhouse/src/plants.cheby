@@ -1,0 +1,23 @@
+//! The plants of the greenhouse: one plant at a time.
+
+/// One kind of plant, as a line of the catalogue describes it.
+pub type Plant {
+  name: String,
+  days_to_harvest: Int,
+  litres_per_day: Int,
+}
+
+/// The litres of water that `plant` drinks in `days` days.
+pub fn water_needed(plant: Plant, days: Int) -> Int {
+  todo as "multiply the plant's daily litres by the days"
+}
+
+/// The day on which `plant`, sown on day `sown_on`, is ready to harvest.
+pub fn harvest_day(plant: Plant, sown_on: Int) -> Int {
+  todo as "add the days to harvest to the day of sowing"
+}
+
+/// Reads one line of the catalogue, such as `"Moon basil; 30; 2"`.
+pub fn parse(line: String) -> Result<Plant, String> {
+  todo as "split the line on ; and read its three fields"
+}

@@ -1,0 +1,68 @@
+//! The kitchen of the Seven Bowls noodle bar during the lunch rush. The
+//! simulation runs a thousand times faster than the real kitchen: one minute
+//! of cooking takes one millisecond.
+
+import std::channel
+import std::duration
+import std::fiber
+import std::list
+import std::selector
+import std::time
+import std::time::instant
+
+/// What the kitchen can make, and how many minutes each dish takes.
+pub const menu: List<(String, Int)> = [
+  ("ramen", 8),
+  ("gyoza", 5),
+  ("curry", 12),
+  ("onigiri", 2),
+  ("tea", 1),
+]
+
+/// A ticket on the rail: its number and the dish ordered.
+pub type Ticket {
+  number: Int,
+  dish: String,
+}
+
+/// A finished dish on the pass, with the number of the cook who made it.
+pub type Bowl {
+  ticket: Int,
+  dish: String,
+  cook: Int,
+}
+
+/// What the lunch rush came to: the bowls served and the tickets refused,
+/// each sorted by ticket.
+pub type Service {
+  served: List<Bowl>,
+  refused: List<Int>,
+}
+
+/// How long `dish` takes in the simulation, or why it cannot be made.
+pub fn cook_time(dish: String) -> Result<duration::Duration, String> {
+  todo as "look the dish up on the menu"
+}
+
+/// The cook numbered `cook_number` makes the dish of `order`, which takes the dish's
+/// time, or refuses at once when the dish is not on the menu.
+pub fn cook(cook_number: Int, order: Ticket) -> Result<Bowl, String> {
+  todo as "sleep for the dish, then plate the bowl"
+}
+
+/// Runs the lunch rush with `cooks` cooks, numbered from 1, who take the
+/// orders from the rail in order and cook them at the same time.
+pub fn lunch_rush(orders: List<Ticket>, cooks: Int) -> Result<Service, fiber::Panic> {
+  todo as "a rail, a pass, cooks and a feeder"
+}
+
+/// Runs the lunch rush like `lunch_rush`, but the kitchen closes `closing`
+/// after it opens, and returns the tickets of the bowls served before then,
+/// sorted.
+pub fn rush_hour(
+  orders: List<Ticket>,
+  cooks: Int,
+  closing: duration::Duration,
+) -> Result<List<Int>, fiber::Panic> {
+  todo as "collect with a deadline, then send the cooks home"
+}

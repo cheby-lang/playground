@@ -1,0 +1,9 @@
+slug = "sign-painter"
+title = "Sign Painter"
+kind = "concept"
+blurb = "Help a village sign painter tidy, measure, centre, frame and read text with std::string."
+concepts = ["string-processing"]
+prerequisites = ["strings", "lists", "pipes", "option", "result"]
+difficulty = 3
+editable = ["src/signs.cheby"]
+tests = ["src/signs_test.cheby"]

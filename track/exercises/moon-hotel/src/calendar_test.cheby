@@ -1,0 +1,248 @@
+//! The tests of the Moon Hotel's stays and calendar.
+
+import std::gen
+import std::int
+import std::list
+import std::property
+import std::result
+
+import moon_hotel::calendar
+import moon_hotel::calendar::{Calendar}
+import moon_hotel::stay
+import moon_hotel::stay::{Stay}
+
+/// What a guest does at the desk.
+type Request {
+  Book(Stay),
+  Cancel(Stay),
+}
+
+fn nights(first: Int, last: Int) -> Stay {
+  Stay { first, last }
+}
+
+/// Stays of 1 to 20 nights within the year.
+fn stays() -> gen::Generator<Stay> {
+  gen::then(gen::int_between(1, 366), fn(first) {
+    let longest = int::min(first + 20, 367)
+    gen::map(gen::int_between(first + 1, longest), fn(last) { Stay { first, last } })
+  })
+}
+
+fn request_lists() -> gen::Generator<List<Request>> {
+  let one = gen::frequency((3, gen::map(stays(), Book)), [(1, gen::map(stays(), Cancel))])
+  gen::list(one)
+}
+
+/// The calendar after the requests `made`, with the booked nights of a model: a plain list of nights.
+fn replay(made: List<Request>) -> (Calendar, List<Int>) {
+  list::fold(made, (calendar::empty(), []), fn(state, request) {
+    let (current, booked) = state
+    case request {
+      Book(wanted) => case calendar::book(current, wanted) {
+        Ok(next) => (next, list::append(booked, list::range(wanted.first, wanted.last)))
+        Err(_) => (current, booked)
+      }
+      Cancel(freed) => {
+        let kept = list::filter(booked, fn(night) { night < freed.first || night >= freed.last })
+        (calendar::cancel(current, freed), kept)
+      }
+    }
+  })
+}
+
+fn in_order(stays_seen: List<Stay>) -> Bool {
+  list::windows(stays_seen, 2)
+  |> list::all(_, fn(pair) {
+    case pair {
+      [a, b] => a.last <= b.first
+      _ => True
+    }
+  })
+}
+
+fn booked_after(wanted: List<Stay>) -> Calendar {
+  list::fold(wanted, calendar::empty(), fn(current, one) {
+    result::unwrap_or(calendar::book(current, one), current)
+  })
+}
+
+test "1. a stay of one night and of a week" {
+  assert stay::new(10, 11) == Ok(nights(10, 11))
+  assert stay::new(1, 8) == Ok(nights(1, 8))
+  assert stay::new(360, 367) == Ok(nights(360, 367))
+}
+
+test "2. a stay needs a night" {
+  assert stay::new(10, 10) == Err("a stay needs at least one night")
+  assert stay::new(10, 9) == Err("a stay needs at least one night")
+}
+
+test "3. a stay must fit in the year" {
+  assert stay::new(0, 3) == Err("the hotel opens on night 1")
+  assert stay::new(365, 368) == Err("the hotel closes after night 366")
+  assert stay::new(-5, -6) == Err("a stay needs at least one night")
+}
+
+test "4. a stay counts its nights" {
+  assert stay::nights(nights(10, 11)) == 1
+  assert stay::nights(nights(1, 367)) == 366
+}
+
+test "5. the morning of departure is no night of the stay" {
+  let week = nights(5, 12)
+  assert stay::contains(week, 5)
+  assert stay::contains(week, 11)
+  assert !stay::contains(week, 12)
+  assert !stay::contains(week, 4)
+}
+
+test "6. two stays share the nights in the middle" {
+  assert stay::overlap(nights(1, 10), nights(5, 20)) == Some(nights(5, 10))
+  assert stay::overlap(nights(5, 20), nights(1, 10)) == Some(nights(5, 10))
+  assert stay::overlap(nights(1, 30), nights(5, 6)) == Some(nights(5, 6))
+}
+
+test "7. back-to-back stays share no night" {
+  assert stay::overlap(nights(1, 5), nights(5, 9)) == None
+  assert stay::overlap(nights(1, 5), nights(7, 9)) == None
+}
+
+test "8. what is left of a stay" {
+  assert stay::without(nights(1, 10), nights(4, 6)) == [nights(1, 4), nights(6, 10)]
+  assert stay::without(nights(1, 10), nights(1, 6)) == [nights(6, 10)]
+  assert stay::without(nights(1, 10), nights(8, 20)) == [nights(1, 8)]
+  assert stay::without(nights(1, 10), nights(10, 20)) == [nights(1, 10)]
+  assert stay::without(nights(3, 4), nights(1, 10)) == []
+}
+
+test "9. the rest of a stay keeps the nights that the other has not" {
+  use (a, b) <- property::for_all(gen::pair(stays(), stays()))
+  let rest = stay::without(a, b)
+  list::each(list::range(a.first - 1, a.last + 1), fn(night) {
+    let kept = list::any(rest, fn(part) { stay::contains(part, night) })
+    assert kept == (stay::contains(a, night) && !stay::contains(b, night))
+  })
+  assert in_order(rest)
+}
+
+test "10. an empty calendar is free all year" {
+  let year = calendar::empty()
+  assert calendar::is_free(year, 1)
+  assert calendar::is_free(year, 366)
+  assert calendar::booked_nights(year) == 0
+  assert calendar::free_stays(year) == [nights(1, 367)]
+}
+
+test "11. a booking takes its nights" {
+  let assert Ok(booked) = calendar::book(calendar::empty(), nights(10, 13))
+  assert !calendar::is_free(booked, 10)
+  assert !calendar::is_free(booked, 12)
+  assert calendar::is_free(booked, 13)
+  assert calendar::is_free(booked, 9)
+  assert calendar::booked_nights(booked) == 3
+}
+
+test "12. a night cannot be booked twice" {
+  let assert Ok(booked) = calendar::book(calendar::empty(), nights(10, 13))
+  assert calendar::book(booked, nights(12, 20)) == Err("night 12 is taken")
+  assert calendar::book(booked, nights(5, 30)) == Err("night 10 is taken")
+}
+
+test "13. the first taken night is named" {
+  let full = booked_after([nights(20, 25), nights(5, 8)])
+  assert calendar::book(full, nights(1, 30)) == Err("night 5 is taken")
+  assert calendar::book(full, nights(7, 22)) == Err("night 7 is taken")
+}
+
+test "14. stays may meet at a morning" {
+  let assert Ok(first) = calendar::book(calendar::empty(), nights(10, 13))
+  let assert Ok(both) = calendar::book(first, nights(13, 15))
+  let assert Ok(three) = calendar::book(both, nights(7, 10))
+  assert calendar::booked_nights(three) == 8
+}
+
+test "15. stays are kept in order" {
+  let booked = booked_after([nights(50, 52), nights(10, 12), nights(30, 31)])
+  assert booked.stays == [nights(10, 12), nights(30, 31), nights(50, 52)]
+}
+
+test "16. cancelling frees nights, even in the middle of a stay" {
+  let booked = booked_after([nights(10, 20)])
+  let after = calendar::cancel(booked, nights(12, 14))
+  assert calendar::is_free(after, 12)
+  assert calendar::is_free(after, 13)
+  assert !calendar::is_free(after, 14)
+  assert !calendar::is_free(after, 11)
+  assert calendar::booked_nights(after) == 8
+}
+
+test "17. cancelling can free several stays at once" {
+  let booked = booked_after([nights(10, 12), nights(14, 16), nights(20, 30)])
+  let after = calendar::cancel(booked, nights(11, 25))
+  assert after.stays == [nights(10, 11), nights(25, 30)]
+}
+
+test "18. the free stays fill the gaps" {
+  let booked = booked_after([nights(1, 5), nights(10, 12), nights(300, 367)])
+  assert calendar::free_stays(booked) == [nights(5, 10), nights(12, 300)]
+}
+
+test "19. a full year has no free stay" {
+  let booked = booked_after([nights(1, 200), nights(200, 367)])
+  assert calendar::free_stays(booked) == []
+  assert calendar::longest_free(booked) == None
+}
+
+test "20. the longest free stay, the earliest on a tie" {
+  let tied = booked_after([nights(5, 300), nights(304, 363)])
+  assert calendar::longest_free(tied) == Some(nights(1, 5))
+  let booked = booked_after([nights(5, 300), nights(305, 362)])
+  assert calendar::longest_free(booked) == Some(nights(300, 305))
+  assert calendar::longest_free(calendar::empty()) == Some(nights(1, 367))
+}
+
+test "21. the calendar agrees with a list of booked nights" {
+  use requests_made <- property::for_all(request_lists())
+  let (booked, model) = replay(requests_made)
+  assert calendar::booked_nights(booked) == list::length(model)
+  list::each(list::range(1, 367), fn(night) {
+    assert calendar::is_free(booked, night) == !list::contains(model, night)
+  })
+}
+
+test "22. stays stay sorted and apart" {
+  use requests_made <- property::for_all(request_lists())
+  let (booked, _) = replay(requests_made)
+  assert in_order(booked.stays)
+  assert list::all(booked.stays, fn(one) { stay::nights(one) > 0 })
+}
+
+test "23. the free stays and the booked nights make up the year" {
+  use requests_made <- property::for_all(request_lists())
+  let (booked, _) = replay(requests_made)
+  let free = calendar::free_stays(booked)
+  let free_nights = list::sum(list::map(free, stay::nights), 0)
+  assert free_nights + calendar::booked_nights(booked) == 366
+  assert in_order(free)
+  list::each(free, fn(gap) {
+    assert calendar::is_free(booked, gap.first)
+    assert gap.first == 1 || !calendar::is_free(booked, gap.first - 1)
+    assert gap.last == 367 || !calendar::is_free(booked, gap.last)
+  })
+}
+
+test "24. a free stay can always be booked" {
+  use requests_made <- property::for_all(request_lists())
+  let (booked, _) = replay(requests_made)
+  case calendar::longest_free(booked) {
+    Some(gap) => {
+      let longest = list::map(calendar::free_stays(booked), stay::nights)
+      assert list::max(longest) == Some(stay::nights(gap))
+      assert result::is_ok(calendar::book(booked, gap))
+    }
+    None => {
+      assert calendar::booked_nights(booked) == 366
+    }
+  }
+}

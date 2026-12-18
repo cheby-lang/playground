@@ -1,0 +1,88 @@
+//! The keyboard of the calculator: text into tokens.
+
+import std::int
+import std::list
+import std::string
+
+/// One key of the calculator.
+pub type Token {
+  Number(Int),
+  Plus,
+  Minus,
+  Star,
+  Slash,
+  Percent,
+  LeftParen,
+  RightParen,
+}
+
+/// A token, and the column of the text where it starts, counted from 1.
+pub type Lexeme {
+  token: Token,
+  column: Int,
+}
+
+/// The most digits that a number of the calculator has: its fifteen brass wheels.
+pub const max_digits: Int = 15
+
+/// The tokens of `text`, with the spaces between them skipped.
+pub fn tokenize(text: String) -> Result<List<Lexeme>, String> {
+  scan(string::to_code_points(text), 1, [])
+}
+
+/// Reads `chars`, which start at `column`, after the lexemes `found`, which are kept last
+/// first.
+priv fn scan(
+  chars: List<String>,
+  column: Int,
+  found: List<Lexeme>,
+) -> Result<List<Lexeme>, String> {
+  case chars {
+    [] => Ok(list::reverse(found))
+    [" ", ..rest] => scan(rest, column + 1, found)
+    [char, ..rest] => case key(char), is_digit(char) {
+      Some(token), _ => scan(rest, column + 1, [Lexeme { token, column }, ..found])
+      None, True => {
+        let (digits, after) = list::split_while(chars, is_digit)
+        let count = list::length(digits)
+        guard count <= max_digits else {
+          Err("number too long at column {column}")
+        }
+        let assert Ok(value) = int::parse(string::join(digits, ""))
+        scan(after, column + count, [Lexeme { token: Number(value), column }, ..found])
+      }
+      None, False => Err("unexpected {char} at column {column}")
+    }
+  }
+}
+
+priv fn key(char: String) -> Option<Token> {
+  case char {
+    "+" => Some(Plus)
+    "-" => Some(Minus)
+    "*" => Some(Star)
+    "/" => Some(Slash)
+    "%" => Some(Percent)
+    "(" => Some(LeftParen)
+    ")" => Some(RightParen)
+    _ => None
+  }
+}
+
+priv fn is_digit(char: String) -> Bool {
+  string::length(char) == 1 && string::contains("0123456789", char)
+}
+
+/// How `token` is written, such as `"+"` or `"42"`.
+pub fn symbol(token: Token) -> String {
+  case token {
+    Number(n) => int::show(n)
+    Plus => "+"
+    Minus => "-"
+    Star => "*"
+    Slash => "/"
+    Percent => "%"
+    LeftParen => "("
+    RightParen => ")"
+  }
+}

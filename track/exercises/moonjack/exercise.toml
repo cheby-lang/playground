@@ -1,0 +1,9 @@
+slug = "moonjack"
+title = "Moonjack"
+kind = "practice"
+blurb = "Deal, score and judge the favourite card game of a lunar research base."
+concepts = ["variants", "records", "option", "patterns", "recursion"]
+prerequisites = ["variants", "records", "option", "patterns", "recursion"]
+difficulty = 4
+editable = ["src/table.cheby"]
+tests = ["src/table_test.cheby"]

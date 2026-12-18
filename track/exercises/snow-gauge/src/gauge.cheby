@@ -1,0 +1,37 @@
+//! Reports from the snow gauge on Mount Brindle. A reading is the snow
+//! that fell in one hour, in millimetres, or `-1` when the gauge froze.
+
+import std::int
+import std::list
+import std::string
+
+/// The readings without the frozen ones, in order.
+pub fn valid_readings(readings: List<Int>) -> List<Int> {
+  todo as "filter out the negative readings"
+}
+
+/// The snow of the valid readings, in whole centimetres, rounded down.
+pub fn total_centimetres(readings: List<Int>) -> Int {
+  todo as "valid readings, their sum, then centimetres"
+}
+
+/// The `count` largest valid readings, largest first.
+pub fn snowiest_hours(readings: List<Int>, count: Int) -> List<Int> {
+  todo as "sort, turn around, take"
+}
+
+/// The valid readings as `4mm, 12mm`, or `no snow data`.
+pub fn bulletin(readings: List<Int>) -> String {
+  todo as "map each reading to text, then join"
+}
+
+/// Every reading between 0 and `limit`.
+pub fn smoothed(readings: List<Int>, limit: Int) -> List<Int> {
+  todo as "map with int::clamp"
+}
+
+/// The number of days of 24 readings whose valid readings add up to at
+/// least `threshold` millimetres.
+pub fn powder_days(readings: List<Int>, threshold: Int) -> Int {
+  todo as "cut into days, total each day, count"
+}

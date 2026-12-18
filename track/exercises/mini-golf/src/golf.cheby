@@ -1,0 +1,26 @@
+//! The score cards of the crazy golf course at Windmill Cove.
+
+/// The name of a score of `strokes` on a hole of par `par`.
+pub fn score_name(par: Int, strokes: Int) -> String {
+  todo as "a hole in one first, then the difference from par"
+}
+
+/// The strokes that a hole counts, when the ball is picked up after 7.
+pub fn counted_strokes(strokes: Int) -> Int {
+  todo as "at most 7"
+}
+
+/// The points of `strokes` counted strokes on a hole of par `par`.
+pub fn points(par: Int, strokes: Int) -> Int {
+  todo as "2, adjusted by par, never below 0, and a bonus"
+}
+
+/// The line of the card for hole `hole`.
+pub fn card_line(hole: Int, par: Int, strokes: Int) -> String {
+  todo as "the hole, its par, the strokes, the name and the points"
+}
+
+/// The total of a round, lowered by three quarters of `handicap`.
+pub fn net_total(total: Int, handicap: Float) -> Int {
+  todo as "round three quarters of the handicap, never below 18"
+}

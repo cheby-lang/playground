@@ -1,0 +1,9 @@
+slug = "patient-typewriter"
+title = "Patient Typewriter"
+kind = "concept"
+blurb = "Give a novelist endless undo with immutable values, and notarise her drafts with a hasher handle."
+concepts = ["memory-and-handles"]
+prerequisites = ["records", "lists", "anonymous-functions", "bytes-and-encodings"]
+difficulty = 3
+editable = ["src/typewriter.cheby"]
+tests = ["src/typewriter_test.cheby"]

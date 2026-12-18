@@ -1,0 +1,155 @@
+//! The tests of the Snail Derby's results board.
+
+import std::gen
+import std::list
+import std::property
+
+import snail_derby::derby
+
+/// Crawl logs of up to 100 minutes, each of 0 to 9 centimetres.
+fn logs() -> gen::Generator<List<Int>> {
+  gen::list(gen::int_between(0, 9))
+}
+
+test "1. a log of four minutes" {
+  assert derby::minutes_raced([3, 0, 5, 2]) == 4
+}
+
+test "1. an empty log has no minutes" {
+  assert derby::minutes_raced([]) == 0
+}
+
+test "1. the total distance adds every minute" {
+  assert derby::total_distance([3, 0, 5, 2]) == 10
+  assert derby::total_distance([7]) == 7
+}
+
+test "1. an empty log covers no distance" {
+  assert derby::total_distance([]) == 0
+}
+
+test "2. the best minute is the largest one" {
+  assert derby::best_minute([3, 0, 5, 2]) == Some(5)
+  assert derby::best_minute([0, 0]) == Some(0)
+}
+
+test "2. an empty log has no best minute" {
+  assert derby::best_minute([]) == None
+}
+
+test "2. minutes are numbered from 1" {
+  assert derby::minute([3, 0, 5, 2], 1) == Some(3)
+  assert derby::minute([3, 0, 5, 2], 3) == Some(5)
+  assert derby::minute([3, 0, 5, 2], 4) == Some(2)
+}
+
+test "2. a minute outside the log is None" {
+  assert derby::minute([3, 0, 5, 2], 5) == None
+  assert derby::minute([3, 0, 5, 2], 0) == None
+  assert derby::minute([3, 0, 5, 2], -1) == None
+  assert derby::minute([], 1) == None
+}
+
+test "3. lanes are numbered from 1" {
+  assert derby::lane_numbers(3) == [1, 2, 3]
+  assert derby::lane_numbers(1) == [1]
+}
+
+test "3. no snails, no lanes" {
+  assert derby::lane_numbers(0) == []
+}
+
+test "3. there is a lane for every snail" {
+  use snails <- property::for_all(gen::int_between(0, 200))
+  let lanes = derby::lane_numbers(snails)
+  assert list::length(lanes) == snails
+  assert list::all(list::enumerate(lanes), fn((index, lane)) { lane == index + 1 })
+}
+
+test "3. record adds a minute at the end" {
+  assert derby::record([3, 0], 5) == [3, 0, 5]
+  assert derby::record([], 1) == [1]
+}
+
+test "3. the replay runs backwards" {
+  assert derby::replay([3, 0, 5]) == [5, 0, 3]
+  assert derby::replay([]) == []
+}
+
+test "3. two replays give the race back" {
+  use log <- property::for_all(logs())
+  assert derby::replay(derby::replay(log)) == log
+}
+
+test "4. a minute of 0 is a nap" {
+  assert derby::napped([3, 0, 5, 2])
+  assert derby::napped([0])
+}
+
+test "4. no 0, no nap" {
+  assert !derby::napped([3, 1, 5, 2])
+  assert !derby::napped([])
+}
+
+test "4. sprints are minutes of 5 or more" {
+  assert derby::sprints([3, 6, 5, 2]) == 2
+  assert derby::sprints([4, 4, 4]) == 0
+  assert derby::sprints([]) == 0
+}
+
+test "4. awake minutes leave out the naps" {
+  assert derby::awake_minutes([3, 0, 5, 0]) == [3, 5]
+  assert derby::awake_minutes([0, 0]) == []
+  assert derby::awake_minutes([1, 2]) == [1, 2]
+}
+
+test "4. naps add nothing to the distance" {
+  use log <- property::for_all(logs())
+  let awake = derby::awake_minutes(log)
+  assert derby::total_distance(awake) == derby::total_distance(log)
+  assert !derby::napped(awake)
+}
+
+test "5. progress is a running total" {
+  assert derby::progress([3, 0, 5, 2]) == [3, 3, 8, 10]
+  assert derby::progress([4]) == [4]
+  assert derby::progress([]) == []
+}
+
+test "5. progress ends at the total distance" {
+  use log <- property::for_all(gen::non_empty_list(gen::int_between(0, 9)))
+  let totals = derby::progress(log)
+  assert list::length(totals) == list::length(log)
+  assert list::last(totals) == Some(derby::total_distance(log))
+}
+
+test "5. the finish minute is the first to reach the line" {
+  assert derby::finish_minute([3, 0, 5, 2], 8) == Some(3)
+  assert derby::finish_minute([3, 0, 5, 2], 4) == Some(3)
+  assert derby::finish_minute([3, 0, 5, 2], 3) == Some(1)
+  assert derby::finish_minute([3, 0, 5, 2], 10) == Some(4)
+}
+
+test "5. a snail that stops short never finishes" {
+  assert derby::finish_minute([3, 0, 5, 2], 11) == None
+  assert derby::finish_minute([], 1) == None
+}
+
+test "6. the longest nap is the longest run of 0" {
+  assert derby::longest_nap([0, 3, 0, 0, 2, 0]) == 2
+  assert derby::longest_nap([0, 0, 0]) == 3
+  assert derby::longest_nap([5, 0]) == 1
+}
+
+test "6. a snail that never naps has a nap of 0" {
+  assert derby::longest_nap([4, 4]) == 0
+  assert derby::longest_nap([]) == 0
+}
+
+test "6. the longest nap is never longer than the naps together" {
+  use log <- property::for_all(logs())
+  let naps = list::count(log, fn(centimetres) { centimetres == 0 })
+  let longest = derby::longest_nap(log)
+  assert longest <= naps
+  assert (longest > 0) == derby::napped(log)
+}

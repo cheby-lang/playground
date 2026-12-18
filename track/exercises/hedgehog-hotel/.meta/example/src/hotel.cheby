@@ -1,0 +1,54 @@
+//! The guest book of the hedgehog hotel.
+
+import std::int
+
+/// A room of the hotel.
+pub type Room {
+  wing: String,
+  number: Int,
+}
+
+/// A hedgehog staying at the hotel.
+pub type Guest {
+  name: String,
+  favourite_snack: String,
+  /// How many nights the guest has stayed so far.
+  nights: Int,
+  /// 0 when full, and higher the hungrier the guest is.
+  hunger: Int,
+  room: Room,
+}
+
+/// A guest who has just arrived.
+pub fn check_in(name: String, favourite_snack: String) -> Guest {
+  Guest { name, favourite_snack, nights: 0, hunger: 10, room: Room { wing: "Garden", number: 1 } }
+}
+
+/// The text on the door of a guest's room.
+pub fn door_sign(guest: Guest) -> String {
+  "{guest.name} loves {guest.favourite_snack} (night {guest.nights})"
+}
+
+/// The guest after it has eaten `snacks` snacks.
+pub fn feed(guest: Guest, snacks: Int) -> Guest {
+  Guest { ..guest, hunger: int::max(guest.hunger - snacks, 0) }
+}
+
+/// The guest after one more night, in the Moss Suite after its seventh.
+pub fn next_night(guest: Guest) -> Guest {
+  let nights = guest.nights + 1
+  case nights {
+    7 => Guest { ..guest, nights, room: Room { wing: "Moss Suite", number: 1 } }
+    _ => Guest { ..guest, nights }
+  }
+}
+
+/// The guest in the next room of the same wing.
+pub fn move_next_door(guest: Guest) -> Guest {
+  Guest { ..guest, room.number: guest.room.number + 1 }
+}
+
+/// Whether two guests share a room.
+pub fn roommates(a: Guest, b: Guest) -> Bool {
+  a.room == b.room
+}

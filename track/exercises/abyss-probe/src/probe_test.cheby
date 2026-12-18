@@ -1,0 +1,164 @@
+//! Tests for the probe's packets.
+
+import std::bytes
+import std::gen
+import std::hex
+import std::list
+import std::property
+import std::string
+import std::u8
+
+import abyss_probe::probe
+
+/// Bytes from hex text, for writing packets in tests.
+fn packet(written: String) -> bytes::Bytes {
+  let assert Ok(data) = hex::decode(written)
+  data
+}
+
+/// Readings whose values all fit their fields.
+fn readings() -> gen::Generator<probe::Reading> {
+  let depths = gen::map(gen::int_between(0, 4_294_967_295), probe::Depth)
+  let temperatures = gen::map(gen::int_between(-32_768, 32_767), probe::Temperature)
+  let sonars = gen::map(gen::list(gen::int_between(0, 65_535)), probe::Sonar)
+  let logs = gen::map(gen::string(), probe::Log)
+  gen::one_of(depths, [temperatures, sonars, logs])
+}
+
+/// `data` with the bits of `mask` flipped in the byte at `index`.
+fn flip(data: bytes::Bytes, index: Int, mask: U8) -> bytes::Bytes {
+  let assert Some(byte) = bytes::get(data, index)
+  bytes::concat([
+    bytes::slice(data, 0, index),
+    bytes::from_list([byte ^ mask]),
+    bytes::slice(data, index + 1, bytes::length(data)),
+  ])
+}
+
+test "1. a depth packet" {
+  assert probe::encode(probe::Depth(1_000_000)) == Ok(packet("ab010004000f42407e3da2ed"))
+}
+
+test "2. a temperature packet, below zero" {
+  assert probe::encode(probe::Temperature(-125)) == Ok(packet("ab020002ff835cc8e868"))
+}
+
+test "3. a sonar packet" {
+  let expected = packet("ab030006000c012cffff1a52b7b0")
+  assert probe::encode(probe::Sonar([12, 300, 65_535])) == Ok(expected)
+  assert probe::encode(probe::Sonar([])) == Ok(packet("ab030000b968ff41"))
+}
+
+test "4. a log packet counts bytes, not letters" {
+  assert probe::encode(probe::Log("ping é")) == Ok(packet("ab04000770696e6720c3a98e05748d"))
+}
+
+test "5. values that do not fit their fields" {
+  assert probe::encode(probe::Depth(-1)) == Err(Nil)
+  assert probe::encode(probe::Depth(4_294_967_296)) == Err(Nil)
+  assert probe::encode(probe::Temperature(32_768)) == Err(Nil)
+  assert probe::encode(probe::Temperature(-32_769)) == Err(Nil)
+  assert probe::encode(probe::Sonar([1, 65_536, 2])) == Err(Nil)
+  assert probe::encode(probe::Sonar([-1])) == Err(Nil)
+}
+
+test "6. a log too long for the length field" {
+  let longest = string::repeat("a", 65_535)
+  let assert Ok(_) = probe::encode(probe::Log(longest))
+  assert probe::encode(probe::Log(longest + "a")) == Err(Nil)
+}
+
+test "7. decoding each kind" {
+  assert probe::decode(packet("ab010004000f42407e3da2ed")) == Ok(probe::Depth(1_000_000))
+  assert probe::decode(packet("ab020002ff835cc8e868")) == Ok(probe::Temperature(-125))
+  let sonar = probe::Sonar([12, 300, 65_535])
+  assert probe::decode(packet("ab030006000c012cffff1a52b7b0")) == Ok(sonar)
+  assert probe::decode(packet("ab04000770696e6720c3a98e05748d")) == Ok(probe::Log("ping é"))
+}
+
+test "8. packets cut short" {
+  assert probe::decode(bytes::new()) == Err(probe::Truncated)
+  assert probe::decode(packet("ab01")) == Err(probe::Truncated)
+  assert probe::decode(packet("ab010004000f4240")) == Err(probe::Truncated)
+  assert probe::decode(packet("ab010004000f42407e3da2")) == Err(probe::Truncated)
+}
+
+test "9. packets with bytes left over" {
+  assert probe::decode(packet("ab010004000f42407e3da2ed00")) == Err(probe::TrailingBytes)
+}
+
+test "10. a wrong magic byte" {
+  assert probe::decode(packet("ac010004000f42407e3da2ed")) == Err(probe::BadMagic(0xAC))
+}
+
+test "11. a wrong checksum" {
+  assert probe::decode(packet("ab010004000f42417e3da2ed")) == Err(probe::BadChecksum)
+  assert probe::decode(packet("ab010004000f42407e3da2ee")) == Err(probe::BadChecksum)
+}
+
+test "12. an unknown kind" {
+  assert probe::decode(packet("ab05000100ef1098e9")) == Err(probe::UnknownKind(5))
+}
+
+test "13. payloads that do not fit their kind" {
+  assert probe::decode(packet("ab01000200018bfa8dc6")) == Err(probe::BadPayload)
+  assert probe::decode(packet("ab030003000102bbf4d5c7")) == Err(probe::BadPayload)
+  assert probe::decode(packet("ab040001ff7aae1001")) == Err(probe::BadPayload)
+}
+
+test "14. every reading that encodes decodes back" {
+  use reading <- property::for_all(readings())
+  let assert Ok(data) = probe::encode(reading)
+  assert probe::decode(data) == Ok(reading)
+}
+
+test "15. a whale's song never goes unnoticed" {
+  let cases = gen::triple(readings(), gen::int_between(0, 10_000), gen::int_between(0, 7))
+  use (reading, position, bit) <- property::for_all(cases)
+  let assert Ok(data) = probe::encode(reading)
+  let damaged = flip(data, position % bytes::length(data), bit_mask(bit))
+  let assert Err(_) = probe::decode(damaged)
+}
+
+/// A byte with only bit `bit` set, from 0 to 7.
+fn bit_mask(bit: Int) -> U8 {
+  let one: U8 = 1
+  let assert Ok(shift) = u8::from_int(bit)
+  one << shift
+}
+
+test "16. a recording of several packets" {
+  let recording = packet("ab010004000f42407e3da2ed" + "ab030000b968ff41" + "ab020002ff835cc8e868")
+  let expected = [probe::Depth(1_000_000), probe::Sonar([]), probe::Temperature(-125)]
+  assert probe::decode_stream(recording) == Ok(expected)
+}
+
+test "17. an empty recording" {
+  assert probe::decode_stream(bytes::new()) == Ok([])
+}
+
+test "18. a recording stops at its first bad packet" {
+  let recording = packet("ab030000b968ff41" + "ab05000100ef1098e9" + "ac010004000f42407e3da2ed")
+  assert probe::decode_stream(recording) == Err(probe::UnknownKind(5))
+  assert probe::decode_stream(packet("ab030000b968ff41ab01")) == Err(probe::Truncated)
+}
+
+test "19. any recording of good packets reads back" {
+  use sent <- property::for_all(gen::list(readings()))
+  let recording = sent
+    |> list::filter_map(_, fn(reading) {
+      case probe::encode(reading) {
+        Ok(data) => Some(data)
+        Err(_) => None
+      }
+    })
+    |> bytes::concat
+  assert probe::decode_stream(recording) == Ok(sent)
+}
+
+test "20. the deepest reading" {
+  let found = [probe::Depth(300), probe::Log("hello"), probe::Depth(1_200), probe::Depth(800)]
+  assert probe::deepest(found) == Some(1_200)
+  assert probe::deepest([probe::Log("hello"), probe::Sonar([5])]) == None
+  assert probe::deepest([]) == None
+}

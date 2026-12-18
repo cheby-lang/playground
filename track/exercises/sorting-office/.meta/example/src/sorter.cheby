@@ -1,0 +1,96 @@
+//! The rules of the sorting machine of the post office of Little Wobbling.
+
+import std::int
+import std::string
+
+/// Something to be posted.
+pub type Parcel {
+  Letter { stamps: Int },
+  Packet { grams: Int, fragile: Bool },
+  /// A cardboard tube, with its length in centimetres.
+  Tube(Int),
+}
+
+/// Where a parcel goes.
+pub type Address {
+  number: Int,
+  street: String,
+  town: String,
+}
+
+/// A parcel and its address.
+pub type Delivery {
+  parcel: Parcel,
+  to: Address,
+}
+
+/// What can be wrong with a handwritten label.
+pub type LabelError {
+  NoComma,
+  NoStreet,
+  BadNumber(String),
+  NoTown,
+}
+
+/// Whether a day, such as `"Mon"`, is a `"round day"` or a `"rest day"`.
+pub fn day_kind(day: String) -> String {
+  case day {
+    "Sat" | "Sun" => "rest day"
+    "Mon" | "Tue" | "Wed" | "Thu" | "Fri" => "round day"
+    _ => "not a day"
+  }
+}
+
+/// How the machine treats a delivery.
+pub fn handling(delivery: Delivery) -> String {
+  case delivery {
+    Delivery { parcel: Letter { stamps: 0 }, .. } => "return to sender"
+    Delivery { to: Address { town: "Lighthouse Point", .. }, .. } => "boat"
+    Delivery { parcel: Packet { fragile: True, .. }, .. } => "care"
+    Delivery { parcel: Tube(length), .. } when length > 100 => "oversize"
+    _ => "standard"
+  }
+}
+
+fn packet_price(grams: Int) -> Int {
+  200 + grams / 500 * 100
+}
+
+/// The price of sending a parcel, in pence.
+pub fn postage(parcel: Parcel, express: Bool) -> Int {
+  case parcel, express {
+    Letter { .. }, False => 70
+    Letter { .. }, True => 150
+    Packet { grams, .. }, False => packet_price(grams)
+    Packet { grams, .. }, True => 2 * packet_price(grams)
+    Tube(_), _ => 400
+  }
+}
+
+/// The parcels that are too heavy for the van's shelves.
+pub fn heavy_sack(parcels: List<Parcel>) -> List<Parcel> {
+  case parcels {
+    [] => []
+    [Packet { grams, .. } as packet, ..rest] when grams > 2000 => [packet, ..heavy_sack(rest)]
+    [Tube(length) as tube, ..rest] when length > 100 => [tube, ..heavy_sack(rest)]
+    [_, ..rest] => heavy_sack(rest)
+  }
+}
+
+/// The address on a label such as `"12 Elm Street, Riverton"`.
+pub fn read_label(label: String) -> Result<Address, LabelError> {
+  let guard Some((house, place)) = string::split_once(label, ",") else {
+    Err(NoComma)
+  }
+  let guard Some((number_text, street)) = string::split_once(string::trim(house), " ") else {
+    Err(NoStreet)
+  }
+  let guard Ok(number) = int::parse(number_text) else {
+    Err(BadNumber(number_text))
+  }
+  let town = string::trim(place)
+  guard town != "" else {
+    Err(NoTown)
+  }
+  Ok(Address { number, street: string::trim(street), town })
+}

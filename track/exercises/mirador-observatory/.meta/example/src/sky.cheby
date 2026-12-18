@@ -1,0 +1,56 @@
+//! The sky console of the Mirador Observatory. It runs as native code on the computer of the dome,
+//! and as JavaScript on the dashboard in the visitors' browsers.
+
+import std::int
+import std::list
+import std::string
+
+/// The computer that runs the console: `"native"` in the dome, `"javascript"` on the dashboard.
+@external(js, "./sky.mjs", "host")
+pub fn host() -> String {
+  "native"
+}
+
+/// Reads an altitude typed on the dashboard, such as `"45"` or `"45°"`: a whole number of
+/// degrees from 0 to 90.
+@external(js, "./sky.mjs", "parseAltitude")
+pub fn parse_altitude(text: String) -> Result<Int, String> {
+  let number = string::remove_suffix(text, "°")
+  case int::digits(number) {
+    Ok(digits) => {
+      let degrees = list::fold(digits, 0, fn(sum, digit) { int::min(sum * 10 + digit, 1000) })
+      case degrees <= 90 {
+        True => Ok(degrees)
+        False => Err("bad altitude: {text}")
+      }
+    }
+    Err(_) => Err("bad altitude: {text}")
+  }
+}
+
+/// The magnitude of the brightest star of `magnitudes`, which is the smallest one, or `None` when
+/// there are none.
+@external(js, "./sky.mjs", "brightest")
+pub fn brightest(magnitudes: List<Float>) -> Option<Float> {
+  list::min(magnitudes)
+}
+
+/// The names of the stars in a line of the dashboard, separated by commas, without the spaces
+/// around them and without empty names.
+@external(js, "./sky.mjs", "starNames")
+pub fn star_names(line: String) -> List<String> {
+  line
+  |> string::split(_, ",")
+  |> list::map(_, string::trim)
+  |> list::filter(_, fn(name) { !string::is_empty(name) })
+}
+
+/// The forecast for night `night` of the season, from the weather service, which answers later.
+@external(js, "./sky.mjs", "forecast")
+@async
+pub fn forecast(night: Int) -> String {
+  case night % 3 {
+    0 => "clouds on night {night}"
+    _ => "clear skies on night {night}"
+  }
+}

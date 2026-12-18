@@ -1,0 +1,9 @@
+slug = "treasure-map"
+title = "Treasure Map"
+kind = "concept"
+blurb = "Follow a pirate's clues across an island, naming every step with blocks and let."
+concepts = ["blocks-and-bindings"]
+prerequisites = ["basics", "strings", "case"]
+difficulty = 2
+editable = ["src/treasure.cheby"]
+tests = ["src/treasure_test.cheby"]

@@ -1,0 +1,9 @@
+slug = "clocktower-calendar"
+title = "Clocktower Calendar"
+kind = "practice"
+blurb = "Teach the brass dials of a town's clocktower leap years, month lengths and the day of the week."
+concepts = ["basics", "strings", "booleans", "case", "blocks-and-bindings"]
+prerequisites = ["booleans", "case", "blocks-and-bindings"]
+difficulty = 3
+editable = ["src/calendar.cheby"]
+tests = ["src/calendar_test.cheby"]

@@ -1,0 +1,29 @@
+//! Lion-taming acts.
+
+import clockwork_circus::span
+
+/// A tamer in the ring with some lions.
+pub type LionAct {
+  tamer: String,
+  lions: Int,
+}
+
+/// A lion act of `tamer` with `lions` lions.
+pub fn new(tamer: String, lions: Int) -> LionAct {
+  LionAct { tamer, lions }
+}
+
+/// Writes the act, as in `Bruno and 2 lions`.
+pub fn show(act: LionAct) -> String {
+  todo as "the tamer and the lions"
+}
+
+/// Three minutes per lion.
+pub fn length(act: LionAct) -> span::Span {
+  todo as "three minutes per lion"
+}
+
+/// Ten per lion.
+pub fn thrill(act: LionAct) -> Int {
+  todo as "ten per lion"
+}

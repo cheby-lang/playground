@@ -1,0 +1,9 @@
+slug = "cafe-menu-board"
+title = "Café Menu Board"
+kind = "practice"
+blurb = "Lay out the menu of a café for a printer that only knows letters, dots and spaces."
+concepts = ["basics", "strings", "case", "blocks-and-bindings"]
+prerequisites = ["strings", "case", "blocks-and-bindings"]
+difficulty = 3
+editable = ["src/menu.cheby"]
+tests = ["src/menu_test.cheby"]

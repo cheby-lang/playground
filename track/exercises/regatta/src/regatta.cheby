@@ -1,0 +1,52 @@
+//! The Autumn Regatta of the Bay of Wrens: boats race around the buoys in
+//! gusty wind, and the committee ranks them as they come in.
+
+import std::channel
+import std::duration
+import std::fiber
+import std::list
+import std::log
+import std::random
+
+/// A boat and its speed in calm water, in metres per minute.
+pub type Boat {
+  name: String,
+  speed: Int,
+}
+
+/// Sails one leg of `metres` metres in a gust drawn from `generator`, and
+/// returns the time it took with the generator for the next leg.
+pub fn leg_time(
+  generator: random::Generator,
+  boat: Boat,
+  metres: Int,
+) -> (duration::Duration, random::Generator) {
+  todo as "draw the gust, then divide"
+}
+
+/// Sails every leg of the course, in order, and returns the total time.
+pub fn sail(generator: random::Generator, boat: Boat, legs: List<Int>) -> duration::Duration {
+  todo as "thread the generator through the legs"
+}
+
+/// The generators of `count` boats in a race with the seed `seed`, in the
+/// order of the boats.
+pub fn crews(seed: Int, count: Int) -> List<random::Generator> {
+  todo as "look up random::split"
+}
+
+/// Races `boats` around the course, each on a fiber of its own with its own
+/// generator, and returns the finishers ranked: fastest first, and boats with
+/// the same time by name.
+pub fn race(
+  seed: Int,
+  boats: List<Boat>,
+  legs: List<Int>,
+) -> Result<List<(String, duration::Duration)>, fiber::Panic> {
+  todo as "a fiber per boat, a channel to the committee"
+}
+
+/// Announces the ranked results of a race in the log.
+pub fn announce(results: List<(String, duration::Duration)>) {
+  todo as "the winner, then the boats far behind"
+}

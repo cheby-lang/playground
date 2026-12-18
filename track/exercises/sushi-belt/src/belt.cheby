@@ -1,0 +1,54 @@
+//! The conveyor belt of the Spinning Fish sushi bar: the chef puts plates
+//! on it at one end, and the diners take them off at the other.
+
+import std::channel
+import std::fiber
+
+/// A plate of sushi and its price in coins.
+pub type Plate {
+  dish: String,
+  price: Int,
+}
+
+/// What happened when the chef tried to put a plate on the belt without
+/// waiting.
+pub type Placement {
+  Placed,
+  BeltFull,
+  BeltStopped,
+}
+
+/// Puts `plates` on the belt in order, waiting for room as needed, and
+/// returns how many went on before the belt stopped.
+pub fn place_plates(belt: channel::Sender<Plate>, plates: List<Plate>) -> Int {
+  todo as "send the plates one by one"
+}
+
+/// Takes up to `count` plates off the belt, in order, and fewer when the
+/// belt stops and runs empty first.
+pub fn take_plates(belt: channel::Receiver<Plate>, count: Int) -> List<Plate> {
+  todo as "receive until you have count plates or the belt is closed"
+}
+
+/// Puts `plate` on the belt only if that needs no waiting.
+pub fn try_place(belt: channel::Sender<Plate>, plate: Plate) -> Placement {
+  todo as "look up channel::send_now"
+}
+
+/// Takes the next plate off the belt if one is waiting there now.
+pub fn grab(belt: channel::Receiver<Plate>) -> Option<Plate> {
+  todo as "look up channel::receive_now"
+}
+
+/// Runs a whole dinner on a belt of `slots` slots: the chef places every
+/// plate from a fiber of its own while the diner takes them all off, and the
+/// diner's plates are returned.
+pub fn dinner(plates: List<Plate>, slots: Int) -> Result<List<Plate>, fiber::Panic> {
+  todo as "a scope, a channel, a chef fiber and a diner"
+}
+
+/// Adds up the prices of every plate that comes off the belt until it stops
+/// and runs empty.
+pub fn bill(belt: channel::Receiver<Plate>) -> Int {
+  todo as "fold over the belt"
+}

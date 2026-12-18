@@ -1,0 +1,99 @@
+//! The tools of the harbour master of Port Saltwick. Times are minutes
+//! after midnight.
+
+import std::heap
+import std::list
+import std::ordered_map
+import std::sorted_map
+import std::sorted_multimap
+
+/// The heights of the high tides, in centimetres, by time.
+pub fn tide_table(tides: List<(Int, Int)>) -> sorted_map::SortedMap<Int, Int> {
+  sorted_map::from_list(tides)
+}
+
+/// The first high tide at or after `time`.
+pub fn next_tide(table: sorted_map::SortedMap<Int, Int>, time: Int) -> Option<(Int, Int)> {
+  let (_, now, later) = sorted_map::split(table, time)
+  case now {
+    Some(height) => Some((time, height))
+    None => sorted_map::first(later)
+  }
+}
+
+/// The high tides at or after `start` and before `end`, in order.
+pub fn tides_between(
+  table: sorted_map::SortedMap<Int, Int>,
+  start: Int,
+  end: Int,
+) -> List<(Int, Int)> {
+  sorted_map::range(table, start, end)
+}
+
+/// The waiting ships, each a pair of its priority and its name.
+pub fn waiting(ships: List<(Int, String)>) -> heap::Heap<(Int, String)> {
+  heap::from_list(ships)
+}
+
+/// The name of the next ship to dock, and the queue without it.
+pub fn dock_next(queue: heap::Heap<(Int, String)>) -> Option<(String, heap::Heap<(Int, String)>)> {
+  case heap::pop(queue) {
+    Some(((_, name), rest)) => Some((name, rest))
+    None => None
+  }
+}
+
+/// The names of the waiting ships, in the order they will dock.
+pub fn docking_order(queue: heap::Heap<(Int, String)>) -> List<String> {
+  queue
+  |> heap::to_list
+  |> list::map(_, fn((_, name)) { name })
+}
+
+/// A berth log with no ship in it.
+pub fn empty_log() -> ordered_map::OrderedMap<String, Int> {
+  ordered_map::new()
+}
+
+/// `log` with `ship` at `berth`.
+pub fn arrive(
+  log: ordered_map::OrderedMap<String, Int>,
+  ship: String,
+  berth: Int,
+) -> ordered_map::OrderedMap<String, Int> {
+  ordered_map::insert(log, ship, berth)
+}
+
+/// `log` without `ship`.
+pub fn depart(
+  log: ordered_map::OrderedMap<String, Int>,
+  ship: String,
+) -> ordered_map::OrderedMap<String, Int> {
+  ordered_map::remove(log, ship)
+}
+
+/// The ships of `log` and their berths, in the order of the log.
+pub fn berths(log: ordered_map::OrderedMap<String, Int>) -> List<(String, Int)> {
+  ordered_map::to_list(log)
+}
+
+/// The crates by ship, from pairs of a ship and a crate.
+pub fn manifest(crates: List<(String, String)>) -> sorted_multimap::SortedMultimap<String, String> {
+  sorted_multimap::from_list(crates)
+}
+
+/// The crates of `ship`, in the order they were unloaded.
+pub fn cargo_of(
+  cargo: sorted_multimap::SortedMultimap<String, String>,
+  ship: String,
+) -> List<String> {
+  sorted_multimap::get(cargo, ship)
+}
+
+/// Each ship and its number of crates, in the alphabetical order of the
+/// ships.
+pub fn crate_counts(cargo: sorted_multimap::SortedMultimap<String, String>) -> List<(String, Int)> {
+  cargo
+  |> sorted_multimap::to_list
+  |> list::map(_, fn((ship, crates)) { (ship, list::length(crates)) })
+}

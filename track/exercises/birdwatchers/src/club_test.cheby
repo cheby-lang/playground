@@ -1,0 +1,194 @@
+//! The tests of the Feathered Friends' notebooks.
+
+import std::gen
+import std::list
+import std::property
+import std::set
+import std::string
+
+import birdwatchers::club
+
+fn species() -> gen::Generator<String> {
+  gen::element("puffin", ["gannet", "shag", "eagle", "razorbill", "kittiwake", "fulmar", "tern"])
+}
+
+fn notebooks() -> gen::Generator<set::Set<String>> {
+  gen::set_of(species())
+}
+
+fn clubs() -> gen::Generator<List<set::Set<String>>> {
+  gen::list_between(notebooks(), 0, 6)
+}
+
+fn island_club() -> List<set::Set<String>> {
+  [
+    set::from_list(["puffin", "shag"]),
+    set::from_list(["puffin", "gannet"]),
+    set::from_list(["puffin", "shag", "eagle"]),
+  ]
+}
+
+test "1. a notebook has each species once" {
+  let walk = ["puffin", "gannet", "puffin", "shag"]
+  assert club::notebook(walk) == set::from_list(["gannet", "puffin", "shag"])
+}
+
+test "1. a walk without birds fills in nothing" {
+  assert set::is_empty(club::notebook([]))
+  assert club::species_count([]) == 0
+}
+
+test "1. the species are counted once each" {
+  assert club::species_count(["puffin", "gannet", "puffin", "shag"]) == 3
+  assert club::species_count(["tern", "tern", "tern"]) == 1
+}
+
+test "1. every sighting is in the notebook" {
+  let walks = gen::list(species())
+  use walk <- property::for_all(walks)
+  let seen = club::notebook(walk)
+  assert list::all(walk, set::contains(seen, _))
+  assert club::species_count(walk) == list::length(list::unique(walk))
+}
+
+test "2. a spotted bird is in the notebook" {
+  let mine = club::spot(set::from_list(["puffin"]), "razorbill")
+  assert mine == set::from_list(["puffin", "razorbill"])
+  assert club::has_seen(mine, "razorbill")
+  assert club::has_seen(mine, "puffin")
+}
+
+test "2. spotting a bird again changes nothing" {
+  let mine = set::from_list(["puffin"])
+  assert club::spot(mine, "puffin") == mine
+}
+
+test "2. an unseen bird is not in the notebook" {
+  let mine = set::from_list(["puffin"])
+  assert !club::has_seen(mine, "eagle")
+  assert !club::has_seen(set::new(), "puffin")
+}
+
+test "3. two notebooks compared" {
+  let mine = set::from_list(["puffin", "shag", "eagle"])
+  let yours = set::from_list(["puffin", "gannet"])
+  assert club::seen_by_either(mine, yours) == set::from_list(["puffin", "shag", "eagle", "gannet"])
+  assert club::seen_by_both(mine, yours) == set::from_list(["puffin"])
+  assert club::bragging_rights(mine, yours) == set::from_list(["shag", "eagle"])
+  assert club::bragging_rights(yours, mine) == set::from_list(["gannet"])
+}
+
+test "3. nothing to brag about to yourself" {
+  let mine = set::from_list(["puffin", "shag"])
+  assert set::is_empty(club::bragging_rights(mine, mine))
+  assert club::seen_by_both(mine, mine) == mine
+  assert club::seen_by_either(mine, mine) == mine
+}
+
+test "3. the shared species are counted once in either" {
+  let pairs = gen::pair(notebooks(), notebooks())
+  use (mine, yours) <- property::for_all(pairs)
+  let either = set::size(club::seen_by_either(mine, yours))
+  let both = set::size(club::seen_by_both(mine, yours))
+  assert either == set::size(mine) + set::size(yours) - both
+}
+
+test "3. what you brag about, the other has not seen" {
+  let pairs = gen::pair(notebooks(), notebooks())
+  use (mine, yours) <- property::for_all(pairs)
+  let brag = club::bragging_rights(mine, yours)
+  assert set::all(brag, fn(bird) { set::contains(mine, bird) && !set::contains(yours, bird) })
+  assert set::union(brag, club::seen_by_both(mine, yours)) == mine
+}
+
+test "4. a finished challenge" {
+  let mine = set::from_list(["puffin", "shag", "eagle"])
+  assert club::completes(mine, ["shag", "puffin"])
+  assert club::completes(mine, ["shag", "puffin", "eagle"])
+}
+
+test "4. a challenge with a missing species is not finished" {
+  let mine = set::from_list(["puffin", "shag", "eagle"])
+  assert !club::completes(mine, ["shag", "kittiwake"])
+  assert !club::completes(set::new(), ["shag"])
+}
+
+test "4. an empty challenge is always done" {
+  assert club::completes(set::new(), [])
+  assert club::completes(set::from_list(["tern"]), [])
+}
+
+test "4. repeats in a challenge do not matter" {
+  let mine = set::from_list(["puffin"])
+  assert club::completes(mine, ["puffin", "puffin"])
+}
+
+test "5. the club list has every species of every notebook" {
+  let everything = set::from_list(["puffin", "shag", "gannet", "eagle"])
+  assert club::club_list(island_club()) == everything
+}
+
+test "5. only puffins were seen by everyone" {
+  assert club::seen_by_everyone(island_club()) == set::from_list(["puffin"])
+}
+
+test "5. a club of one is that member" {
+  let mine = set::from_list(["puffin", "shag"])
+  assert club::club_list([mine]) == mine
+  assert club::seen_by_everyone([mine]) == mine
+}
+
+test "5. a club with no members has seen nothing" {
+  assert set::is_empty(club::club_list([]))
+  assert set::is_empty(club::seen_by_everyone([]))
+}
+
+test "5. what everyone saw is in each notebook and in the club list" {
+  use members <- property::for_all(clubs())
+  let everyone = club::seen_by_everyone(members)
+  let anyone = club::club_list(members)
+  assert list::all(members, fn(seen) { set::is_subset(everyone, seen) })
+  assert list::all(members, fn(seen) { set::is_subset(seen, anyone) })
+}
+
+test "6. a rarity was seen by exactly one member" {
+  assert club::rarities(island_club()) == set::from_list(["gannet", "eagle"])
+}
+
+test "6. in a club of one, everything is rare" {
+  let mine = set::from_list(["puffin", "shag"])
+  assert club::rarities([mine]) == mine
+}
+
+test "6. no members, no rarities" {
+  assert set::is_empty(club::rarities([]))
+}
+
+test "6. each rarity is in one notebook only" {
+  use members <- property::for_all(clubs())
+  let rare = club::rarities(members)
+  assert set::is_subset(rare, club::club_list(members))
+  let in_one = fn(bird) { list::count(members, set::contains(_, bird)) == 1 }
+  assert set::all(rare, in_one)
+  assert set::all(club::club_list(members), fn(bird) { in_one(bird) == set::contains(rare, bird) })
+}
+
+test "7. the write-up is in alphabetical order" {
+  let mine = set::from_list(["shag", "eagle", "puffin"])
+  assert club::write_up(mine) == "eagle, puffin, shag"
+}
+
+test "7. a write-up of one bird and of none" {
+  assert club::write_up(set::from_list(["tern"])) == "tern"
+  assert club::write_up(set::new()) == ""
+}
+
+test "7. the write-up names every species once" {
+  use mine <- property::for_all(notebooks())
+  let text = club::write_up(mine)
+  let names = case text {
+    "" => []
+    _ => string::split(text, ", ")
+  }
+  assert names == set::to_sorted_list(mine)
+}

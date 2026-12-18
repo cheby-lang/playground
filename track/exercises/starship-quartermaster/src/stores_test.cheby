@@ -1,0 +1,187 @@
+//! The tests of the Dandelion's stores console.
+
+import std::gen
+import std::list
+import std::map
+import std::property
+import std::string
+
+import starship_quartermaster::stores
+
+fn items() -> gen::Generator<String> {
+  gen::element("oxygen", ["water", "coffee", "fuel cell", "socks", "freeze-dried peas"])
+}
+
+fn some_stores() -> gen::Generator<stores::Stores> {
+  gen::map_of(items(), gen::int_between(1, 500))
+}
+
+fn commands() -> gen::Generator<stores::Command> {
+  let amounts = gen::pair(items(), gen::int_between(1, 50))
+  let loads = gen::map(amounts, fn((item, n)) { stores::Load(item, n) })
+  let uses = gen::map(amounts, fn((item, n)) { stores::Use(item, n) })
+  gen::one_of(loads, [uses, gen::map(items(), stores::Jettison)])
+}
+
+fn hold() -> stores::Stores {
+  map::from_list([("oxygen", 12), ("water tanks", 4), ("coffee", 30)])
+}
+
+test "1. load, use and jettison are read" {
+  assert stores::parse("load 12 oxygen") == Ok(stores::Load("oxygen", 12))
+  assert stores::parse("use 2 coffee") == Ok(stores::Use("coffee", 2))
+  assert stores::parse("jettison socks") == Ok(stores::Jettison("socks"))
+}
+
+test "2. case and spacing do not matter" {
+  assert stores::parse("LOAD 3  Freeze-Dried   Peas") == Ok(stores::Load("freeze-dried peas", 3))
+  assert stores::parse("  Jettison  Old SOCKS ") == Ok(stores::Jettison("old socks"))
+}
+
+test "3. an empty line and an unknown command" {
+  assert stores::parse("") == Err("empty command")
+  assert stores::parse("   ") == Err("empty command")
+  assert stores::parse("Fly 3 kites") == Err("unknown command: Fly")
+}
+
+test "4. amounts must be whole numbers of at least 1" {
+  assert stores::parse("use two oxygen") == Err("bad amount: two")
+  assert stores::parse("load 0 oxygen") == Err("bad amount: 0")
+  assert stores::parse("load -4 oxygen") == Err("bad amount: -4")
+  assert stores::parse("load 2.5 oxygen") == Err("bad amount: 2.5")
+}
+
+test "5. missing parts" {
+  assert stores::parse("load") == Err("missing amount")
+  assert stores::parse("use 3") == Err("missing item")
+  assert stores::parse("jettison") == Err("missing item")
+  assert stores::parse("use oxygen") == Err("bad amount: oxygen")
+}
+
+test "6. loading adds pieces" {
+  assert stores::apply(hold(), stores::Load("oxygen", 3)) == Ok(map::insert(hold(), "oxygen", 15))
+  assert stores::apply(map::new(), stores::Load("socks", 6)) == Ok(map::from_list([("socks", 6)]))
+}
+
+test "7. using takes pieces away" {
+  assert stores::apply(hold(), stores::Use("coffee", 10)) == Ok(map::insert(hold(), "coffee", 20))
+  assert stores::apply(hold(), stores::Use("water tanks", 4)) ==
+    Ok(map::remove(hold(), "water tanks"))
+}
+
+test "8. using more than there is fails" {
+  let expected = Err("not enough oxygen: 12 aboard, 13 needed")
+  assert stores::apply(hold(), stores::Use("oxygen", 13)) == expected
+  assert stores::apply(hold(), stores::Use("socks", 1)) ==
+    Err("not enough socks: 0 aboard, 1 needed")
+}
+
+test "9. jettisoning throws out every piece" {
+  assert stores::apply(hold(), stores::Jettison("coffee")) == Ok(map::remove(hold(), "coffee"))
+  assert stores::apply(hold(), stores::Jettison("socks")) == Err("no socks aboard")
+}
+
+test "10. the stores never hold an item with no pieces" {
+  let cases = gen::pair(some_stores(), commands())
+  use (before, command) <- property::for_all(cases)
+  case stores::apply(before, command) {
+    Ok(after) => {
+      assert map::all(after, fn(_, pieces) { pieces > 0 })
+    }
+    Err(_) => Nil
+  }
+}
+
+test "11. using what was loaded gives the stores back" {
+  let cases = gen::triple(some_stores(), items(), gen::int_between(1, 50))
+  use (before, item, pieces) <- property::for_all(cases)
+  let loaded = stores::apply(before, stores::Load(item, pieces))
+  let assert Ok(after) = loaded
+  assert stores::apply(after, stores::Use(item, pieces)) == Ok(before)
+}
+
+test "12. a log runs in order" {
+  let log = "load 10 oxygen\nuse 4 oxygen\nload 2 coffee"
+  assert stores::run(map::new(), log) == Ok(map::from_list([("oxygen", 6), ("coffee", 2)]))
+}
+
+test "13. blank lines are skipped" {
+  let log = "\nload 10 oxygen\n   \n\njettison oxygen\n"
+  assert stores::run(map::new(), log) == Ok(map::new())
+  assert stores::run(hold(), "") == Ok(hold())
+}
+
+test "14. the first failing line stops the run" {
+  let log = "load 10 oxygen\n\nuse 4 oxygen\nuse 7 oxygen\nfly away"
+  assert stores::run(map::new(), log) == Err("line 4: not enough oxygen: 6 aboard, 7 needed")
+}
+
+test "15. a line that cannot be read stops the run" {
+  let log = "load 1 socks\nload many socks"
+  assert stores::run(map::new(), log) == Err("line 2: bad amount: many")
+  assert stores::run(hold(), "jettison\nload 1 socks") == Err("line 1: missing item")
+}
+
+test "16. shortages list what is missing" {
+  let minimums = map::from_list([("oxygen", 20), ("coffee", 30), ("socks", 12), ("water tanks", 2)])
+  assert stores::shortages(hold(), minimums) == [("oxygen", 8), ("socks", 12)]
+}
+
+test "17. no minimums, no shortages" {
+  assert stores::shortages(hold(), map::new()) == []
+  assert stores::shortages(map::new(), map::from_list([("water", 0)])) == []
+}
+
+test "18. loading the shortages ends them" {
+  let cases = gen::pair(some_stores(), some_stores())
+  use (before, minimums) <- property::for_all(cases)
+  let missing = stores::shortages(before, minimums)
+  let topped_up = list::fold(missing, before, fn(current, (item, pieces)) {
+    let assert Ok(after) = stores::apply(current, stores::Load(item, pieces))
+    after
+  })
+  assert stores::shortages(topped_up, minimums) == []
+  let names = list::map(missing, fn((item, _)) { item })
+  assert list::sort(names) == names
+}
+
+test "19. the mass of the stores" {
+  let catalogue = map::from_list([("oxygen", 15), ("water tanks", 120), ("coffee", 1)])
+  assert stores::total_mass(hold(), catalogue) == Ok(690)
+  assert stores::total_mass(map::new(), map::new()) == Ok(0)
+}
+
+test "20. an item without a mass is named" {
+  let catalogue = map::from_list([("oxygen", 15)])
+  assert stores::total_mass(hold(), catalogue) == Err("unknown mass: coffee")
+  let without_water = map::from_list([("oxygen", 15), ("coffee", 1)])
+  assert stores::total_mass(hold(), without_water) == Err("unknown mass: water tanks")
+}
+
+test "21. the manifest is in alphabetical order with dotted lines" {
+  let expected = "coffee..............30\noxygen..............12\nwater tanks..........4"
+  assert stores::manifest(hold()) == expected
+}
+
+test "22. long names and big numbers push the line wider" {
+  let big = map::from_list([("freeze-dried peas", 1_200_000)])
+  assert stores::manifest(big) == "freeze-dried peas1200000"
+}
+
+test "23. empty stores have an empty manifest" {
+  assert stores::manifest(map::new()) == "(empty)"
+}
+
+test "24. the manifest has a line for each item" {
+  use aboard <- property::for_all(some_stores())
+  let lines = string::lines(stores::manifest(aboard))
+  case map::is_empty(aboard) {
+    True => {
+      assert lines == ["(empty)"]
+    }
+    False => {
+      assert list::length(lines) == map::size(aboard)
+      assert list::sort(lines) == lines
+    }
+  }
+}

@@ -1,0 +1,9 @@
+slug = "lost-property"
+title = "Lost Property"
+kind = "concept"
+blurb = "Reunite travellers with their umbrellas at a railway station's lost-property office."
+concepts = ["option"]
+prerequisites = ["records", "variants"]
+difficulty = 2
+editable = ["src/office.cheby"]
+tests = ["src/office_test.cheby"]
