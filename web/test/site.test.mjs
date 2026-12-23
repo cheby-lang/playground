@@ -8,10 +8,12 @@
 // chromium` once.
 
 import { spawn } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { newManifest } from "../src/manifest.mjs";
 
 const PORT = 8047;
 const ORIGIN = `http://localhost:${PORT}/`;
@@ -54,6 +56,210 @@ async function open(hash = "") {
 
 const stdout = (page) =>
   page.$$eval("#panel-output .stdout", (spans) => spans.map((span) => span.textContent).join(""));
+
+/** The first `cheby` block with `text` in the chapter `name` of cheby's specification. */
+function specBlock(name, text) {
+  const chapter = new URL(`../../cheby/docs/spec/${name}.md`, import.meta.url);
+  const blocks = readFileSync(chapter, "utf8").matchAll(/^```cheby\n([^]*?)^```$/gm);
+  const found = [...blocks].find(([, code]) => code.includes(text));
+  assert.ok(found, `${name}.md has an example with ${text}`);
+  return found[1];
+}
+
+/** Runs the module `code` in `page` and gives the text of the Output panel. */
+async function output(page, code) {
+  await page.evaluate(async (code) => {
+    site.workbench.editor.replace("main.cheby", code);
+    await site.workbench.run();
+  }, code);
+  return page.textContent("#panel-output");
+}
+
+const manifestOf = (page) => page.evaluate(() => site.workbench.editor.files()["cheby.toml"]);
+
+/** A program with the items `items` that prints the value of `expression`. */
+const printing = (items, expression) =>
+  `import std::io\n\n${items}\nfn main() {\n  let value = ${expression}\n  io::println("{value:?}")\n}\n`;
+
+describe("the specification's examples", () => {
+  test("of contracts run and stop a wrong call", async () => {
+    const page = await open("#/play");
+    const clamp = specBlock("04-declarations", "ensures clamped");
+    assert.match(await output(page, printing(clamp, "clamp(11, 0, 10)")), /^10\n/);
+    assert.match(
+      await output(page, printing(clamp, "clamp(5, 10, 0)")),
+      /precondition failed: low <= high/,
+    );
+    const limit = specBlock("04-declarations", "invariant Limit(seconds)");
+    assert.match(await output(page, printing(limit, "Limit(30)")), /^Limit\(30\)\n/);
+    assert.match(
+      await output(page, printing(limit, "Limit(-1)")),
+      /invariant failed: seconds >= 0/,
+    );
+    await page.close();
+  });
+
+  test("of refined aliases run and stop a wrong value", async () => {
+    const page = await open("#/play");
+    const port = specBlock("04-declarations", "fn next_port");
+    assert.match(await output(page, printing(port, "next_port(8080)")), /^8081\n/);
+    assert.match(
+      await output(page, printing(port, "next_port(0)")),
+      /precondition failed: Port: p > 0 && p < 65_536/,
+    );
+    assert.match(
+      await output(page, printing(port, "next_port(65_535)")),
+      /postcondition failed: Port: p > 0 && p < 65_536/,
+    );
+    await page.close();
+  });
+
+  test("of capabilities ask for one, take it and say what a browser lacks", async () => {
+    const page = await open("#/play");
+    const code = `${specBlock("07-modules-and-packages", "fn first_line_at")}
+fn main() {
+  case first_line_at("notes.txt") {
+    Ok(_) => io::println("read")
+    Err(error) => {
+      let unsupported = io::is_unsupported(error)
+      io::println("unsupported: {unsupported}")
+    }
+  }
+}
+`;
+    const refused = await output(page, code);
+    assert.match(refused, /error\[E0086\]/);
+    assert.match(refused, /file-read/);
+    assert.match(await manifestOf(page), /^capabilities = \[\]$/m);
+    await page.click("#panel-output .action");
+    assert.match(await manifestOf(page), /^capabilities = \["file-read"\]$/m);
+    assert.equal(await page.textContent("#tabs .tab.current"), "cheby.toml");
+    const ran = await output(page, code);
+    assert.match(ran, /^note: a browser has no files/);
+    assert.match(ran, /unsupported: True\n/);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+});
+
+describe("the package's manifest", () => {
+  test("is a file of the package, which goes into the share link", async () => {
+    const page = await open("#/play");
+    assert.equal(await manifestOf(page), newManifest("playground"));
+    await page.click("#tabs >> text=cheby.toml");
+    await page.evaluate(() =>
+      site.workbench.editor.replace(
+        "cheby.toml",
+        'name = "ferry"\nversion = "0.1.0"\ntargets = ["js"]\ncapabilities = ["env"]\n',
+      ),
+    );
+    assert.equal(await page.evaluate(() => site.workbench.editor.name), "ferry");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.click("#share");
+    await page.waitForFunction(() => location.hash.startsWith("#/play/"));
+    const link = await page.evaluate(() => location.href);
+    const other = await open(link.slice(ORIGIN.length));
+    assert.match(await manifestOf(other), /^capabilities = \["env"\]$/m);
+    assert.equal(await other.evaluate(() => site.workbench.editor.name), "ferry");
+    await other.close();
+    await page.close();
+  });
+
+  test("declares what a program saved before it had one needs", async () => {
+    const page = await open("#/docs");
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "cheby.playground",
+        JSON.stringify({
+          package: "playground",
+          files: {
+            "main.cheby":
+              'import std::env\nimport std::io\n\nfn main() {\n  let home = env::get("HOME")\n  io::println("{home:?}")\n}\n',
+          },
+        }),
+      ),
+    );
+    await page.goto("about:blank");
+    await page.goto(`${ORIGIN}#/play`);
+    await page.waitForFunction(
+      () => globalThis.site?.workbench.editor.files()["cheby.toml"]?.includes('["env"]'),
+      null,
+      { timeout: 120_000 },
+    );
+    await page.evaluate(() => site.workbench.run());
+    assert.equal(await stdout(page), "None\n");
+    await page.close();
+  });
+});
+
+describe("the editor", () => {
+  const CONTRACT = [
+    "import std::io",
+    "",
+    "/// A share of a whole.",
+    "type Share = Int where s => s >= 0 && s <= 100",
+    "",
+    "/// Half of `share`.",
+    "fn half(share: Share) -> Int",
+    "  requires share != 1",
+    "  ensures it => it <= share",
+    "{",
+    "  share / 2",
+    "}",
+    "",
+    "fn main() {",
+    "  let it = half(50)",
+    '  io::println("{it}")',
+    "}",
+    "",
+  ].join("\n");
+
+  test("highlights contracts and refined aliases", async () => {
+    const page = await open("#/play");
+    await page.evaluate((code) => site.workbench.editor.replace("main.cheby", code), CONTRACT);
+    await page.waitForFunction(() =>
+      document.querySelector(".cm-content")?.textContent.includes("ensures"),
+    );
+    const keywords = await page.$$eval(".cm-content [class*=ts-keyword]", (spans) =>
+      spans.map((span) => span.textContent),
+    );
+    for (const word of ["where", "requires", "ensures"])
+      assert.ok(keywords.includes(word), `${word} is a keyword: ${keywords}`);
+    await page.close();
+  });
+
+  test("shows a function's contract where it is called", async () => {
+    const page = await open("#/play");
+    await page.evaluate((code) => site.workbench.editor.replace("main.cheby", code), CONTRACT);
+    await page.hover(".cm-content >> text=half >> nth=-1");
+    const hover = page.locator(".cm-tooltip").filter({ hasText: "requires share != 1" });
+    await hover.waitFor({ timeout: 30_000 });
+    await page.close();
+  });
+
+  test("marks a capability that cheby.toml does not declare, until it does", async () => {
+    const page = await open("#/play");
+    await page.evaluate(() =>
+      site.workbench.editor.replace(
+        "main.cheby",
+        'import std::env\nimport std::io\n\nfn main() {\n  let home = env::get("HOME")\n  io::println("{home:?}")\n}\n',
+      ),
+    );
+    const marks = page.locator(".cm-content .cm-lintRange-error");
+    await marks.first().waitFor({ timeout: 30_000 });
+    await page.evaluate(() => {
+      const { editor } = site.workbench;
+      const text = editor.files()["cheby.toml"];
+      editor.replace("cheby.toml", text.replace("[]", '["env"]'));
+    });
+    await page.waitForFunction(
+      () => document.querySelector(".cm-content .cm-lintRange-error") === null,
+      null,
+      { timeout: 30_000 },
+    );
+    await page.close();
+  });
+});
 
 describe("the playground", () => {
   test("runs the welcome program", async () => {
@@ -187,6 +393,7 @@ describe("the playground", () => {
     );
     assert.deepEqual(Object.keys(await page.evaluate(() => site.workbench.editor.files())), [
       "main.cheby",
+      "cheby.toml",
     ]);
     await page.close();
   });
@@ -228,7 +435,11 @@ describe("the track", () => {
       const progress = await page.evaluate(() =>
         JSON.parse(localStorage.getItem("cheby.progress")),
       );
-      assert.equal(Object.values(progress).filter((state) => state === "done").length, 61);
+      const exercises = readdirSync(new URL("../../track/exercises/", import.meta.url));
+      assert.equal(
+        Object.values(progress).filter((state) => state === "done").length,
+        exercises.length,
+      );
       assert.deepEqual(page.errors, []);
       await page.close();
     },
@@ -248,6 +459,18 @@ describe("an exercise", () => {
       JSON.parse(localStorage.getItem("cheby.exercise.garden-robot")),
     );
     assert.equal(saved["garden.cheby"], "// mine\n");
+    await page.close();
+  });
+
+  test("shows cheby.toml only where it matters", async () => {
+    const page = await open("#/learn/garden-robot");
+    const tabs = (name) =>
+      page
+        .waitForFunction((name) => site.workbench.editor.name === name, name)
+        .then(() => page.$$eval("#tabs .tab", (tabs) => tabs.map((tab) => tab.textContent)));
+    assert.ok(!(await tabs("garden_robot")).includes("cheby.toml"));
+    await page.evaluate(() => (location.hash = "#/learn/customs-house"));
+    assert.ok((await tabs("customs_house")).includes("cheby.toml"));
     await page.close();
   });
 

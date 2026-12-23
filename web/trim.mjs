@@ -29,12 +29,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WASI } from "node:wasi";
 import { hostImports } from "./src/host.mjs";
-
-const manifest = (name) => `name = "${name}"\nversion = "0.1.0"\ntargets = ["js"]\n`;
-
-/** The name in the cheby.toml of the package at `dir`. */
-const nameOf = (dir) =>
-  /^name = "([^"]+)"/m.exec(readFileSync(join(dir, "cheby.toml"), "utf8"))?.[1];
+import { MANIFEST, forPage, newManifest } from "./src/manifest.mjs";
 
 /** The modules of std under `dir`, as import paths, sorted. */
 function stdModules(dir, prefix = "std") {
@@ -72,7 +67,7 @@ export async function trim(wasmPath, prefilled, out, packages = []) {
     mkdirSync(work);
     const everyStd = join(scratch, "every-std");
     mkdirSync(join(everyStd, "src"), { recursive: true });
-    writeFileSync(join(everyStd, "cheby.toml"), manifest("playground"));
+    writeFileSync(join(everyStd, MANIFEST), newManifest("playground"));
     const lines = stdModules(join(here, "../cheby/std"))
       .map((m) => `import ${m}\n`)
       .join("");
@@ -119,7 +114,7 @@ export async function trim(wasmPath, prefilled, out, packages = []) {
       for (const name of readdirSync(work))
         rmSync(join(work, name), { recursive: true, force: true });
       mkdirSync(join(work, "tmp"));
-      writeFileSync(join(work, "cheby.toml"), manifest(nameOf(dir)));
+      writeFileSync(join(work, MANIFEST), forPage(readFileSync(join(dir, MANIFEST), "utf8")));
       cpSync(join(dir, "src"), join(work, "src"), { recursive: true });
       // An exercise has no main, so nothing to build but its tests.
       const ops = existsSync(join(dir, "src/main.cheby"))

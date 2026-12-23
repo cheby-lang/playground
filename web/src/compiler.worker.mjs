@@ -4,7 +4,7 @@
 // Requests are {id, op, ...}, where op is init, check, build, test, mir, doc
 // or format; replies are {id, ...the compiler's JSON}. All but init and
 // format carry the package, {name, files}, where files maps each file's name
-// under src/ to its text, with release for build, filter and seed for test,
+// under src/ to its text, and cheby.toml to the manifest's, with release for build, filter and seed for test,
 // and query for doc; format carries {source}. A message {sync: {name, files}}
 // writes a package's files without a reply, for the language server, which
 // reads from /work the modules that the editor does not show. A message
@@ -20,11 +20,11 @@ import {
   WASI,
 } from "@bjorn3/browser_wasi_shim";
 import { hostImports } from "./host.mjs";
+import { MANIFEST, newManifest } from "./manifest.mjs";
 import { unpack } from "./pack.mjs";
 
 const ERRNO_INVAL = 28;
 const ERRNO_NOTSUP = 58;
-const manifest = (name) => `name = "${name}"\nversion = "0.1.0"\ntargets = ["js"]\n`;
 
 /** A shim directory's contents from a tree of maps. */
 function contents(tree) {
@@ -74,7 +74,7 @@ const ready = (async () => {
     asset(ASSETS.cache, "application/octet-stream").then((r) => r.arrayBuffer()),
   ]);
   const fetched = performance.now();
-  const toml = new File(new TextEncoder().encode(manifest("playground")));
+  const toml = new File(new TextEncoder().encode(newManifest("playground")));
   const src = new Directory(new Map([["main.cheby", new File(new Uint8Array())]]));
   const work = new Map([
     ["cheby.toml", toml],
@@ -124,9 +124,9 @@ const ready = (async () => {
     return JSON.parse(new TextDecoder().decode(new Uint8Array(memory.buffer, at + 4, length)));
   };
   const loaded = performance.now();
-  /** Writes the package `name` whose modules are `files` to /work. */
-  const write = (name, files) => {
-    toml.data = new TextEncoder().encode(manifest(name));
+  /** Writes the package `name` to /work: `files` has its manifest and its modules. */
+  const write = (name, { [MANIFEST]: manifest = newManifest(name), ...files }) => {
+    toml.data = new TextEncoder().encode(manifest);
     for (const old of [...src.contents.keys()]) {
       if (!(old in files)) src.contents.delete(old);
     }

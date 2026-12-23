@@ -508,6 +508,11 @@ main {
   color: var(--accent);
 }
 
+.terminal-output .action {
+  margin: 0.3rem 0;
+  font: 13px var(--mono);
+}
+
 .terminal-output a {
   color: inherit;
   text-decoration: underline dotted;

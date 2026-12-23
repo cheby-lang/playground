@@ -20,7 +20,7 @@ use std::time::Instant;
 
 use cheby_driver::cache::{BuildId, CacheEnv, CacheLog};
 use cheby_driver::{
-    BuildOptions, BuildOutcome, Cache, CheckOptions, JsOutput, PageTest, PreparedTests, Profile,
+    BuildOptions, BuildOutcome, Cache, CheckOptions, CheckOutput, JsOutput, PageTest, PreparedTests, Profile,
     Target, TestOptions,
 };
 use serde_json::{Value, json};
@@ -55,6 +55,11 @@ pub const BUILD_ID: BuildId = BuildId(include!(concat!(env!("OUT_DIR"), "/build_
 ///   `initialize`; gives `sent`, the server's messages, `wake`, the
 ///   milliseconds until the host calls again with none, or null, and
 ///   `ended`, the server's status once it has ended (WebAssembly only).
+///
+/// A `check`, a `build` or a `test` of a package whose code needs a
+/// capability that its `cheby.toml` does not declare (E0086 and E0087) also
+/// has `declare`, `{ help, manifest }`: the help of the error and the text of
+/// `cheby.toml` with the line that the help gives (D-3010).
 ///
 /// Every response has `ms`, the time the request took.
 #[must_use]
@@ -118,9 +123,49 @@ fn check(root: &Path, cache: &Cache) -> Value {
         deny_warnings: false,
     };
     match cheby_driver::check_cached(root, &options, cache) {
-        Ok(out) => json!({ "ok": !out.has_errors(), "diagnostics": out.render() }),
+        Ok(out) => json!({
+            "ok": !out.has_errors(),
+            "diagnostics": out.render(),
+            "declare": declare(root, &out),
+        }),
         Err(error) => json!({ "ok": false, "diagnostics": format!("error: {error}\n") }),
     }
+}
+
+/// The manifest of the package at `root` with the capabilities that its code
+/// needs, when it declares too few (E0086 and E0087): `{ help, manifest }`.
+/// Each such error's help writes the package's whole set (cheby's D-2805), so
+/// the first one is enough. Null when nothing is missing.
+fn declare(root: &Path, out: &CheckOutput) -> Value {
+    let Ok(manifest) = std::fs::read_to_string(root.join("cheby.toml")) else {
+        return Value::Null;
+    };
+    out.render_json()
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter(|one| matches!(one["code"].as_str(), Some("E0086" | "E0087")))
+        .flat_map(|one| one["helps"].as_array().cloned().unwrap_or_default())
+        .find_map(|help| {
+            let text = edited(&manifest, help["edits"].as_array()?)?;
+            Some(json!({ "help": help["message"], "manifest": text }))
+        })
+        .unwrap_or(Value::Null)
+}
+
+/// `manifest` after `edits`, a help's edits as `cheby check --format json`
+/// gives them, or `None` when there are none or one is of another file.
+fn edited(manifest: &str, edits: &[Value]) -> Option<String> {
+    let offset = |edit: &Value, key: &str| usize::try_from(edit[key].as_u64()?).ok();
+    let mut text = manifest.to_owned();
+    // From the last to the first, so that the offsets before one still hold.
+    for edit in edits.iter().rev() {
+        let range = offset(edit, "start")?..offset(edit, "end")?;
+        if edit["file"] != "cheby.toml" || text.get(range.clone()).is_none() {
+            return None;
+        }
+        text.replace_range(range, edit["replacement"].as_str()?);
+    }
+    (!edits.is_empty()).then_some(text)
 }
 
 /// The profile a request asks for with `release`.
@@ -154,7 +199,11 @@ fn build(root: &Path, profile: Profile, cache: &Cache) -> Value {
             Err(error) => json!({ "ok": false, "diagnostics": format!("error: {error}\n") }),
         },
         Ok(BuildOutcome::CompileFailed(out) | BuildOutcome::Compiled(out)) => {
-            json!({ "ok": false, "diagnostics": out.render() })
+            json!({
+                "ok": false,
+                "diagnostics": out.render(),
+                "declare": declare(root, &out),
+            })
         }
         Err(error) => json!({ "ok": false, "diagnostics": format!("error: {error}\n") }),
     }
@@ -167,7 +216,11 @@ fn test(root: &Path, options: &TestOptions, cache: &Cache) -> Value {
     };
     let program = match prepared {
         PreparedTests::CompileFailed(out) => {
-            return json!({ "ok": false, "diagnostics": out.render() });
+            return json!({
+                "ok": false,
+                "diagnostics": out.render(),
+                "declare": declare(root, &out),
+            });
         }
         PreparedTests::Ready(program) => program,
     };

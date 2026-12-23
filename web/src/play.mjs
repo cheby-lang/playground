@@ -5,7 +5,9 @@
 // this browser, else the welcome program. Loading another package over one
 // the reader has edited asks first.
 
+import * as compiler from "./compiler.mjs";
 import { keys } from "./keys.mjs";
+import { MANIFEST, newManifest } from "./manifest.mjs";
 import { decode, encode } from "./share.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -84,7 +86,7 @@ export class Playground {
   /** Shows the playground, with the package of `payload` if there is one. */
   async enter(slot, payload) {
     this.workbench.place(slot, "play");
-    let state = payload ? await decode(payload) : null;
+    let state = payload ? complete(await decode(payload)) : null;
     if (payload && state === null)
       this.hooks.status("this link holds no program that the page can read");
     if (state !== null) {
@@ -129,11 +131,30 @@ export class Playground {
     this.current = state;
     this.pristine = pristine ? { ...state.files } : null;
     this.workbench.editor.load(validName(state.package), state.files, { first: "main.cheby" });
+    if (state.bare) this.declareAll();
     $("stdin").value = state.stdin ?? "";
     $("args").value = state.args ?? "";
     $("env").value = state.env ?? "";
     this.workbench.program = null;
     this.workbench.terminal.clear();
+  }
+
+  /**
+   * Declares every capability that the package names, for a package from
+   * before the page had a manifest: it compiled then, so it must now.
+   */
+  async declareAll() {
+    const { editor } = this.workbench;
+    const files = editor.files();
+    const reply = await compiler.ask(
+      { op: "check", name: editor.name, files },
+      compiler.COMPILE_LIMIT_MS,
+    );
+    // Not when the reader has gone on to another package or edited this one's.
+    if (!reply.declare || !sameFiles(files, editor.files())) return;
+    if (this.pristine !== null) this.pristine[MANIFEST] = reply.declare.manifest;
+    editor.replace(MANIFEST, reply.declare.manifest);
+    this.hooks.status(`${MANIFEST} now declares what this program needs`);
   }
 
   loadWelcome() {
@@ -179,18 +200,31 @@ export class Playground {
   }
 }
 
-const welcome = () => ({ package: "playground", files: { "main.cheby": WELCOME } });
+const welcome = () => ({
+  package: "playground",
+  files: { "main.cheby": WELCOME, [MANIFEST]: newManifest("playground") },
+});
+
+/**
+ * `state` with a manifest. One saved or shared before the page showed
+ * cheby.toml has none, which `bare` says.
+ */
+function complete(state) {
+  if (state === null || typeof state.files[MANIFEST] === "string") return state;
+  const manifest = newManifest(validName(state.package));
+  return { ...state, files: { ...state.files, [MANIFEST]: manifest }, bare: true };
+}
 
 function saved() {
   try {
     const state = JSON.parse(localStorage.getItem(SAVED) ?? "null");
-    return state && typeof state.files?.["main.cheby"] === "string" ? state : null;
+    return state && typeof state.files?.["main.cheby"] === "string" ? complete(state) : null;
   } catch {
     return null;
   }
 }
 
-/** Whether two packages' files, by name under src/, are the same. */
+/** Whether two packages' files are the same. */
 const sameFiles = (a, b) => {
   const names = Object.keys(a);
   return names.length === Object.keys(b).length && names.every((name) => a[name] === b[name]);

@@ -31,6 +31,7 @@ import { gzipSync } from "node:zlib";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { MANIFEST, capabilitiesOf, forPage, inBrowser, nameOf } from "./src/manifest.mjs";
 import { trim } from "./trim.mjs";
 import { parseToml } from "../track/verify.mjs";
 
@@ -40,9 +41,10 @@ const cacheDir = process.argv[2];
 if (!cacheDir) throw new Error("usage: node build.mjs <std cache dir>");
 mkdirSync(dist, { recursive: true });
 
-// The examples that the page offers: those that need no file, network or
-// process, which a browser's page does not give a program (D-2274).
-const NEEDS_HOST = /^import std::(file|filepath|http|net|process)$|io::read_file/m;
+// The examples that the page offers leave out those that import what a
+// browser's page does not give a program (D-2274). What an example opens by
+// itself its manifest says, in `capabilities`.
+const NEEDS_HOST = /^import std::(file|filepath|http|net|process)$/m;
 
 /** Bundles the page and its workers, and copies its HTML and styles. */
 async function bundle(assets) {
@@ -89,9 +91,11 @@ for (const name of readdirSync(examplesDir).sort()) {
     }
   }
   if (Object.values(files).some((text) => NEEDS_HOST.test(text))) continue;
-  const manifest = readFileSync(join(dir, "cheby.toml"), "utf8");
-  const pkg = /^name = "([^"]+)"/m.exec(manifest)?.[1];
+  const manifest = readFileSync(join(dir, MANIFEST), "utf8");
+  if (!capabilitiesOf(manifest).every(inBrowser)) continue;
+  const pkg = nameOf(manifest);
   if (!pkg || !files["main.cheby"]) continue;
+  files[MANIFEST] = forPage(manifest);
   examples.push({
     name,
     package: pkg,
@@ -104,6 +108,7 @@ for (const name of readdirSync(examplesDir).sort()) {
   exampleDirs.push(dir);
 }
 writeFileSync(join(dist, "examples.json"), JSON.stringify(examples));
+console.log(`examples: ${examples.length}`);
 
 // The track: its sections in order, and each exercise with its files.
 const trackDir = join(here, "../track");
@@ -118,13 +123,17 @@ const work = mkdtempSync(join(tmpdir(), "cheby-track-"));
 for (const slug of track.sections.flatMap((section) => section.exercises)) {
   const dir = join(trackDir, "exercises", slug);
   const meta = parseToml(readFileSync(join(dir, "exercise.toml"), "utf8"));
-  const pkg = /^name = "([^"]+)"/m.exec(readFileSync(join(dir, "cheby.toml"), "utf8"))[1];
-  const files = {};
+  // The manifest is the one file of an exercise outside src/.
+  const read = (from, path) => {
+    const text = readFileSync(join(from, path), "utf8");
+    return path === MANIFEST ? forPage(text) : text;
+  };
+  const files = { [MANIFEST]: read(dir, MANIFEST) };
   for (const file of readdirSync(join(dir, "src")).sort())
     files[file] = readFileSync(join(dir, "src", file), "utf8");
   const solution = {};
   for (const path of meta.editable) {
-    solution[path.replace(/^src\//, "")] = readFileSync(join(dir, ".meta/example", path), "utf8");
+    solution[path.replace(/^src\//, "")] = read(join(dir, ".meta/example"), path);
   }
   track.exercises[slug] = {
     slug,
@@ -134,7 +143,7 @@ for (const slug of track.sections.flatMap((section) => section.exercises)) {
     concepts: meta.concepts,
     prerequisites: meta.prerequisites,
     difficulty: meta.difficulty,
-    package: pkg,
+    package: nameOf(files[MANIFEST]),
     introduction: optional(join(dir, "introduction.md")),
     instructions: readFileSync(join(dir, "instructions.md"), "utf8"),
     hints: readFileSync(join(dir, "hints.md"), "utf8"),

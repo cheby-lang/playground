@@ -7,6 +7,7 @@
 
 import { render } from "./markdown.mjs";
 import { highlightAll } from "./highlight.mjs";
+import { MANIFEST, capabilitiesOf } from "./manifest.mjs";
 
 const $ = (id) => document.getElementById(id);
 const PROGRESS = "cheby.progress";
@@ -131,8 +132,13 @@ export class Learn {
     const files = { ...exercise.files };
     for (const name of exercise.editable)
       if (typeof saved[name] === "string") files[name] = saved[name];
+    // The manifest has a tab when the exercise is about it: the learner edits
+    // it, or it declares a capability.
+    const edits = exercise.editable.includes(MANIFEST);
+    const shown = edits || capabilitiesOf(files[MANIFEST]).length > 0;
     this.workbench.editor.load(exercise.package, files, {
-      readOnly: exercise.tests,
+      readOnly: edits ? exercise.tests : [...exercise.tests, MANIFEST],
+      hidden: shown ? [] : [MANIFEST],
       first: exercise.editable[0],
       canAddFiles: false,
     });
@@ -222,7 +228,8 @@ export class Learn {
         heading.textContent = name;
         const pre = document.createElement("pre");
         const code = document.createElement("code");
-        code.className = name.endsWith(".cheby") ? "language-cheby" : "language-js";
+        const language = name.endsWith(".cheby") ? "cheby" : name === MANIFEST ? "toml" : "js";
+        code.className = `language-${language}`;
         code.textContent = text;
         pre.append(code);
         root.append(heading, pre);
