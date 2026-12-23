@@ -1,0 +1,48 @@
+//! The lanterns of the midwinter parade of Tindermoor.
+
+import std::int
+import std::list
+
+/// How bright a lantern shines, from 0 to 100.
+pub type Brightness = Int where b => b >= 0 && b <= 100 as "a brightness is from 0 to 100"
+
+/// Lanterns that walk side by side, at least one.
+pub type Row<T> = List<T> where row => !list::is_empty(row) as "a row has a lantern"
+
+/// A lantern and the one who carries it.
+pub type Lantern {
+  carrier: String,
+  brightness: Brightness,
+}
+
+/// A word for how bright `level` is.
+pub fn describe(level: Brightness) -> String {
+  case {
+    level == 0 => "off"
+    level < 50 => "dim"
+    _ => "bright"
+  }
+}
+
+/// `level` made brighter by `by`, and kept between 0 and 100.
+pub fn brighten(level: Brightness, by: Int) -> Brightness {
+  int::clamp(level + by, 0, 100)
+}
+
+/// `lantern`, brighter by `by`.
+pub fn shine(lantern: Lantern, by: Int) -> Lantern {
+  Lantern { ..lantern, brightness: brighten(lantern.brightness, by) }
+}
+
+/// The average brightness of `row`, rounded down.
+pub fn average(row: Row<Brightness>) -> Brightness {
+  list::sum(row, 0) / list::length(row)
+}
+
+/// Reads a brightness that a child wrote on a form.
+pub fn read_brightness(text: String) -> Result<Brightness, String> {
+  case int::parse(text) {
+    Ok(level) when level >= 0 && level <= 100 => Ok(level)
+    _ => Err("no such brightness: {text}")
+  }
+}

@@ -1,0 +1,40 @@
+//! The lanterns of the midwinter parade of Tindermoor.
+
+// TODO: say so with a condition, not only in the comment.
+/// How bright a lantern shines, from 0 to 100.
+pub type Brightness = Int
+
+// TODO: a condition here too, in task 4.
+/// Lanterns that walk side by side, at least one.
+pub type Row<T> = List<T>
+
+/// A lantern and the one who carries it.
+pub type Lantern {
+  carrier: String,
+  brightness: Int,
+}
+
+/// A word for how bright `level` is.
+pub fn describe(level: Brightness) -> String {
+  todo as "off, dim below 50, or bright"
+}
+
+/// `level` made brighter by `by`, and kept between 0 and 100.
+pub fn brighten(level: Brightness, by: Int) -> Brightness {
+  todo as "add, and stop at both ends"
+}
+
+/// `lantern`, brighter by `by`.
+pub fn shine(lantern: Lantern, by: Int) -> Lantern {
+  todo as "a copy of the lantern with another brightness"
+}
+
+/// The average brightness of `row`, rounded down.
+pub fn average(row: Row<Brightness>) -> Brightness {
+  todo as "the sum of the row, divided by its length"
+}
+
+/// Reads a brightness that a child wrote on a form.
+pub fn read_brightness(text: String) -> Result<Brightness, String> {
+  todo as "a number from 0 to 100 is Ok, and all else is an Err"
+}

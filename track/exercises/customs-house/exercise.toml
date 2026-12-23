@@ -1,0 +1,9 @@
+slug = "customs-house"
+title = "Customs House"
+kind = "concept"
+blurb = "Every parcel that lands on Little Skerry declares what it carries, and so does every package: meet capabilities."
+concepts = ["capabilities"]
+prerequisites = ["modules", "option", "lists", "anonymous-functions"]
+difficulty = 2
+editable = ["src/customs.cheby", "cheby.toml"]
+tests = ["src/customs_test.cheby"]

@@ -1,0 +1,37 @@
+//! The customs house of Little Skerry.
+
+import std::env
+import std::list
+import std::option
+import std::string
+
+/// The colour of this year's stamp, from the environment variable `SKERRY_STAMP`.
+pub fn stamp() -> String {
+  stamp_from(env::get)
+}
+
+/// The colour of this year's stamp, as `lookup` gives it for `SKERRY_STAMP`.
+pub fn stamp_from(lookup: fn(String) -> Option<String>) -> String {
+  option::unwrap_or(lookup("SKERRY_STAMP"), "blue")
+}
+
+/// What lies on the `table` and is not on the `slip`, each thing once.
+pub fn undeclared(slip: List<String>, table: List<String>) -> List<String> {
+  table
+  |> list::filter(_, fn(thing) { !list::contains(slip, thing) })
+  |> list::unique
+}
+
+/// What is on the `slip` and does not lie on the `table`.
+pub fn unused(slip: List<String>, table: List<String>) -> List<String> {
+  list::filter(slip, fn(thing) { !list::contains(table, thing) })
+}
+
+/// The verdict on a parcel.
+pub fn inspect(slip: List<String>, table: List<String>) -> String {
+  case undeclared(slip, table), unused(slip, table) {
+    [], [] => "welcome to Little Skerry"
+    [], missing => "raised eyebrow: " + string::join(missing, ", ")
+    smuggled, _ => "seized: " + string::join(smuggled, ", ")
+  }
+}

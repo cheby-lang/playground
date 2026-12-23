@@ -1,0 +1,9 @@
+slug = "fogholm-ferry"
+title = "Fogholm Ferry"
+kind = "concept"
+blurb = "Write down what the island ferry asks of its passengers and what it promises them, as contracts that every run checks."
+concepts = ["contracts"]
+prerequisites = ["panics", "records", "lists", "anonymous-functions", "tuples"]
+difficulty = 2
+editable = ["src/ferry.cheby"]
+tests = ["src/ferry_test.cheby"]

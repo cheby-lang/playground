@@ -1,12 +1,22 @@
 // Checks the exercises of the track: each one's files are there, its stub
-// compiles and fails, and its example passes on native and on JavaScript.
+// compiles and fails, its example passes on native and on JavaScript, and
+// the code its Markdown files show compiles and passes its tests.
 //
 //     node track/verify.mjs [--cheby <path>] [--no-native] [slug...]
 //
 // With no slug it checks every exercise under track/exercises/.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,6 +43,68 @@ export function parseToml(text) {
     section[m[1]] = JSON.parse(m[2]);
   }
   return out;
+}
+
+/**
+ * The `cheby` blocks of a Markdown file: each with the `line` it starts on,
+ * its `code`, and `foreign`, the `js` block after it that names its file in
+ * a comment on the first line, such as `// src/lamp.mjs`.
+ */
+export function blocksOf(markdown) {
+  const blocks = [];
+  let open = null;
+  for (const [i, line] of markdown.split("\n").entries()) {
+    if (open === null) {
+      const fence = /^```(\w*)$/.exec(line);
+      if (fence) open = { language: fence[1], line: i + 1, lines: [] };
+    } else if (line === "```") {
+      const code = `${open.lines.join("\n")}\n`;
+      const file = /^\/\/ src\/(\w+\.mjs)\n/.exec(code);
+      if (open.language === "cheby") blocks.push({ line: open.line, code });
+      else if (open.language === "js" && file && blocks.length > 0)
+        blocks.at(-1).foreign = { name: file[1], code };
+      open = null;
+    } else {
+      open.lines.push(line);
+    }
+  }
+  return blocks;
+}
+
+/** What starts an item of a module, or a comment before one. */
+const ITEM = /^(?:\/\/|@|(?:import|pub|priv|fn|type|const|interface|test)\b)/;
+
+/**
+ * What is wrong with a block of a Markdown file. A block of items is a module:
+ * it must be as `cheby fmt` leaves it, compile and pass its own tests, unless
+ * it imports from a package other than std. A block of statements is a
+ * fragment, whose names the text around it gives: only its form is checked.
+ */
+function checkBlock(run, { code, foreign }) {
+  const dir = mkdtempSync(join(tmpdir(), "track-block-"));
+  try {
+    mkdirSync(join(dir, "src"));
+    // Declares every capability, as a single file has.
+    const all = ["net-connect", "net-listen", "file-read", "file-write", "process", "env"];
+    writeFileSync(
+      join(dir, "cheby.toml"),
+      `name = "lesson"\nversion = "0.1.0"\ncapabilities = ${JSON.stringify([...all, "foreign"])}\n`,
+    );
+    const module = ITEM.test(code);
+    const lines = code.trimEnd().split("\n");
+    const text = module
+      ? code
+      : `test "a fragment" {\n${lines.map((line) => (line === "" ? "" : `  ${line}`)).join("\n")}\n}\n`;
+    writeFileSync(join(dir, "src/main.cheby"), text);
+    if (foreign) writeFileSync(join(dir, "src", foreign.name), foreign.code);
+    const shape = run(dir, "fmt", "--check");
+    if (shape.code !== 0) return [`cheby fmt changes the code:\n${shape.out}`];
+    if (!module || /^import (?!std\b)/m.test(code)) return [];
+    const tested = run(dir, "test", "--target", "js");
+    return tested.code === 0 ? [] : [`the code fails:\n${tested.out}`];
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 function main() {
@@ -104,6 +176,13 @@ function main() {
           if (example.code !== 0) problems.push(`the example fails on ${target}:\n${example.out}`);
           else if (/^warning/m.test(example.out))
             problems.push(`the example has warnings on ${target}:\n${example.out}`);
+        }
+        for (const file of ["introduction.md", "instructions.md", "hints.md"]) {
+          if (!existsSync(join(dir, file))) continue;
+          for (const block of blocksOf(readFileSync(join(dir, file), "utf8")))
+            problems.push(
+              ...checkBlock(run, block).map((text) => `${file}:${block.line}: ${text}`),
+            );
         }
       } finally {
         rmSync(work, { recursive: true, force: true });

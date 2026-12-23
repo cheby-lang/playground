@@ -1,0 +1,26 @@
+//! The customs house of Little Skerry.
+
+/// The colour of this year's stamp, from the environment variable `SKERRY_STAMP`.
+pub fn stamp() -> String {
+  todo as "read the variable, or give blue"
+}
+
+/// The colour of this year's stamp, as `lookup` gives it for `SKERRY_STAMP`.
+pub fn stamp_from(lookup: fn(String) -> Option<String>) -> String {
+  todo as "ask lookup, or give blue"
+}
+
+/// What lies on the `table` and is not on the `slip`, each thing once.
+pub fn undeclared(slip: List<String>, table: List<String>) -> List<String> {
+  todo as "keep the things that the slip does not have"
+}
+
+/// What is on the `slip` and does not lie on the `table`.
+pub fn unused(slip: List<String>, table: List<String>) -> List<String> {
+  todo as "keep the things that the table does not have"
+}
+
+/// The verdict on a parcel.
+pub fn inspect(slip: List<String>, table: List<String>) -> String {
+  todo as "seized, a raised eyebrow, or welcome"
+}
