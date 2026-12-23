@@ -135,10 +135,9 @@ fn profile(request: &Value) -> Profile {
 fn build(root: &Path, profile: Profile, cache: &Cache) -> Value {
     let program = root.join("build").join("program.mjs");
     let options = BuildOptions {
-        module_path: None,
         output: Some(program.clone()),
-        deny_warnings: false,
         profile,
+        ..BuildOptions::default()
     };
     let js = JsOutput {
         bundle: true,

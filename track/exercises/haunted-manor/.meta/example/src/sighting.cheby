@@ -19,7 +19,7 @@ pub type Ghost {
 pub type Sighting {
   room: String,
   minute: Int,
-  ghost: Ghost,
+  phantom: Ghost,
   /// How far the temperature dropped, in degrees.
   chill: Float,
   witnesses: List<String>,
@@ -27,37 +27,36 @@ pub type Sighting {
 }
 
 /// Writes a ghost as an object with a `"kind"` key.
-pub fn ghost_to_json(ghost: Ghost) -> json::Value {
-  case ghost {
-    Wailer => json::Object([("kind", json::String("wailer"))])
-    Headless => json::Object([("kind", json::String("headless"))])
+pub fn ghost_to_json(phantom: Ghost) -> json::Json {
+  case phantom {
+    Wailer => json::object([("kind", json::string("wailer"))])
+    Headless => json::object([("kind", json::string("headless"))])
     Poltergeist { thrown } => {
-      json::Object([("kind", json::String("poltergeist")), ("thrown", json::Int(thrown))])
+      json::object([("kind", json::string("poltergeist")), ("thrown", json::int(thrown))])
     }
   }
 }
 
 /// Writes a sighting as a JSON object.
-pub fn to_json(sighting: Sighting) -> json::Value {
-  json::Object([
-    ("room", json::String(sighting.room)),
-    ("minute", json::Int(sighting.minute)),
-    ("ghost", ghost_to_json(sighting.ghost)),
-    ("chill", json::Float(sighting.chill)),
-    ("witnesses", json::array(sighting.witnesses, json::String)),
-    ("note", json::nullable(sighting.note, json::String)),
+pub fn to_json(sighting: Sighting) -> json::Json {
+  json::object([
+    ("room", json::string(sighting.room)),
+    ("minute", json::int(sighting.minute)),
+    ("ghost", ghost_to_json(sighting.phantom)),
+    ("chill", json::float(sighting.chill)),
+    ("witnesses", json::array(sighting.witnesses, json::string)),
+    ("note", json::nullable(sighting.note, json::string)),
   ])
 }
 
 /// Reads a ghost written by `ghost_to_json`.
 pub fn ghost_decoder() -> decode::Decoder<Ghost> {
-  use kind <- decode::field("kind", decode::string())
+  use kind <- decode::then(decode::at(["kind"], decode::string()))
   case kind {
     "wailer" => decode::success(Wailer)
     "headless" => decode::success(Headless)
     "poltergeist" => {
-      use thrown <- decode::field("thrown", decode::int())
-      decode::success(Poltergeist { thrown })
+      decode::object1(fn(thrown) { Poltergeist { thrown } }, decode::field("thrown", decode::int()))
     }
     _ => decode::failure(Wailer, "Ghost")
   }
@@ -65,18 +64,24 @@ pub fn ghost_decoder() -> decode::Decoder<Ghost> {
 
 /// Reads a sighting, forgiving a missing witness list and a missing note.
 pub fn decoder() -> decode::Decoder<Sighting> {
-  use room <- decode::field("room", decode::string())
-  use minute <- decode::field("minute", decode::int())
-  use ghost <- decode::field("ghost", ghost_decoder())
-  use chill <- decode::field("chill", decode::float())
-  use witnesses <- decode::optional_field("witnesses", [], decode::list(decode::string()))
-  use note <- decode::optional_field("note", None, decode::optional(decode::string()))
-  decode::success(Sighting { room, minute, ghost, chill, witnesses, note })
+  let names = decode::list(decode::string())
+  let remark = decode::optional(decode::string())
+  decode::object6(
+    fn(room, minute, phantom, chill, witnesses, note) {
+      Sighting { room, minute, phantom, chill, witnesses, note }
+    },
+    decode::field("room", decode::string()),
+    decode::field("minute", decode::int()),
+    decode::field("ghost", ghost_decoder()),
+    decode::field("chill", decode::float()),
+    decode::optional_field("witnesses", [], names),
+    decode::optional_field("note", None, remark),
+  )
 }
 
 /// The sightings of a night's log, or the error as text.
 pub fn read_log(text: String) -> Result<List<Sighting>, String> {
-  let log = decode::field("sightings", decode::list(decoder()), decode::success)
+  let log = decode::at(["sightings"], decode::list(decoder()))
   result::map_error(json::parse(text, log), json::show)
 }
 

@@ -26,7 +26,7 @@ pub fn seconds(song: Song) -> Int {
 }
 
 /// Writes the song as JSON, with `"type": "song"` first.
-pub fn to_json(song: Song) -> json::Value {
+pub fn to_json(song: Song) -> json::Json {
   todo as "type, title, artist, seconds"
 }
 

@@ -44,6 +44,15 @@ export const shout = (word) => word.toUpperCase();
 
 Callers see an ordinary function. Nothing at a call says which target runs it.
 
+JavaScript can do anything that the page can do, so a package with a foreign function has to say
+so. It declares the capability `foreign` in its `cheby.toml`, or it does not compile:
+
+```toml
+name = "kestrel_point"
+version = "0.1.0"
+capabilities = ["foreign"]
+```
+
 ## Values across the border
 
 The simple types cross as plain JavaScript values:
@@ -223,7 +232,8 @@ either, to run on one target only.
 ## Summary
 
 - `@external(js, "./file.mjs", "export")` binds a function to a JavaScript
-  export. Its body runs on native, and both must agree.
+  export. Its body runs on native, and both must agree. The package declares the capability
+  `foreign`.
 - `Int`, `Float`, `Bool` and `String` cross as plain values, and `Nil` as
   `undefined`. `List`, `Option` and `Result` go through the helpers of
   `cheby:ffi`, and a `Float` in a generic position through `floatNew` and

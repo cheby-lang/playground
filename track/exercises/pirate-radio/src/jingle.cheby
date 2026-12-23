@@ -24,7 +24,7 @@ pub fn seconds(_jingle: Jingle) -> Int {
 }
 
 /// Writes the jingle as JSON, with `"type": "jingle"` first.
-pub fn to_json(jingle: Jingle) -> json::Value {
+pub fn to_json(jingle: Jingle) -> json::Json {
   todo as "type, text"
 }
 

@@ -84,7 +84,8 @@ test "4. each lamp's wick" {
 }
 
 test "4. a lamp that is not in the list is a bug" {
-  assert panic_line(fn() { lighthouse::wick_length("disco") }) == Some("no lamp called disco")
+  assert panic_line(fn() { lighthouse::wick_length("disco") }) ==
+    Some("precondition failed: no lamp called disco")
 }
 
 test "5. the time starts the entry" {

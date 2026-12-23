@@ -24,12 +24,11 @@ pub fn seconds(_jingle: Jingle) -> Int {
 }
 
 /// Writes the jingle as JSON, with `"type": "jingle"` first.
-pub fn to_json(jingle: Jingle) -> json::Value {
-  json::Object([("type", json::String("jingle")), ("text", json::String(jingle.text))])
+pub fn to_json(jingle: Jingle) -> json::Json {
+  json::object([("type", json::string("jingle")), ("text", json::string(jingle.text))])
 }
 
 /// Reads a jingle written by `to_json`.
 pub fn decoder() -> decode::Decoder<Jingle> {
-  use text <- decode::field("text", decode::string())
-  decode::success(Jingle { text })
+  decode::object1(fn(text) { Jingle { text } }, decode::field("text", decode::string()))
 }

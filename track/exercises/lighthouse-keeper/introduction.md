@@ -138,7 +138,8 @@ A failing `let assert` reports the value that did not match:
 ## `expect`
 
 `option::expect` and `result::expect` take the value out of a `Some` or an `Ok`, and panic
-with your message otherwise. They read well at the end of a pipeline:
+with your message otherwise, after the words `precondition failed:`. They read well at the end
+of a pipeline:
 
 ```cheby
 import std::list

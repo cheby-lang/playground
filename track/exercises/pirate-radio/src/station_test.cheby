@@ -24,13 +24,12 @@ pub fn seconds(_advert: Advert) -> Int {
   30
 }
 
-pub fn to_json(advert: Advert) -> json::Value {
-  json::Object([("type", json::String("advert")), ("sponsor", json::String(advert.sponsor))])
+pub fn to_json(advert: Advert) -> json::Json {
+  json::object([("type", json::string("advert")), ("sponsor", json::string(advert.sponsor))])
 }
 
 fn advert_decoder() -> decode::Decoder<Advert> {
-  use sponsor <- decode::field("sponsor", decode::string())
-  decode::success(Advert { sponsor })
+  decode::object1(fn(sponsor) { Advert { sponsor } }, decode::field("sponsor", decode::string()))
 }
 
 fn tonight() -> String {

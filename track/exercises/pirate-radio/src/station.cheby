@@ -6,7 +6,7 @@ import std::json::decode
 /// A segment of the programme.
 pub interface Segment: Show + json::ToJson {
   /// How many seconds the segment lasts.
-  fn seconds(Self) -> Int
+  fn seconds(segment: Self) -> Int
 }
 
 /// A kind of segment that the station can read: the name in `"type"`, and its decoder.
