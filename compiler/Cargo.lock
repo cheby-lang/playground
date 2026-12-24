@@ -166,6 +166,7 @@ dependencies = [
  "cheby_syntax",
  "cheby_types",
  "libc",
+ "miniz_oxide",
  "pulldown-cmark",
  "rayon",
  "rustc-hash",
