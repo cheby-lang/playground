@@ -14,7 +14,7 @@ import pirate_radio::weather
 /// A segment of the programme.
 pub interface Segment: Show + json::ToJson {
   /// How many seconds the segment lasts.
-  fn seconds(Self) -> Int
+  fn seconds(segment: Self) -> Int
 }
 
 /// A kind of segment that the station can read: the name in `"type"`, and its decoder.
@@ -39,7 +39,7 @@ pub fn standard_plugins() -> List<Plugin> {
 
 /// Reads one segment with the plugin of its `"type"`.
 pub fn segment_decoder(plugins: List<Plugin>) -> decode::Decoder<dyn Segment> {
-  use kind <- decode::field("type", decode::string())
+  use kind <- decode::then(decode::at(["type"], decode::string()))
   case list::find(plugins, fn(known) { known.kind == kind }) {
     Some(found) => found.decoder
     None => {

@@ -8,8 +8,8 @@
   segment with `{s}`.
 - `plugin` has a bound, `S: Segment`, so a value of type `S` can become a `dyn Segment`.
   `decode::map(decoder, fn(s) -> dyn Segment { s })` converts every value a decoder gives.
-- `segment_decoder` reads `"type"` with `use kind <- decode::field(…)`, then looks the plugin
-  up with `list::find`. `decode::failure` needs a placeholder segment: any `dyn Segment` will
+- `segment_decoder` reads `"type"` with `use kind <- decode::then(decode::at(["type"], …))`,
+  then looks the plugin up with `list::find`. `decode::failure` needs a placeholder segment: any `dyn Segment` will
   do, such as an empty jingle.
 - `json::list` writes a list of anything that satisfies `json::ToJson`, and `dyn Segment`
   does, since `Segment` embeds it.

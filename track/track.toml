@@ -18,8 +18,8 @@ exercises = ["snow-gauge", "dragon-hoard", "birdwatchers", "sign-painter", "tale
 
 [[section]]
 title = "Errors, numbers, formats and interfaces"
-blurb = "When to panic, integers of every width, big numbers, bytes and their encodings, JSON, interfaces and handles."
-exercises = ["lighthouse-keeper", "pocket-pet", "bank-of-forever", "pigeon-post", "haunted-manor", "clockwork-circus", "patient-typewriter", "seed-library", "abyss-probe", "starship-registry", "pirate-radio"]
+blurb = "When to panic, contracts, types with a condition, integers of every width, big numbers, bytes and their encodings, JSON, interfaces and handles."
+exercises = ["lighthouse-keeper", "fogholm-ferry", "lantern-parade", "pocket-pet", "bank-of-forever", "pigeon-post", "haunted-manor", "clockwork-circus", "patient-typewriter", "seed-library", "abyss-probe", "starship-registry", "pirate-radio"]
 
 [[section]]
 title = "Concurrency, time and randomness"
@@ -28,5 +28,5 @@ exercises = ["sky-survey", "sushi-belt", "switchboard", "museum-guide", "orbital
 
 [[section]]
 title = "Programs, tests and JavaScript"
-blurb = "Modules, tests, documentation examples, property tests, state machines and code that calls JavaScript."
-exercises = ["lunar-greenhouse", "kettle-hill-railway", "apothecary-handbook", "starlight-arcade", "opera-cloakroom", "mirador-observatory", "moon-hotel", "clockwork-calculator"]
+blurb = "Modules, capabilities, tests, documentation examples, property tests, state machines and code that calls JavaScript."
+exercises = ["lunar-greenhouse", "customs-house", "kettle-hill-railway", "apothecary-handbook", "starlight-arcade", "opera-cloakroom", "mirador-observatory", "moon-hotel", "clockwork-calculator"]

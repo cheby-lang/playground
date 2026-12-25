@@ -2,12 +2,12 @@
 // while it reads, and places in the sources, such as `src/main.cheby:3:7`,
 // as links that open the module at that place.
 
-const PLACE = /(src\/[\w/]+\.(?:cheby|mjs)):(\d+)(?::(\d+))?/g;
+const PLACE = /((?:src\/[\w/]+\.(?:cheby|mjs))|cheby\.toml):(\d+)(?::(\d+))?/g;
 
 export class Terminal {
   /**
    * `root` is the panel's element. `onPlace(file, line, column)` opens a
-   * place, with the file's name under src/ and 1-based numbers.
+   * place, with the file's name under src/, or cheby.toml, and 1-based numbers.
    */
   constructor(root, onPlace) {
     this.root = root;
@@ -56,7 +56,8 @@ export class Terminal {
       const link = document.createElement("a");
       link.href = "#";
       link.textContent = m[0];
-      const [file, line, column] = [m[1].slice(4), Number(m[2]), Number(m[3] ?? 1)];
+      const file = m[1].replace(/^src\//, "");
+      const [line, column] = [Number(m[2]), Number(m[3] ?? 1)];
       link.onclick = (e) => {
         e.preventDefault();
         this.onPlace(file, line, column);
@@ -67,6 +68,19 @@ export class Terminal {
     span.append(text.slice(at));
     this.out.append(span);
     if (stick) this.out.scrollTop = this.out.scrollHeight;
+  }
+
+  /** Appends a button that says `label` and does `run` once. */
+  action(label, run) {
+    const button = document.createElement("button");
+    button.className = "action";
+    button.textContent = label;
+    button.onclick = () => {
+      button.disabled = true;
+      run();
+    };
+    this.out.append(button, "\n");
+    this.out.scrollTop = this.out.scrollHeight;
   }
 
   /** Shows the input line, which hands each line to `onLine`, or hides it with null. */

@@ -7,9 +7,9 @@ import clockwork_circus::span
 /// An act in the ring. It embeds `Show`, so every act can be interpolated.
 pub interface Act: Show {
   /// How long the act takes.
-  fn length(Self) -> span::Span
+  fn length(act: Self) -> span::Span
   /// How exciting the act is, for ordering the bill.
-  fn thrill(Self) -> Int
+  fn thrill(act: Self) -> Int
 }
 
 /// The length of all of `acts` together.

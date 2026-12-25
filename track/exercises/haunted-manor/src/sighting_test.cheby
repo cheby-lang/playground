@@ -13,7 +13,7 @@ fn library() -> sighting::Sighting {
   sighting::Sighting {
     room: "library",
     minute: 12,
-    ghost: sighting::Wailer,
+    phantom: sighting::Wailer,
     chill: 2.5,
     witnesses: ["Ada", "Bo"],
     note: None,
@@ -24,7 +24,7 @@ fn kitchen() -> sighting::Sighting {
   sighting::Sighting {
     room: "kitchen",
     minute: 40,
-    ghost: sighting::Poltergeist { thrown: 3 },
+    phantom: sighting::Poltergeist { thrown: 3 },
     chill: -1.0,
     witnesses: [],
     note: Some("the teapot again"),
@@ -43,8 +43,8 @@ fn sightings() -> gen::Generator<sighting::Sighting> {
   let seen = gen::triple(ghosts(), gen::finite_float(), gen::list(gen::string()))
   let parts = gen::triple(place, seen, gen::option(gen::string()))
   gen::map(parts, fn(drawn) {
-    let ((room, minute), (ghost, chill, witnesses), note) = drawn
-    sighting::Sighting { room, minute, ghost, chill, witnesses, note }
+    let ((room, minute), (phantom, chill, witnesses), note) = drawn
+    sighting::Sighting { room, minute, phantom, chill, witnesses, note }
   })
 }
 
@@ -54,9 +54,9 @@ test "1. a wailer and a headless ghost" {
 }
 
 test "1. a poltergeist counts what it threw" {
-  let ghost = sighting::Poltergeist { thrown: 3 }
+  let phantom = sighting::Poltergeist { thrown: 3 }
   let expected = r#"{"kind":"poltergeist","thrown":3}"#
-  assert json::to_string(sighting::ghost_to_json(ghost)) == expected
+  assert json::to_string(sighting::ghost_to_json(phantom)) == expected
 }
 
 test "2. a sighting without a note" {
@@ -100,9 +100,9 @@ test "3. a poltergeist that forgot what it threw" {
 }
 
 test "3. every ghost reads back" {
-  use ghost <- property::for_all(ghosts())
-  let written = json::to_string(sighting::ghost_to_json(ghost))
-  assert json::parse(written, sighting::ghost_decoder()) == Ok(ghost)
+  use phantom <- property::for_all(ghosts())
+  let written = json::to_string(sighting::ghost_to_json(phantom))
+  assert json::parse(written, sighting::ghost_decoder()) == Ok(phantom)
 }
 
 test "4. a full sighting" {
@@ -116,7 +116,7 @@ test "4. missing witnesses and note, and a whole-number chill" {
   let expected = sighting::Sighting {
     room: "hall",
     minute: 5,
-    ghost: sighting::Headless,
+    phantom: sighting::Headless,
     chill: 3.0,
     witnesses: [],
     note: None,

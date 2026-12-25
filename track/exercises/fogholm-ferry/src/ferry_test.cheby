@@ -1,0 +1,112 @@
+//! Tests for the rule book of the ferry.
+
+import std::fiber
+import std::gen
+import std::list
+import std::property
+import std::string
+
+import fogholm_ferry::ferry
+
+/// The first line of the message of the panic that `f` raises, or `None` when `f` returns.
+fn panic_line<T>(f: fn() -> T) -> Option<String> {
+  case fiber::scope(fn(_) { f() }) {
+    Ok(_) => None
+    Err(failure) => list::first(string::lines(fiber::message(failure)))
+  }
+}
+
+test "1. cars and passengers pay" {
+  assert ferry::fare(2, 5) == 39
+  assert ferry::fare(0, 1) == 3
+  assert ferry::fare(0, 0) == 0
+}
+
+test "1. a negative number of cars is refused" {
+  let problem = Some("precondition failed: cars cannot be negative")
+  assert panic_line(fn() { ferry::fare(-2, 5) }) == problem
+  assert panic_line(fn() { ferry::fare(-1, -1) }) == problem
+}
+
+test "1. a negative number of passengers is refused" {
+  let problem = Some("precondition failed: passengers cannot be negative")
+  assert panic_line(fn() { ferry::fare(2, -1) }) == problem
+}
+
+test "2. an offer lowers the price" {
+  assert ferry::price(1, 0, fn(_) { 2 }) == 10
+  assert ferry::price(2, 4, fn(full) { full / 2 }) == 18
+  assert ferry::price(1, 0, fn(full) { full }) == 0
+}
+
+test "2. an offer never pays the passengers" {
+  let problem = Some("postcondition failed: the ferry never pays its passengers")
+  assert panic_line(fn() { ferry::price(1, 0, fn(_) { 20 }) }) == problem
+}
+
+test "2. an offer never costs extra" {
+  let problem = Some("postcondition failed: an offer never costs extra")
+  assert panic_line(fn() { ferry::price(1, 0, fn(_) { -5 }) }) == problem
+}
+
+test "3. what is left of the deck" {
+  assert ferry::free(ferry::Deck { length: 40, loaded: 15 }) == 25
+  assert ferry::free(ferry::Deck { length: 40, loaded: 40 }) == 0
+}
+
+test "3. no deck is overloaded" {
+  let problem = Some("invariant failed: the deck is overloaded")
+  assert panic_line(fn() { ferry::Deck { length: 40, loaded: 41 } }) == problem
+  assert panic_line(fn() { ferry::Deck { length: 40, loaded: -1 } }) == problem
+}
+
+test "3. an update is checked too" {
+  let deck = ferry::Deck { length: 40, loaded: 15 }
+  let problem = Some("invariant failed: the deck is overloaded")
+  assert panic_line(fn() { ferry::Deck { ..deck, length: 10 } }) == problem
+}
+
+test "4. a car fits when there is room" {
+  let deck = ferry::Deck { length: 10, loaded: 6 }
+  assert ferry::fits(deck, 4)
+  assert ferry::fits(deck, 1)
+  assert !ferry::fits(deck, 5)
+}
+
+test "4. a car has a length" {
+  let deck = ferry::Deck { length: 10, loaded: 6 }
+  assert !ferry::fits(deck, 0)
+  assert !ferry::fits(deck, -3)
+}
+
+test "4. a car drives on board" {
+  let deck = ferry::Deck { length: 10, loaded: 6 }
+  assert ferry::load(deck, 4) == ferry::Deck { length: 10, loaded: 10 }
+}
+
+test "4. a car that does not fit must not drive on board" {
+  let deck = ferry::Deck { length: 10, loaded: 6 }
+  let problem = Some("precondition failed: the car does not fit")
+  assert panic_line(fn() { ferry::load(deck, 5) }) == problem
+  assert panic_line(fn() { ferry::load(deck, -1) }) == problem
+}
+
+test "5. the queue drives on board in order" {
+  let deck = ferry::Deck { length: 10, loaded: 0 }
+  let expected = (ferry::Deck { length: 10, loaded: 10 }, [3])
+  assert ferry::load_all(deck, [4, 5, 3, 1]) == expected
+  assert ferry::load_all(deck, []) == (deck, [])
+}
+
+test "5. a full deck leaves every car on the quay" {
+  let deck = ferry::Deck { length: 10, loaded: 10 }
+  assert ferry::load_all(deck, [4, 5]) == (deck, [4, 5])
+}
+
+test "5. every car is on the deck or on the quay" {
+  let queues = gen::list(gen::int_between(1, 20))
+  use (length, queue) <- property::for_all(gen::pair(gen::int_between(0, 60), queues))
+  let (deck, left) = ferry::load_all(ferry::Deck { length, loaded: 0 }, queue)
+  assert ferry::free(deck) >= 0
+  assert length - ferry::free(deck) + list::sum(left, 0) == list::sum(queue, 0)
+}

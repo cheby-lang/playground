@@ -2,35 +2,37 @@
 
 JSON is the text format of the web: APIs answer in it, configuration files are written in
 it, and browsers speak it natively. `std::json` reads and writes it. This lesson shows the
-three things you do with JSON: build it, write it, and read it back into your own types.
+three things you do with JSON: write it, look inside a document that you do not know, and
+read it back into your own types.
 
-## A JSON value
+## Writing JSON
 
-`json::Value` holds any JSON document. Its variants are the kinds of JSON value:
+A `json::Json` is a finished piece of JSON. Small functions make one from a Cheby value, and
+`json::object` and `json::array` put pieces together:
 
-| JSON              | `json::Value`                                   |
-| ----------------- | ----------------------------------------------- |
-| `null`            | `json::Null`                                    |
-| `true`            | `json::Bool(True)`                              |
-| `42`              | `json::Int(42)`                                 |
-| `4.2`             | `json::Float(4.2)`                              |
-| `"boo"`           | `json::String("boo")`                           |
-| `[1, 2]`          | `json::Array([json::Int(1), json::Int(2)])`     |
-| `{"name": "Ada"}` | `json::Object([("name", json::String("Ada"))])` |
+| JSON             | Cheby                                           |
+| ---------------- | ----------------------------------------------- |
+| `null`           | `json::null()`                                  |
+| `true`           | `json::bool(True)`                              |
+| `42`             | `json::int(42)`                                 |
+| `4.2`            | `json::float(4.2)`                              |
+| `"boo"`          | `json::string("boo")`                           |
+| `[1,2]`          | `json::array([1, 2], json::int)`                |
+| `{"name":"Ada"}` | `json::object([("name", json::string("Ada"))])` |
 
 An object is a list of key and value pairs, in the order you give them, so the text that comes
-out is always the same. `json::to_string` writes a value as compact text, and
+out is always the same. `json::to_string` gives the text, with no spaces, and
 `json::to_pretty_string` indents it by two spaces:
 
 ```cheby
 import std::json
 
-test "writing a value" {
-  let cat = json::Object([
-    ("name", json::String("Biscuit")),
-    ("lives", json::Int(9)),
-    ("weight", json::Float(4.5)),
-    ("owner", json::Null),
+test "writing an object" {
+  let cat = json::object([
+    ("name", json::string("Biscuit")),
+    ("lives", json::int(9)),
+    ("weight", json::float(4.5)),
+    ("owner", json::null()),
   ])
   assert json::to_string(cat) == r#"{"name":"Biscuit","lives":9,"weight":4.5,"owner":null}"#
 }
@@ -40,14 +42,10 @@ The expected text is a **raw string**, `r#"…"#`. In a raw string, `"` and `{` 
 characters, and there is no interpolation, so JSON can be written as it is. In an ordinary
 string you would have to write `\"` for every quote and `\{` for every brace.
 
-`json::Int` and `json::Float` stay apart: `1` reads back as an `Int` and `1.0` as a
-`Float`. A JSON number beyond ±(2^53 - 1), the limits of an `Int` on every target, is read
-as a `Float`.
-
 ## Encoding your own types
 
-To write your own data as JSON, give its type an encoding function that builds a
-`json::Value`. By convention it is called `to_json`:
+To write your own data as JSON, give its type an encoding function that returns a
+`json::Json`. By convention it is called `to_json`:
 
 ```cheby
 import std::json
@@ -60,12 +58,12 @@ pub type Cat {
 }
 
 /// Writes a cat as a JSON object.
-pub fn to_json(cat: Cat) -> json::Value {
-  json::Object([
-    ("name", json::String(cat.name)),
-    ("lives", json::Int(cat.lives)),
-    ("owner", json::nullable(cat.owner, json::String)),
-    ("toys", json::array(cat.toys, json::String)),
+pub fn to_json(cat: Cat) -> json::Json {
+  json::object([
+    ("name", json::string(cat.name)),
+    ("lives", json::int(cat.lives)),
+    ("owner", json::nullable(cat.owner, json::string)),
+    ("toys", json::array(cat.toys, json::string)),
   ])
 }
 
@@ -78,19 +76,29 @@ test "a cat as JSON" {
 
 - `json::nullable(option, encode)` writes `null` for `None`, and the encoded value for a
   `Some`.
-- `json::array(items, encode)` writes a list, encoding each element.
-- The variant constructors are functions too, so `json::String` can be passed as `encode`.
+- `json::array(items, encode)` writes a list, encoding each element with `encode`, which can
+  be a function of `std::json` or one of yours.
 
 There is a bonus to the name `to_json`. `std::json` declares an interface, `json::ToJson`,
-which any type with a `pub fn to_json(Self) -> json::Value` in its module satisfies. Then
-`json::list(cats)` encodes a whole list without being told how. The lesson on interfaces
-explains how that works. One consequence: a module can have only one function called
-`to_json`, so the encoders of other types in the same module need other names.
+which any type satisfies whose module has a `pub` function `to_json` from the type to
+`json::Json`. Then `json::list(cats)` encodes a whole list without being told how. The lesson
+on interfaces explains how that works. One consequence: a module can have only one function
+called `to_json`, so the encoders of other types in the same module need other names.
 
 ## Reading text
 
-`json::parse_value` reads any JSON text into a `json::Value`, and you can take it apart with
-`case`, like any other variant:
+`json::parse_value` reads any JSON text into a `json::Value`, which holds a document of any
+shape. It is a variant type, and you can take it apart with `case`, like any other:
+
+| JSON              | `json::Value`                                   |
+| ----------------- | ----------------------------------------------- |
+| `null`            | `json::Null`                                    |
+| `true`            | `json::Bool(True)`                              |
+| `42`              | `json::Int(42)`                                 |
+| `4.2`             | `json::Float(4.2)`                              |
+| `"boo"`           | `json::String("boo")`                           |
+| `[1, 2]`          | `json::Array([json::Int(1), json::Int(2)])`     |
+| `{"name": "Ada"}` | `json::Object([("name", json::String("Ada"))])` |
 
 ```cheby
 import std::json
@@ -111,6 +119,12 @@ test "counting keys" {
   assert key_count(r#"{oops"#) == 0
 }
 ```
+
+`json::Int` and `json::Float` stay apart: `1` is read as an `Int` and `1.0` as a `Float`. A
+number beyond ±(2^53 - 1), the limits of an `Int` on every target, is read as a `Float`.
+
+Mind the capitals: `json::int(9)` writes JSON, and `json::Int(9)` is a part of a document that
+was read.
 
 That is fine for exploring a document of unknown shape. But usually you know the shape, and
 you want your own types back, with every mistake in the text reported. That is the job of
@@ -136,10 +150,10 @@ test "simple decoders" {
 }
 ```
 
-An object is read one field at a time with `decode::field`. Its last argument is a function
-that receives the field's value and returns the decoder for the rest. So you write the call
-with `use`, and the lines after it can use the value. `decode::success` ends the chain with
-the finished value:
+An object is read with `decode::object1` to `decode::object8`, named after the number of fields.
+The first argument is a function that builds your value, and each argument after it is a
+`decode::field`, a key with the decoder of its value. The function gets the values in the order
+of the fields:
 
 ```cheby
 import std::json
@@ -154,11 +168,13 @@ pub type Cat {
 
 /// Reads a cat. `owner` may be `null` or missing, and `toys` may be missing.
 pub fn decoder() -> decode::Decoder<Cat> {
-  use name <- decode::field("name", decode::string())
-  use lives <- decode::field("lives", decode::int())
-  use owner <- decode::optional_field("owner", None, decode::optional(decode::string()))
-  use toys <- decode::optional_field("toys", [], decode::list(decode::string()))
-  decode::success(Cat { name, lives, owner, toys })
+  decode::object4(
+    fn(name, lives, owner, toys) { Cat { name, lives, owner, toys } },
+    decode::field("name", decode::string()),
+    decode::field("lives", decode::int()),
+    decode::optional_field("owner", None, decode::optional(decode::string())),
+    decode::optional_field("toys", [], decode::list(decode::string())),
+  )
 }
 
 test "a cat from JSON" {
@@ -168,8 +184,13 @@ test "a cat from JSON" {
 }
 ```
 
+The keys may stand in the text in any order, and a key that no field names is skipped.
+
 `decode::optional_field(name, default, d)` gives `default` when the key is missing. Combined
 with `decode::optional`, it accepts a missing key and a `null` alike.
+
+When you need only one key, `decode::at(["name"], d)` reads it and leaves the rest alone. The
+list is a path, so `decode::at(["owner", "name"], d)` reaches into an object in an object.
 
 ## When the text is wrong
 
@@ -185,7 +206,7 @@ import std::json::decode
 
 test "decode errors have paths" {
   let text = r#"[{"lives": 9}, {"lives": "nine"}]"#
-  let lives = decode::list(decode::field("lives", decode::int(), decode::success))
+  let lives = decode::list(decode::at(["lives"], decode::int()))
   let problem = decode::Error { expected: "Int", found: "String", path: ["1", "lives"] }
   assert json::parse(text, lives) == Err(json::Decode([problem]))
   let assert Err(error) = json::parse(text, lives)
@@ -200,7 +221,9 @@ test "decode errors have paths" {
 
 A variant with several shapes is usually written in JSON as an object with a tag, such as
 `{"kind": "circle", "radius": 2.0}`. Decode the tag first, then choose the decoder for the
-rest with a `case`. `decode::failure(placeholder, expected)` reports a tag you do not know:
+rest. `decode::then(d, next)` runs `d` and gives its result to `next`, which returns the decoder
+to use on the same value. Written with `use`, the lines after it are `next`.
+`decode::failure(placeholder, expected)` reports a tag you do not know:
 
 ```cheby
 import std::json
@@ -209,14 +232,16 @@ import std::json::decode
 pub type Shape {
   Circle(Float),
   Square(Float),
+  Dot,
 }
 
 pub fn shape_decoder() -> decode::Decoder<Shape> {
-  use kind <- decode::field("kind", decode::string())
+  use kind <- decode::then(decode::at(["kind"], decode::string()))
   case kind {
-    "circle" => decode::field("radius", decode::float(), fn(r) { decode::success(Circle(r)) })
-    "square" => decode::field("side", decode::float(), fn(s) { decode::success(Square(s)) })
-    _ => decode::failure(Circle(0.0), "Shape")
+    "circle" => decode::object1(Circle, decode::field("radius", decode::float()))
+    "square" => decode::object1(Square, decode::field("side", decode::float()))
+    "dot" => decode::success(Dot)
+    _ => decode::failure(Dot, "Shape")
   }
 }
 
@@ -228,23 +253,28 @@ test "a tagged object" {
 }
 ```
 
+`decode::success(value)` reads nothing and gives `value`, which is all that a `Dot` needs. A
+constructor such as `Circle` is a function, so it can build the value by itself.
+
 The placeholder is never returned as a result. It only lets decoding carry on, so that later
 problems are reported too.
 
-`decode::then(d, next)` does the same as `field` for the whole value rather than one key,
-`decode::map(d, f)` changes what a decoder gives, and `decode::one_of` tries several
-decoders in turn. `cheby doc std::json::decode` lists them all.
+`decode::map(d, f)` changes what a decoder gives, and `decode::one_of` tries several decoders in
+turn. `cheby doc std::json::decode` lists them all.
 
 ## Summary
 
-- `json::Value` holds any JSON document. Build it with its variants, write it with
-  `json::to_string` or `json::to_pretty_string`, and read it with `json::parse_value`.
+- `json::object`, `json::array`, `json::string` and the rest write a `json::Json`, and
+  `json::to_string` or `json::to_pretty_string` gives its text.
 - Raw strings, `r#"…"#`, hold JSON text without escapes or interpolation.
-- An encoding function, by convention `to_json`, turns your type into a `json::Value`, with
+- An encoding function, by convention `to_json`, writes your type as `json::Json`, with
   helpers such as `json::nullable` and `json::array`.
-- A `decode::Decoder<T>` turns JSON into a `T`. Chain `decode::field` with `use`, and end
-  with `decode::success`.
+- `json::parse_value` reads a document of any shape into a `json::Value`, which you take apart
+  with `case`.
+- A `decode::Decoder<T>` turns JSON into a `T`. `decode::object1` to `decode::object8` read an
+  object from its fields.
 - `decode::optional_field` and `decode::optional` handle missing keys and `null`.
 - `json::parse` reports every mismatch with its path, and `json::show` writes the error
   for a person.
-- A tagged object is decoded by reading the tag and choosing a decoder in a `case`.
+- A tagged object is decoded by reading the tag with `decode::then` and choosing a decoder in
+  a `case`.

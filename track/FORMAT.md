@@ -24,16 +24,18 @@ track/exercises/<slug>/
   introduction.md          concept exercises only: the lesson
   instructions.md          the task
   hints.md                 hints, one `## Task N` section per task (practice: `## General`)
-  cheby.toml               name = the slug with _ for -, version = "0.1.0"
+  cheby.toml               name = the slug with _ for -, version = "0.1.0", and
+                           capabilities, which most exercises leave empty
   src/<module>.cheby       the stub that the learner edits
   src/<module>_test.cheby  the tests, which the learner reads but does not edit
   .meta/example/src/<module>.cheby   a solution that passes every test
 ```
 
 An exercise may have more than one file to edit, such as a module lesson with
-two modules or a foreign JavaScript file `src/<name>.mjs`. List them all in
-`exercise.toml`, and put each one's solution under `.meta/example/` at the
-same path.
+two modules, a foreign JavaScript file `src/<name>.mjs`, or `cheby.toml` in an
+exercise about capabilities. List them all in `exercise.toml`, and put each
+one's solution under `.meta/example/` at the same path. The page shows
+`cheby.toml` when the learner edits it or when it declares a capability.
 
 `exercise.toml`:
 
@@ -78,14 +80,18 @@ tests = ["src/lasagna_test.cheby"]
   values, and check edge cases.
 - **No files, network or processes.** A browser has none, so no exercise may
   need `std::file`, `std::http`, `std::net` or `std::process`, or read
-  standard input.
+  standard input. Of the capabilities, an exercise's solution can declare
+  `env` and `foreign`.
 - **No runnable doc examples in stubs or examples**, unless the exercise is
   about them: `cheby test` runs every `cheby` block of a doc comment.
   Tag other blocks `text`.
 - **Valid, formatted Cheby.** Every `.cheby` file is in the form that
   `cheby fmt` gives (run `cheby fmt` in the package), starts with a `//!`
   comment, and documents each `pub` item with `///`. Every `cheby` block
-  in the Markdown files is valid code: check it in a probe file.
+  in the Markdown files that starts with an item is a module of its own that
+  compiles and whose tests pass. One that starts with a statement is a
+  fragment, of which only the form is checked. `track/verify.mjs` does both. A `js` block that starts with a
+  comment such as `// src/lamp.mjs` is the foreign file of the block before it.
 - **Markdown.** Plain, short sentences. Second person ("you"). Code in
   backticks. Tables are aligned as Prettier aligns them. The lesson ends with a
   short summary of what was new.

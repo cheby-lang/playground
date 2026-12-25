@@ -3,14 +3,14 @@
 [Cheby](https://github.com/cheby-lang/cheby) in the browser, with no server, at
 <https://cheby-lang.github.io/playground/>:
 
-- **Learn**: a track of 61 exercises, in the manner of Exercism, from the first
+- **Learn**: a track of 64 exercises, in the manner of Exercism, from the first
   function to fibers, property tests and JavaScript interop. Each concept
   exercise starts with a lesson. Its tests run in the page, and your code and
   progress stay in your browser.
-- **Playground**: a package of several modules with highlighting, hover,
-  completion, go to definition, format on Ctrl+S (⌘S on a Mac), interactive
-  standard input, share links, and views of the JS and the MIR that the
-  compiler makes.
+- **Playground**: a package of several modules and its `cheby.toml`, with
+  highlighting, hover, completion, go to definition, format on Ctrl+S (⌘S on a
+  Mac), interactive standard input, share links, and views of the JS and the
+  MIR that the compiler makes.
 - **Docs**: the documentation of the standard library.
 
 The compiler, the formatter and the language server run as WebAssembly in a
@@ -36,6 +36,24 @@ worker (D-2447 to D-2463 in cheby's decision log, and its ADR-0101).
 - `spike/`: scripts that run the module in Node, for measuring. `node.mjs`
   checks, builds and runs a package, `lsp.mjs` opens one in the language
   server, and `test.mjs` runs a package's tests.
+
+## Capabilities
+
+A package on the page is checked as `cheby check` checks one: what it reaches
+outside itself, its `cheby.toml` declares (D-3010).
+
+- A new package declares nothing, and `io::println` needs nothing. An example
+  or an exercise comes with its own `cheby.toml`.
+- When a program needs a capability that is not declared, the error in the
+  Output tab has a button that writes the line into `cheby.toml` (D-3011).
+- A browser gives a program `env` and `foreign`, and of `net-connect` the
+  requests of `std::http` to servers that let the page ask them. It has no
+  files, no listening sockets and no processes. A program that declares
+  `file-read`, `file-write`, `net-listen` or `process` is built all the same,
+  a note says what is missing before it runs, and the calls give an error for
+  which `io::is_unsupported` is `True` (D-3012).
+- A program saved or shared before the page had a `cheby.toml` gets one that
+  declares what it uses.
 
 ## Build and serve
 
@@ -65,8 +83,28 @@ npx playwright install chromium
 npm test   # the built site in Chromium
 ```
 
+## Move the pins
+
+`cheby/` is pinned at a pushed commit of cheby, and `tree-sitter-cheby/` at
+the commit that cheby's `tests/tree-sitter-cheby.rev` names.
+
+```sh
+git -C cheby fetch origin
+git -C cheby checkout <commit>
+git -C tree-sitter-cheby fetch origin
+git -C tree-sitter-cheby checkout "$(cat cheby/tests/tree-sitter-cheby.rev)"
+cargo update --manifest-path compiler/Cargo.toml --workspace   # brings Cargo.lock up to date
+git add cheby tree-sitter-cheby compiler/Cargo.lock
+```
+
+`rust-toolchain.toml` has the channel of cheby's. Then build the site and run
+the tests above. In cheby, `cargo xtask check-playground` type-checks
+`compiler/` against a checkout of cheby before the pin moves (D-3013).
+
 ## Limits
 
+- `cheby verify` is not here, since it needs the Z3 solver: run it on your
+  computer. The page checks contracts and refined aliases as the program runs.
 - The page offers the 30 examples that need no file, network or process.
 - The compiler's worker restarts when a check or a build takes longer than
   30 s, or when you press Stop during one. A program is stopped when it runs

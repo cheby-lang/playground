@@ -17,7 +17,7 @@ pub type Ghost {
 pub type Sighting {
   room: String,
   minute: Int,
-  ghost: Ghost,
+  phantom: Ghost,
   /// How far the temperature dropped, in degrees.
   chill: Float,
   witnesses: List<String>,
@@ -25,12 +25,12 @@ pub type Sighting {
 }
 
 /// Writes a ghost as an object with a `"kind"` key.
-pub fn ghost_to_json(ghost: Ghost) -> json::Value {
-  todo as "a json::Object with the kind, and the thrown objects of a poltergeist"
+pub fn ghost_to_json(phantom: Ghost) -> json::Json {
+  todo as "a json::object with the kind, and the thrown objects of a poltergeist"
 }
 
 /// Writes a sighting as a JSON object.
-pub fn to_json(sighting: Sighting) -> json::Value {
+pub fn to_json(sighting: Sighting) -> json::Json {
   todo as "one pair per field, in order"
 }
 
@@ -41,7 +41,7 @@ pub fn ghost_decoder() -> decode::Decoder<Ghost> {
 
 /// Reads a sighting, forgiving a missing witness list and a missing note.
 pub fn decoder() -> decode::Decoder<Sighting> {
-  todo as "one decode::field per key, then decode::success"
+  todo as "decode::object6, with one field per key"
 }
 
 /// The sightings of a night's log, or the error as text.

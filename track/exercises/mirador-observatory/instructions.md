@@ -9,7 +9,8 @@ keep working exactly as before.
 
 You edit two files: `src/sky.cheby`, the console, and `src/sky.mjs`, its
 JavaScript side. Every function needs a body for the dome and an export for the
-dashboard, and from task 2 on both must give the same results. The Test button
+dashboard, and from task 2 on both must give the same results. The package already declares
+`foreign`, as you can see in its `cheby.toml`. The Test button
 runs the dashboard's side.
 
 ## 1. Which computer?

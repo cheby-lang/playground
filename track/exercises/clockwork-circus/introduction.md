@@ -12,7 +12,7 @@ satisfy it. The prelude has one you have used all along:
 
 ```text
 pub interface Show {
-  fn show(Self) -> String
+  fn show(value: Self) -> String
 }
 ```
 
@@ -60,15 +60,15 @@ Three rules decide whether a function counts:
 
 `std::ops` declares the interfaces behind the operators:
 
-| Interface | Function                          | Operators                            |
-| --------- | --------------------------------- | ------------------------------------ |
-| `Add`     | `fn add(Self, Self) -> Self`      | `a + b`                              |
-| `Sub`     | `fn sub(Self, Self) -> Self`      | `a - b`                              |
-| `Mul`     | `fn mul(Self, Self) -> Self`      | `a * b`                              |
-| `Div`     | `fn div(Self, Self) -> Self`      | `a / b`                              |
-| `Rem`     | `fn rem(Self, Self) -> Self`      | `a % b`                              |
-| `Neg`     | `fn neg(Self) -> Self`            | `-a`                                 |
-| `Compare` | `fn compare(Self, Self) -> Order` | `a < b`, `a <= b`, `a > b`, `a >= b` |
+| Interface | Function                                | Operators                            |
+| --------- | --------------------------------------- | ------------------------------------ |
+| `Add`     | `fn add(a: Self, b: Self) -> Self`      | `a + b`                              |
+| `Sub`     | `fn sub(a: Self, b: Self) -> Self`      | `a - b`                              |
+| `Mul`     | `fn mul(a: Self, b: Self) -> Self`      | `a * b`                              |
+| `Div`     | `fn div(a: Self, b: Self) -> Self`      | `a / b`                              |
+| `Rem`     | `fn rem(a: Self, b: Self) -> Self`      | `a % b`                              |
+| `Neg`     | `fn neg(a: Self) -> Self`               | `-a`                                 |
+| `Compare` | `fn compare(a: Self, b: Self) -> Order` | `a < b`, `a <= b`, `a > b`, `a >= b` |
 
 Give your type `add` and `compare`, and `+`, `<`, `list::sum`, `list::sort` and `list::max`
 all work on it:
@@ -107,12 +107,13 @@ always compares values field by field and cannot be changed.
 
 ## Declaring your own
 
-An interface declaration lists signatures without bodies and without parameter names:
+An interface declaration lists signatures without bodies. The names of the parameters say what
+each one is for, and the function that satisfies the interface may use other names:
 
 ```cheby
 pub interface Pet {
-  fn name(Self) -> String
-  fn legs(Self) -> Int
+  fn name(pet: Self) -> String
+  fn legs(pet: Self) -> Int
 }
 ```
 

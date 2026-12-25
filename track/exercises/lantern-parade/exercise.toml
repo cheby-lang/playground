@@ -1,0 +1,9 @@
+slug = "lantern-parade"
+title = "Lantern Parade"
+kind = "concept"
+blurb = "Light the midwinter parade with numbers that know their own limits: aliases with a condition."
+concepts = ["refined-aliases"]
+prerequisites = ["contracts", "type-aliases", "generics", "result", "lists"]
+difficulty = 3
+editable = ["src/lanterns.cheby"]
+tests = ["src/lanterns_test.cheby"]

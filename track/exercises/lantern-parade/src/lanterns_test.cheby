@@ -1,0 +1,97 @@
+//! Tests for the lanterns of the parade.
+
+import std::fiber
+import std::gen
+import std::list
+import std::property
+import std::string
+
+import lantern_parade::lanterns
+
+/// The message of the panic that `f` raises, by its lines, or `[]` when `f` returns.
+fn panic_lines<T>(f: fn() -> T) -> List<String> {
+  case fiber::scope(fn(_) { f() }) {
+    Ok(_) => []
+    Err(failure) => list::map(string::lines(fiber::message(failure)), string::trim)
+  }
+}
+
+/// The first line of `panic_lines`.
+fn panic_line<T>(f: fn() -> T) -> Option<String> {
+  list::first(panic_lines(f))
+}
+
+test "1. a word for each brightness" {
+  assert lanterns::describe(0) == "off"
+  assert lanterns::describe(1) == "dim"
+  assert lanterns::describe(49) == "dim"
+  assert lanterns::describe(50) == "bright"
+  assert lanterns::describe(100) == "bright"
+}
+
+test "1. no lantern shines at 1000" {
+  let problem = Some("precondition failed: a brightness is from 0 to 100")
+  assert panic_line(fn() { lanterns::describe(1000) }) == problem
+  assert panic_line(fn() { lanterns::describe(101) }) == problem
+  assert panic_line(fn() { lanterns::describe(-1) }) == problem
+}
+
+test "2. brighter and dimmer" {
+  assert lanterns::brighten(20, 30) == 50
+  assert lanterns::brighten(20, -5) == 15
+}
+
+test "2. a lantern stops at both ends" {
+  assert lanterns::brighten(90, 30) == 100
+  assert lanterns::brighten(10, -30) == 0
+}
+
+test "2. the result is always a brightness" {
+  use (level, by) <- property::for_all(gen::pair(gen::int_between(0, 100), gen::int()))
+  let brighter = lanterns::brighten(level, by % 1000)
+  assert brighter >= 0 && brighter <= 100
+}
+
+test "3. no lantern is built with a wrong brightness" {
+  let problem = Some("invariant failed: a brightness is from 0 to 100")
+  assert panic_line(fn() { lanterns::Lantern { carrier: "Oskar", brightness: 1000 } }) == problem
+  assert panic_line(fn() { lanterns::Lantern { carrier: "Oskar", brightness: -1 } }) == problem
+}
+
+test "3. a lantern shines brighter" {
+  let lantern = lanterns::Lantern { carrier: "Oskar", brightness: 60 }
+  let brighter = lanterns::Lantern { carrier: "Oskar", brightness: 85 }
+  assert lanterns::shine(lantern, 25) == brighter
+  assert lanterns::shine(lantern, 1000) == lanterns::Lantern { ..lantern, brightness: 100 }
+}
+
+test "4. the average of a row" {
+  assert lanterns::average([20, 60, 70]) == 50
+  assert lanterns::average([7]) == 7
+  assert lanterns::average([0, 1]) == 0
+}
+
+test "4. a row has a lantern" {
+  let problem = Some("precondition failed: a row has a lantern")
+  assert panic_line(fn() { lanterns::average([]) }) == problem
+}
+
+test "4. a wrong brightness in a row is named" {
+  assert panic_lines(fn() { lanterns::average([20, 60, 101]) }) == [
+    "precondition failed: a brightness is from 0 to 100",
+    "value: element 2 of row",
+  ]
+}
+
+test "5. a form that fits" {
+  assert lanterns::read_brightness("0") == Ok(0)
+  assert lanterns::read_brightness("40") == Ok(40)
+  assert lanterns::read_brightness("100") == Ok(100)
+}
+
+test "5. a form that does not fit is no bug" {
+  assert lanterns::read_brightness("1000") == Err("no such brightness: 1000")
+  assert lanterns::read_brightness("-1") == Err("no such brightness: -1")
+  assert lanterns::read_brightness("very") == Err("no such brightness: very")
+  assert lanterns::read_brightness("") == Err("no such brightness: ")
+}

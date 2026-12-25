@@ -1,0 +1,55 @@
+//! The rule book of the ferry *Patience*, which sails to Fogholm.
+
+import std::list
+
+/// The car deck, in whole metres.
+pub type Deck {
+  length: Int,
+  loaded: Int,
+}
+  invariant deck => deck.loaded >= 0 && deck.loaded <= deck.length as "the deck is overloaded"
+
+/// The crowns for a crossing with `cars` cars and `passengers` passengers.
+pub fn fare(cars: Int, passengers: Int) -> Int
+  requires cars >= 0 as "cars cannot be negative"
+  requires passengers >= 0 as "passengers cannot be negative"
+{
+  cars * 12 + passengers * 3
+}
+
+/// The crowns to pay once `offer`, which gets the full fare, says what to take off.
+pub fn price(cars: Int, passengers: Int, offer: fn(Int) -> Int) -> Int
+  ensures paid => paid >= 0 as "the ferry never pays its passengers"
+  ensures paid => paid <= fare(cars, passengers) as "an offer never costs extra"
+{
+  let full = fare(cars, passengers)
+  full - offer(full)
+}
+
+/// The metres of `deck` that are still free.
+pub fn free(deck: Deck) -> Int {
+  deck.length - deck.loaded
+}
+
+/// Whether a car of `metres` metres fits on `deck`.
+pub fn fits(deck: Deck, metres: Int) -> Bool {
+  metres > 0 && metres <= free(deck)
+}
+
+/// `deck` with one more car, of `metres` metres.
+pub fn load(deck: Deck, metres: Int) -> Deck
+  requires fits(deck, metres) as "the car does not fit"
+{
+  Deck { ..deck, loaded: deck.loaded + metres }
+}
+
+/// Loads each car of `queue` that fits, in order. Gives the deck and the cars left on the quay.
+pub fn load_all(deck: Deck, queue: List<Int>) -> (Deck, List<Int>) {
+  list::fold(queue, (deck, []), fn(state, metres) {
+    let (loaded, left) = state
+    case fits(loaded, metres) {
+      True => (load(loaded, metres), left)
+      False => (loaded, list::push(left, metres))
+    }
+  })
+}

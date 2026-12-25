@@ -1,0 +1,38 @@
+//! The rule book of the ferry *Patience*, which sails to Fogholm.
+
+/// The car deck, in whole metres.
+pub type Deck {
+  length: Int,
+  loaded: Int,
+}
+
+/// The crowns for a crossing with `cars` cars and `passengers` passengers.
+pub fn fare(cars: Int, passengers: Int) -> Int {
+  todo as "12 for each car and 3 for each passenger, and neither may be negative"
+}
+
+/// The crowns to pay once `offer`, which gets the full fare, says what to take off.
+pub fn price(cars: Int, passengers: Int, offer: fn(Int) -> Int) -> Int {
+  let full = fare(cars, passengers)
+  full - offer(full)
+}
+
+/// The metres of `deck` that are still free.
+pub fn free(deck: Deck) -> Int {
+  todo as "the length without what is loaded"
+}
+
+/// Whether a car of `metres` metres fits on `deck`.
+pub fn fits(deck: Deck, metres: Int) -> Bool {
+  todo as "longer than nothing, and no longer than what is free"
+}
+
+/// `deck` with one more car, of `metres` metres.
+pub fn load(deck: Deck, metres: Int) -> Deck {
+  todo as "require that the car fits, then add its metres"
+}
+
+/// Loads each car of `queue` that fits, in order. Gives the deck and the cars left on the quay.
+pub fn load_all(deck: Deck, queue: List<Int>) -> (Deck, List<Int>) {
+  todo as "fold over the queue, and ask before you load"
+}

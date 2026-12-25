@@ -1,5 +1,6 @@
 // The editor of a package: one CodeMirror view, a tab for each module under
-// src/ and their foreign JS files (D-2456), and the language server, which
+// src/ and their foreign JS files (D-2456) and one for cheby.toml (D-3010),
+// and the language server, which
 // sees the module that the view shows through the client and the others in
 // the worker's /work.
 //
@@ -14,9 +15,15 @@ import { LSPClient, LSPPlugin, Workspace, languageServerExtensions } from "@code
 import { basicSetup } from "codemirror";
 import * as compiler from "./compiler.mjs";
 import { highlightAll, treeSitterHighlighting } from "./highlight.mjs";
+import { MANIFEST, nameOf } from "./manifest.mjs";
 import { chebyLanguageData, theme } from "./theme.mjs";
+import { toml } from "./toml.mjs";
 
 const ROOT = "file:///work/src/";
+const MANIFEST_URI = `file:///work/${MANIFEST}`;
+
+/** The URI of the package's file `name`, as the language server knows it. */
+const uriOf = (name) => (name === MANIFEST ? MANIFEST_URI : `${ROOT}${name}`);
 
 /**
  * How long the client waits for the language server's answer. The server
@@ -162,9 +169,9 @@ class PageWorkspace extends Workspace {
       this.editor.openStd(uri, reply.text);
       return this.editor.view;
     }
-    if (!uri.startsWith(ROOT)) return null;
-    const name = decodeURIComponent(uri.slice(ROOT.length));
-    if (!this.editor.has(name)) return null;
+    if (!uri.startsWith(ROOT) && uri !== MANIFEST_URI) return null;
+    const name = uri === MANIFEST_URI ? MANIFEST : decodeURIComponent(uri.slice(ROOT.length));
+    if (!this.editor.has(name) || this.editor.hidden.has(name)) return null;
     this.editor.open(name);
     return this.editor.view;
   }
@@ -182,6 +189,8 @@ export class PackageEditor {
     this.name = "playground";
     this.states = new Map();
     this.readOnly = new Set();
+    // Files that have no tab, such as an exercise's manifest.
+    this.hidden = new Set();
     // std's modules shown by go to definition: name → URI. They are not the
     // package's files.
     this.std = new Map();
@@ -260,7 +269,7 @@ export class PackageEditor {
     }
   }
 
-  /** The text of every file, by name under src/. */
+  /** The text of every file: the modules by name under src/, and the manifest. */
   files() {
     this.save();
     const out = {};
@@ -275,7 +284,7 @@ export class PackageEditor {
     compiler.sync(this.name, this.files());
   }
 
-  stateFor(name, text, uri = `${ROOT}${name}`) {
+  stateFor(name, text, uri = uriOf(name)) {
     const cheby = name.endsWith(".cheby");
     const readOnly = this.readOnly.has(name);
     return EditorState.create({
@@ -302,10 +311,13 @@ export class PackageEditor {
               constErrors,
               constErrorTooltip,
             ]
-          : javascript(),
-        cheby ? this.client.plugin(uri, "cheby") : [],
+          : name === MANIFEST
+            ? toml
+            : javascript(),
+        cheby || name === MANIFEST ? this.client.plugin(uri, cheby ? "cheby" : "toml") : [],
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
+            if (name === MANIFEST) this.renamed(update.state.doc.toString());
             this.on.change?.();
             this.scheduleCheck();
           }
@@ -314,18 +326,32 @@ export class PackageEditor {
     });
   }
 
+  /** Follows the name in the manifest `text`, when the reader has written another one. */
+  renamed(text) {
+    const name = nameOf(text);
+    if (!this.canAddFiles || name === null || name === this.name) return;
+    this.name = name;
+    this.renderTabs();
+  }
+
   /**
-   * Shows the package `name` with `files`, by name under src/. `readOnly`
-   * names the files that cannot be edited; `first` is shown.
+   * Shows the package `name` with `files`, its manifest and its modules by
+   * name under src/. `readOnly` names the files that cannot be edited and
+   * `hidden` those without a tab; `first` is shown.
    */
-  load(name, files, { readOnly = [], first = null, canAddFiles = true } = {}) {
+  load(name, files, { readOnly = [], hidden = [], first = null, canAddFiles = true } = {}) {
     this.name = name;
     this.readOnly = new Set(readOnly);
+    this.hidden = new Set(hidden);
     this.std = new Map();
     this.canAddFiles = canAddFiles;
-    // main.cheby first, then the modules, then their foreign files.
-    const rank = (n) =>
-      n === "main.cheby" ? 0 : this.readOnly.has(n) ? 2 : n.endsWith(".cheby") ? 1 : 3;
+    // main.cheby first, then the modules, then their foreign files, then the
+    // manifest. One that an exercise asks to edit comes before its tests.
+    const rank = (n) => {
+      if (n === "main.cheby") return 0;
+      if (n === MANIFEST) return canAddFiles || this.readOnly.has(n) ? 4 : 1.5;
+      return this.readOnly.has(n) ? 2 : n.endsWith(".cheby") ? 1 : 3;
+    };
     const names = Object.keys(files).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     // Leaving the old state closes its file in the language server.
     this.current = null;
@@ -351,7 +377,7 @@ export class PackageEditor {
 
   /** Shows `file` with the cursor at `line` and `column`, 1-based code points. */
   goTo(file, line, column) {
-    if (!this.states.has(file)) return;
+    if (!this.states.has(file) || this.hidden.has(file)) return;
     this.open(file);
     const doc = this.view.state.doc;
     const at = doc.line(Math.min(Math.max(1, line), doc.lines));
@@ -372,7 +398,17 @@ export class PackageEditor {
         state.update({ changes: { from: 0, to: state.doc.length, insert: text } }).state,
       );
       this.sync();
+      if (name === MANIFEST) {
+        this.renamed(text);
+        // The server reads the manifest that no view shows from /work.
+        if (this.client.connected) {
+          this.client.notification("workspace/didChangeWatchedFiles", {
+            changes: [{ uri: MANIFEST_URI, type: 2 }],
+          });
+        }
+      }
       this.on.change?.();
+      this.scheduleCheck();
     }
   }
 
@@ -395,6 +431,7 @@ export class PackageEditor {
     label.textContent = this.name;
     tabs.append(label);
     for (const name of this.states.keys()) {
+      if (this.hidden.has(name)) continue;
       const tab = document.createElement("button");
       tab.className = name === this.current ? "tab current" : "tab";
       tab.textContent = name;
@@ -406,7 +443,7 @@ export class PackageEditor {
       }
       tab.onclick = () => this.open(name);
       tabs.append(tab);
-      if (this.std.has(name) || (this.canAddFiles && name !== "main.cheby")) {
+      if (this.std.has(name) || (this.canAddFiles && name !== "main.cheby" && name !== MANIFEST)) {
         const close = document.createElement("button");
         close.className = "close";
         close.textContent = "×";

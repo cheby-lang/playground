@@ -29,17 +29,19 @@ pub fn seconds(weather: Weather) -> Int {
 }
 
 /// Writes the weather as JSON, with `"type": "weather"` first.
-pub fn to_json(weather: Weather) -> json::Value {
-  json::Object([
-    ("type", json::String("weather")),
-    ("area", json::String(weather.area)),
-    ("wind", json::Int(weather.wind)),
+pub fn to_json(weather: Weather) -> json::Json {
+  json::object([
+    ("type", json::string("weather")),
+    ("area", json::string(weather.area)),
+    ("wind", json::int(weather.wind)),
   ])
 }
 
 /// Reads the weather written by `to_json`.
 pub fn decoder() -> decode::Decoder<Weather> {
-  use area <- decode::field("area", decode::string())
-  use wind <- decode::field("wind", decode::int())
-  decode::success(Weather { area, wind })
+  decode::object2(
+    fn(area, wind) { Weather { area, wind } },
+    decode::field("area", decode::string()),
+    decode::field("wind", decode::int()),
+  )
 }

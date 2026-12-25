@@ -1,0 +1,61 @@
+//! Tests for the customs house.
+
+import std::env
+import std::gen
+import std::list
+import std::option
+import std::property
+
+import customs_house::customs
+
+test "1. the stamp of the year" {
+  // A test needs no capability to read the variable itself.
+  assert customs::stamp() == option::unwrap_or(env::get("SKERRY_STAMP"), "blue")
+}
+
+test "2. a stamp from the caller" {
+  assert customs::stamp_from(fn(_) { Some("red") }) == "red"
+  assert customs::stamp_from(fn(_) { None }) == "blue"
+}
+
+test "2. the caller is asked for the right name" {
+  let drawer = fn(name) {
+    case name {
+      "SKERRY_STAMP" => Some("green")
+      _ => None
+    }
+  }
+  assert customs::stamp_from(drawer) == "green"
+}
+
+test "3. what is not on the slip" {
+  assert customs::undeclared(["tea"], ["tea", "rum", "clock"]) == ["rum", "clock"]
+  assert customs::undeclared([], ["tea"]) == ["tea"]
+  assert customs::undeclared(["tea", "wool"], ["tea"]) == []
+}
+
+test "3. each thing is named once, in the order of the table" {
+  let table = ["tea", "rum", "clock", "rum", "clock"]
+  assert customs::undeclared(["tea"], table) == ["rum", "clock"]
+}
+
+test "4. what is not in the parcel" {
+  assert customs::unused(["tea", "wool"], ["tea", "rum"]) == ["wool"]
+  assert customs::unused(["wool", "tea", "salt"], []) == ["wool", "tea", "salt"]
+  assert customs::unused(["tea"], ["tea", "tea"]) == []
+}
+
+test "4. the three verdicts" {
+  assert customs::inspect(["tea"], ["tea", "tea"]) == "welcome to Little Skerry"
+  assert customs::inspect(["tea", "wool", "salt"], ["tea"]) == "raised eyebrow: wool, salt"
+  assert customs::inspect(["tea"], ["rum", "tea", "clock"]) == "seized: rum, clock"
+}
+
+test "4. something undeclared is worse than something missing" {
+  assert customs::inspect(["tea", "wool"], ["tea", "rum"]) == "seized: rum"
+}
+
+test "4. a slip written from the table is always right" {
+  use table <- property::for_all(gen::list(gen::element("tea", ["rum", "wool", "salt"])))
+  assert customs::inspect(list::unique(table), table) == "welcome to Little Skerry"
+}

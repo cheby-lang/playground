@@ -8,6 +8,7 @@ import { javascript } from "@codemirror/lang-javascript";
 import { basicSetup } from "codemirror";
 import * as compiler from "./compiler.mjs";
 import { PackageEditor } from "./editor.mjs";
+import { MANIFEST, browserLimits } from "./manifest.mjs";
 import * as runner from "./runner.mjs";
 import { download, zip } from "./share.mjs";
 import { Terminal } from "./terminal.mjs";
@@ -150,6 +151,24 @@ export class Workbench {
     return reply;
   }
 
+  /**
+   * Under an error of a capability that the package does not declare: a
+   * button that writes the help's line into cheby.toml, which `declare`, of
+   * the compiler's reply, holds. `sent` is the manifest that was compiled.
+   */
+  offerDeclare(declare, sent) {
+    if (!declare || this.editor.readOnly.has(MANIFEST)) return;
+    this.terminal.action(`Declare it in ${MANIFEST}`, () => {
+      if (this.editor.files()[MANIFEST] !== sent) {
+        this.hooks.status(`${MANIFEST} has changed since: build again`);
+        return;
+      }
+      this.editor.replace(MANIFEST, declare.manifest);
+      this.editor.open(MANIFEST);
+      this.hooks.status(`changed ${MANIFEST}`);
+    });
+  }
+
   busy(on) {
     $("stop").disabled = !on;
     $("run").disabled = on;
@@ -164,15 +183,18 @@ export class Workbench {
     this.busy(true);
     this.hooks.status("building…");
     const started = performance.now();
+    const manifest = this.editor.files()[MANIFEST];
     const built = await this.build();
     const buildMs = performance.now() - started;
     if (built.diagnostics) this.terminal.write(built.diagnostics, "stderr");
     if (!built.ok) {
       if (built.error) this.terminal.write(built.error, "stderr");
+      this.offerDeclare(built.declare, manifest);
       this.hooks.status(`build failed in ${ms(buildMs)}`);
       this.busy(false);
       return null;
     }
+    this.terminal.write(browserLimits(manifest), "note");
     this.hooks.status(`built in ${ms(buildMs)}, running…`);
     const stdin = $("stdin").value;
     const ran = performance.now();
@@ -208,14 +230,16 @@ export class Workbench {
     this.busy(true);
     this.hooks.status("building the tests…");
     const started = performance.now();
+    const files = this.editor.files();
     const built = await compiler.ask(
-      { op: "test", name: this.editor.name, files: this.editor.files(), filter },
+      { op: "test", name: this.editor.name, files, filter },
       compiler.COMPILE_LIMIT_MS,
     );
     const buildMs = performance.now() - started;
     if (built.diagnostics) this.terminal.write(built.diagnostics, built.ok ? "stdout" : "stderr");
     if (!built.ok) {
       if (built.error) this.terminal.write(built.error, "stderr");
+      this.offerDeclare(built.declare, files[MANIFEST]);
       this.show("output");
       this.hooks.status(`the tests did not build (${ms(buildMs)})`);
       this.busy(false);
@@ -315,9 +339,9 @@ export class Workbench {
 
   download() {
     const name = this.editor.name;
-    const files = { [`${name}/cheby.toml`]: `name = "${name}"\nversion = "0.1.0"\n` };
+    const files = {};
     for (const [file, text] of Object.entries(this.editor.files()))
-      files[`${name}/src/${file}`] = text;
+      files[file === MANIFEST ? `${name}/${file}` : `${name}/src/${file}`] = text;
     download(zip(files), `${name}.zip`);
   }
 }
