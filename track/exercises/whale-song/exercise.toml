@@ -1,0 +1,9 @@
+slug = "whale-song"
+title = "Whale Song"
+kind = "concept"
+blurb = "Listen to whales through a buoy, note by note, with sequences that read a stream only once."
+concepts = ["streams"]
+prerequisites = ["sequences", "channels", "option", "result", "use"]
+difficulty = 4
+editable = ["src/hydrophone.cheby"]
+tests = ["src/hydrophone_test.cheby"]

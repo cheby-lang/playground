@@ -1,0 +1,9 @@
+slug = "telegraph-night"
+title = "Telegraph Night"
+kind = "practice"
+blurb = "Turn the words that tick in over a telegraph wire into telegrams, and wake the clerk only for urgent ones."
+concepts = ["sequences", "streams", "string-processing", "result"]
+prerequisites = ["sequences", "streams", "string-processing", "result", "recursion"]
+difficulty = 4
+editable = ["src/telegraph.cheby"]
+tests = ["src/telegraph_test.cheby"]

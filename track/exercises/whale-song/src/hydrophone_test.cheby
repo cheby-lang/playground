@@ -1,0 +1,132 @@
+//! Tests for the listening buoy.
+
+import std::channel
+import std::fiber
+import std::list
+import std::seq
+
+import whale_song::hydrophone
+
+/// A function that reads `readings` one by one and panics after the last.
+fn tape(readings: List<Result<Option<Int>, String>>) -> fn() -> Result<Option<Int>, String> {
+  let (tx, rx) = channel::new(list::length(readings))
+  let assert Ok(Nil) = channel::send_all(tx, readings)
+  fn() {
+    case channel::receive(rx) {
+      Ok(reading) => reading
+      Err(Nil) => panic as "the tape was read too far"
+    }
+  }
+}
+
+/// The values that wait in a channel.
+fn waiting(rx: channel::Receiver<Int>) -> List<Int> {
+  case channel::receive_now(rx) {
+    Some(Ok(value)) => [value, ..waiting(rx)]
+    Some(Err(Nil)) => []
+    None => []
+  }
+}
+
+test "1. echoes fade away" {
+  assert seq::to_list(hydrophone::echoes(20)) == [20, 10, 5, 2, 1]
+}
+
+test "1. silence has no echo" {
+  assert seq::to_list(hydrophone::echoes(0)) == []
+}
+
+test "2. the notes of a tape" {
+  let notes = hydrophone::recording(tape([Ok(Some(3)), Ok(Some(5)), Ok(None)]))
+  assert seq::to_list(notes) == [Ok(3), Ok(5)]
+}
+
+test "2. a damaged tape ends with the reason" {
+  let notes = hydrophone::recording(tape([Ok(Some(3)), Err("a shark bit it")]))
+  assert seq::to_list(notes) == [Ok(3), Err("a shark bit it")]
+}
+
+test "2. a tape can be heard twice and is read once" {
+  let notes = hydrophone::recording(tape([Ok(Some(7)), Ok(Some(8)), Ok(None)]))
+  assert seq::to_list(notes) == [Ok(7), Ok(8)]
+  assert seq::to_list(notes) == [Ok(7), Ok(8)]
+}
+
+test "3. the sum of the volumes" {
+  assert hydrophone::total(seq::from_list([Ok(3), Ok(4), Ok(5)])) == Ok(12)
+  assert hydrophone::total(seq::from_list([])) == Ok(0)
+}
+
+test "3. a damaged recording has no sum" {
+  let notes = seq::from_list([Ok(3), Err("salt water"), Ok(5)])
+  assert hydrophone::total(notes) == Err("salt water")
+}
+
+test "4. the first loud note, and no note after it" {
+  let notes = hydrophone::recording(tape([Ok(Some(3)), Ok(Some(9))]))
+  assert hydrophone::first_loud(notes, 8) == Ok(Some(9))
+}
+
+test "4. a note of exactly that volume is loud" {
+  assert hydrophone::first_loud(seq::from_list([Ok(7), Ok(8), Ok(9)]), 8) == Ok(Some(8))
+}
+
+test "4. a quiet night" {
+  assert hydrophone::first_loud(seq::from_list([Ok(1), Ok(2)]), 8) == Ok(None)
+}
+
+test "4. damage before a loud note" {
+  let notes = seq::from_list([Ok(1), Err("tangled in kelp"), Ok(9)])
+  assert hydrophone::first_loud(notes, 8) == Err("tangled in kelp")
+}
+
+test "5. notes from the channel" {
+  let (tx, rx) = channel::new::<Int>(3)
+  let assert Ok(Nil) = channel::send_all(tx, [4, 5, 6])
+  assert seq::to_list(hydrophone::live(rx)) == [4, 5, 6]
+}
+
+test "5. everybody hears the whole song" {
+  let (tx, rx) = channel::new::<Int>(3)
+  let assert Ok(Nil) = channel::send_all(tx, [4, 5, 6])
+  let notes = hydrophone::live(rx)
+  let outcome = {
+    use scope <- fiber::scope()
+    let ann = fiber::spawn(scope, fn() { seq::to_list(notes) })
+    let ben = fiber::spawn(scope, fn() { seq::to_list(notes) })
+    (fiber::join(ann), fiber::join(ben))
+  }
+  assert outcome == Ok(([4, 5, 6], [4, 5, 6]))
+}
+
+test "5. a note is received only when it is needed" {
+  let (tx, rx) = channel::new::<Int>(3)
+  let assert Ok(Nil) = channel::send_all(tx, [4, 5, 6])
+  assert hydrophone::live(rx)
+    |> seq::take(_, 1)
+    |> seq::to_list == [4]
+  assert channel::receive_now(rx) == Some(Ok(5))
+}
+
+test "6. each note with a later one" {
+  let pairs = hydrophone::duet(seq::range(1, 6), 2)
+  assert seq::to_list(pairs) == [(1, 3), (2, 4), (3, 5)]
+}
+
+test "6. a song that is too short" {
+  assert seq::to_list(hydrophone::duet(seq::range(1, 3), 2)) == []
+}
+
+test "6. a song without end, each note computed once" {
+  let (calls, called) = channel::new::<Int>(100)
+  let song = seq::iterate(0, fn(n) { n + 1 })
+    |> seq::map(_, fn(n) {
+      let assert Ok(Nil) = channel::send(calls, n)
+      n * 10
+    })
+  let pairs = hydrophone::duet(song, 2)
+    |> seq::take(_, 3)
+    |> seq::to_list
+  assert pairs == [(0, 20), (10, 30), (20, 40)]
+  assert waiting(called) == [0, 1, 2, 3, 4]
+}

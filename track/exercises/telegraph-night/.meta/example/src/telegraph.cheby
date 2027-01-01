@@ -1,0 +1,83 @@
+//! The night shift at a telegraph office: words come over the wire one at a
+//! time, and `STOP` ends a telegram.
+
+import std::list
+import std::result
+import std::seq
+import std::string
+
+/// What the night clerk tells the day clerk.
+pub type Report {
+  urgent: List<String>,
+  longest: Option<String>,
+}
+
+/// The telegrams on `wire`, with a space between words. Words after the last
+/// `STOP` are a telegram too, and an `Err` on the wire is an `Err` here.
+pub fn telegrams(wire: seq::Seq<Result<String, String>>) -> seq::Seq<Result<String, String>> {
+  seq::unfold(wire, fn(rest) { collect(rest, []) })
+}
+
+/// The next telegram and the rest of the wire; `words` are those before it,
+/// the last one first.
+fn collect(
+  wire: seq::Seq<Result<String, String>>,
+  words: List<String>,
+) -> Option<(Result<String, String>, seq::Seq<Result<String, String>>)> {
+  case seq::next(wire) {
+    Some((Ok("STOP"), rest)) => Some((Ok(text(words)), rest))
+    Some((Ok(word), rest)) => collect(rest, [word, ..words])
+    Some((Err(reason), rest)) => Some((Err(reason), rest))
+    None => case words {
+      [] => None
+      _ => Some((Ok(text(words)), seq::from_list([])))
+    }
+  }
+}
+
+fn text(words: List<String>) -> String {
+  string::join(list::reverse(words), " ")
+}
+
+/// The elements of `items`, numbered from `first` on.
+pub fn numbered<T>(items: seq::Seq<T>, first: Int) -> seq::Seq<(Int, T)> {
+  seq::zip(seq::iterate(first, fn(n) { n + 1 }), items)
+}
+
+/// The first `amount` telegrams that start with `URGENT`, or the reason why the
+/// wire broke before them. It reads nothing after the last of them.
+pub fn urgent(wire: seq::Seq<Result<String, String>>, amount: Int) -> Result<List<String>, String> {
+  let found = telegrams(wire)
+    |> seq::filter(_, fn(telegram) {
+      case telegram {
+        Ok(message) => string::starts_with(message, "URGENT")
+        Err(_) => True
+      }
+    })
+    |> seq::take(_, amount)
+    |> seq::try_fold(_, [], fn(messages, telegram) {
+      use message <- result::try(telegram)
+      Ok([message, ..messages])
+    })
+  result::map(found, list::reverse)
+}
+
+/// The telegram with the most characters, the earliest one of several, or the
+/// reason why the wire broke.
+pub fn longest(wire: seq::Seq<Result<String, String>>) -> Result<Option<String>, String> {
+  use best, telegram <- seq::try_fold(telegrams(wire), None)
+  use message <- result::try(telegram)
+  case best {
+    Some(other) when string::length(other) >= string::length(message) => Ok(best)
+    _ => Ok(Some(message))
+  }
+}
+
+/// The night's first `amount` urgent telegrams and its longest one, with each
+/// word read from the wire once.
+pub fn report(read: fn() -> Result<Option<String>, String>, amount: Int) -> Result<Report, String> {
+  let wire = seq::from_reads(read)
+  use first <- result::try(urgent(wire, amount))
+  use most <- result::try(longest(wire))
+  Ok(Report { urgent: first, longest: most })
+}

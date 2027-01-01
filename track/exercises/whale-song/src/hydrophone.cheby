@@ -1,0 +1,42 @@
+//! The listening buoy of Kelp Bay: notes of whale song that arrive one at a
+//! time.
+
+import std::channel
+import std::seq
+
+/// The volume of a note and of its echoes: each is half as loud as the one
+/// before it, rounded down, and the silent ones are left out.
+pub fn echoes(volume: Int) -> seq::Seq<Int> {
+  todo as "look up seq::unfold"
+}
+
+/// The notes that `read` gives, each read once.
+pub fn recording(read: fn() -> Result<Option<Int>, String>) -> seq::Seq<Result<Int, String>> {
+  todo as "turn the function into a sequence"
+}
+
+/// The sum of all volumes, or the reason why the recording broke off.
+pub fn total(notes: seq::Seq<Result<Int, String>>) -> Result<Int, String> {
+  todo as "a fold that stops at an Err"
+}
+
+/// The first note that is at least as loud as `volume`, `None` when there is
+/// none, or the reason why the recording broke off before it.
+pub fn first_loud(
+  notes: seq::Seq<Result<Int, String>>,
+  volume: Int,
+) -> Result<Option<Int>, String> {
+  todo as "find a loud note or a damaged one"
+}
+
+/// The notes that arrive on the channel `buoy`, until it is closed and empty.
+/// The sequence may be used more than once.
+pub fn live(buoy: channel::Receiver<Int>) -> seq::Seq<Int> {
+  todo as "receive each note once and remember it"
+}
+
+/// Each note of `song` with the note `delay` places after it. Every note is
+/// computed once.
+pub fn duet(song: seq::Seq<Int>, delay: Int) -> seq::Seq<(Int, Int)> {
+  todo as "pair the song with itself, a little later"
+}
