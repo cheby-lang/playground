@@ -1,0 +1,9 @@
+slug = "endless-scarf"
+title = "Endless Scarf"
+kind = "concept"
+blurb = "Plan a scarf that never ends with lazy sequences, and knit only the rows you need."
+concepts = ["sequences"]
+prerequisites = ["lists", "anonymous-functions", "pipes", "option", "tuples"]
+difficulty = 3
+editable = ["src/scarf.cheby"]
+tests = ["src/scarf_test.cheby"]

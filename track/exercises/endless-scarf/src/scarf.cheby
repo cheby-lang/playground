@@ -1,0 +1,38 @@
+//! The scarf that Ottoline never finishes: its stripes, its rows and the
+//! places where the knitting went wrong.
+
+import std::seq
+
+/// The colors of the first `amount` stripes, when `colors` repeat without
+/// end.
+pub fn stripes(colors: List<String>, amount: Int) -> List<String> {
+  todo as "repeat the colors and take some"
+}
+
+/// How many stitches each row has: `first` in the first row, and two more in
+/// each row after it, without end.
+pub fn rows(first: Int) -> seq::Seq<Int> {
+  todo as "look up seq::iterate"
+}
+
+/// The number of the first row with at least `width` stitches, counting from
+/// 1, and its stitches.
+pub fn first_wide_row(first: Int, width: Int) -> Option<(Int, Int)> {
+  todo as "number the rows, then find one"
+}
+
+/// How many whole rows `yarn` stitches are enough for.
+pub fn finished_rows(first: Int, yarn: Int) -> Int {
+  todo as "add up the stitches while there is yarn"
+}
+
+/// Every row's color and stitches, without end.
+pub fn plan(colors: List<String>, first: Int) -> seq::Seq<(String, Int)> {
+  todo as "pair the colors with the rows"
+}
+
+/// The positions, counting from 0, of the first `amount` stripes for which
+/// `is_flaw` returns `True`. It looks at no stripe after those.
+pub fn flaws(scarf: List<String>, is_flaw: fn(String) -> Bool, amount: Int) -> List<Int> {
+  todo as "number the stripes, keep the flaws, stop in time"
+}

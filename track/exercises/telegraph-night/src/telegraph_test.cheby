@@ -1,0 +1,129 @@
+//! Tests for the telegraph office.
+
+import std::channel
+import std::gen
+import std::list
+import std::property
+import std::seq
+import std::string
+
+import telegraph_night::telegraph
+import telegraph_night::telegraph::{Report}
+
+/// A wire with the words of `message`.
+fn wire(message: String) -> seq::Seq<Result<String, String>> {
+  seq::map(seq::from_list(string::split(message, " ")), fn(word) { Ok(word) })
+}
+
+/// A function that reads `readings` one by one and panics after the last.
+fn ticker(
+  readings: List<Result<Option<String>, String>>,
+) -> fn() -> Result<Option<String>, String> {
+  let (tx, rx) = channel::new(list::length(readings))
+  let assert Ok(Nil) = channel::send_all(tx, readings)
+  fn() {
+    case channel::receive(rx) {
+      Ok(reading) => reading
+      Err(Nil) => panic as "the wire was read too far"
+    }
+  }
+}
+
+/// The readings of the words of `message`.
+fn words(message: String) -> List<Result<Option<String>, String>> {
+  list::map(string::split(message, " "), fn(word) { Ok(Some(word)) })
+}
+
+test "1. STOP ends a telegram" {
+  let sent = telegraph::telegrams(wire("SEND SOCKS STOP ALL WELL STOP"))
+  assert seq::to_list(sent) == [Ok("SEND SOCKS"), Ok("ALL WELL")]
+}
+
+test "2. a lonely STOP is an empty telegram" {
+  let sent = telegraph::telegrams(wire("STOP HELLO STOP STOP"))
+  assert seq::to_list(sent) == [Ok(""), Ok("HELLO"), Ok("")]
+}
+
+test "3. the wire ends in the middle of a telegram" {
+  let sent = telegraph::telegrams(wire("HELLO STOP COME AT"))
+  assert seq::to_list(sent) == [Ok("HELLO"), Ok("COME AT")]
+}
+
+test "4. no words, no telegrams" {
+  assert seq::to_list(telegraph::telegrams(seq::from_list([]))) == []
+}
+
+test "5. a broken wire loses the unfinished telegram" {
+  let broken = seq::append(wire("HELLO STOP COME AT"), seq::from_list([Err("a goat")]))
+  assert seq::to_list(telegraph::telegrams(broken)) == [Ok("HELLO"), Err("a goat")]
+}
+
+test "6. a telegram is read no further than its STOP" {
+  let line = seq::from_reads(ticker(words("HELLO STOP")))
+  assert telegraph::telegrams(line)
+    |> seq::take(_, 1)
+    |> seq::to_list == [Ok("HELLO")]
+}
+
+test "7. telegrams survive the trip" {
+  let messages = gen::list(gen::list_between(gen::element("SEND", ["SOCKS", "AND", "TEA"]), 1, 4))
+  use all <- property::for_all(messages)
+  let sent = list::map(all, fn(message) { string::join(message, " ") })
+  let line = seq::from_list(list::flat_map(all, fn(message) { list::append(message, ["STOP"]) }))
+  let arrived = telegraph::telegrams(seq::map(line, fn(word) { Ok(word) }))
+  assert seq::to_list(arrived) == list::map(sent, fn(message) { Ok(message) })
+}
+
+test "8. numbers from a given start" {
+  let items = telegraph::numbered(seq::from_list(["a", "b"]), 7)
+  assert seq::to_list(items) == [(7, "a"), (8, "b")]
+}
+
+test "9. numbers for a sequence without end" {
+  let items = telegraph::numbered(seq::cycle(seq::from_list(["x", "y"])), 1)
+  assert items
+    |> seq::take(_, 3)
+    |> seq::to_list == [(1, "x"), (2, "y"), (3, "x")]
+}
+
+test "10. urgent telegrams in order" {
+  let line = wire("URGENT COW STOP HELLO STOP URGENT GOAT STOP URGENT PIG STOP")
+  assert telegraph::urgent(line, 2) == Ok(["URGENT COW", "URGENT GOAT"])
+}
+
+test "11. fewer urgent telegrams than asked for" {
+  assert telegraph::urgent(wire("URGENT COW STOP HELLO STOP"), 2) == Ok(["URGENT COW"])
+}
+
+test "12. nothing is read after the last urgent telegram" {
+  let line = seq::from_reads(ticker(words("HELLO STOP URGENT COW STOP")))
+  assert telegraph::urgent(line, 1) == Ok(["URGENT COW"])
+}
+
+test "13. the wire breaks before enough urgent telegrams" {
+  let broken = seq::append(wire("URGENT COW STOP"), seq::from_list([Err("a storm")]))
+  assert telegraph::urgent(broken, 2) == Err("a storm")
+  assert telegraph::urgent(broken, 1) == Ok(["URGENT COW"])
+}
+
+test "14. the longest telegram, the earliest of equals" {
+  assert telegraph::longest(wire("ABC STOP HELLO STOP WORLD STOP")) == Ok(Some("HELLO"))
+  assert telegraph::longest(seq::from_list([])) == Ok(None)
+}
+
+test "15. a broken wire has no longest telegram" {
+  let broken = seq::append(wire("HELLO STOP"), seq::from_list([Err("a storm")]))
+  assert telegraph::longest(broken) == Err("a storm")
+}
+
+test "16. the report reads each word once" {
+  let readings = words("THE TRAIN IS LATE STOP URGENT COW STOP URGENT PIG STOP")
+  let read = ticker(list::append(readings, [Ok(None)]))
+  let expected = Report { urgent: ["URGENT COW"], longest: Some("THE TRAIN IS LATE") }
+  assert telegraph::report(read, 1) == Ok(expected)
+}
+
+test "17. a report of a broken wire" {
+  let read = ticker(list::append(words("URGENT COW STOP HELLO"), [Err("a goat")]))
+  assert telegraph::report(read, 1) == Err("a goat")
+}

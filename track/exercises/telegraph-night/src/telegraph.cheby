@@ -1,0 +1,39 @@
+//! The night shift at a telegraph office: words come over the wire one at a
+//! time, and `STOP` ends a telegram.
+
+import std::seq
+
+/// What the night clerk tells the day clerk.
+pub type Report {
+  urgent: List<String>,
+  longest: Option<String>,
+}
+
+/// The telegrams on `wire`, with a space between words. Words after the last
+/// `STOP` are a telegram too, and an `Err` on the wire is an `Err` here.
+pub fn telegrams(wire: seq::Seq<Result<String, String>>) -> seq::Seq<Result<String, String>> {
+  todo as "collect words until STOP"
+}
+
+/// The elements of `items`, numbered from `first` on.
+pub fn numbered<T>(items: seq::Seq<T>, first: Int) -> seq::Seq<(Int, T)> {
+  todo as "pair each item with a number"
+}
+
+/// The first `amount` telegrams that start with `URGENT`, or the reason why the
+/// wire broke before them. It reads nothing after the last of them.
+pub fn urgent(wire: seq::Seq<Result<String, String>>, amount: Int) -> Result<List<String>, String> {
+  todo as "stop after the last one you need"
+}
+
+/// The telegram with the most characters, the earliest one of several, or the
+/// reason why the wire broke.
+pub fn longest(wire: seq::Seq<Result<String, String>>) -> Result<Option<String>, String> {
+  todo as "fold, and stop at an Err"
+}
+
+/// The night's first `amount` urgent telegrams and its longest one, with each
+/// word read from the wire once.
+pub fn report(read: fn() -> Result<Option<String>, String>, amount: Int) -> Result<Report, String> {
+  todo as "read the wire once, use it twice"
+}

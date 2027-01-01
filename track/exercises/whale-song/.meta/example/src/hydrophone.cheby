@@ -1,0 +1,67 @@
+//! The listening buoy of Kelp Bay: notes of whale song that arrive one at a
+//! time.
+
+import std::channel
+import std::result
+import std::seq
+
+/// The volume of a note and of its echoes: each is half as loud as the one
+/// before it, rounded down, and the silent ones are left out.
+pub fn echoes(volume: Int) -> seq::Seq<Int> {
+  seq::unfold(volume, fn(sound) {
+    case sound {
+      0 => None
+      _ => Some((sound, sound / 2))
+    }
+  })
+}
+
+/// The notes that `read` gives, each read once.
+pub fn recording(read: fn() -> Result<Option<Int>, String>) -> seq::Seq<Result<Int, String>> {
+  seq::from_reads(read)
+}
+
+/// The sum of all volumes, or the reason why the recording broke off.
+pub fn total(notes: seq::Seq<Result<Int, String>>) -> Result<Int, String> {
+  use sum, note <- seq::try_fold(notes, 0)
+  use volume <- result::try(note)
+  Ok(sum + volume)
+}
+
+/// The first note that is at least as loud as `volume`, `None` when there is
+/// none, or the reason why the recording broke off before it.
+pub fn first_loud(
+  notes: seq::Seq<Result<Int, String>>,
+  volume: Int,
+) -> Result<Option<Int>, String> {
+  let found = seq::find(notes, fn(note) {
+    case note {
+      Ok(heard) => heard >= volume
+      Err(_) => True
+    }
+  })
+  case found {
+    Some(Ok(heard)) => Ok(Some(heard))
+    Some(Err(reason)) => Err(reason)
+    None => Ok(None)
+  }
+}
+
+/// The notes that arrive on the channel `buoy`, until it is closed and empty.
+/// The sequence may be used more than once.
+pub fn live(buoy: channel::Receiver<Int>) -> seq::Seq<Int> {
+  let notes = seq::unfold(Nil, fn(_) {
+    case channel::receive(buoy) {
+      Ok(note) => Some((note, Nil))
+      Err(Nil) => None
+    }
+  })
+  seq::remember(notes)
+}
+
+/// Each note of `song` with the note `delay` places after it. Every note is
+/// computed once.
+pub fn duet(song: seq::Seq<Int>, delay: Int) -> seq::Seq<(Int, Int)> {
+  let heard = seq::remember(song)
+  seq::zip(heard, seq::drop(heard, delay))
+}
