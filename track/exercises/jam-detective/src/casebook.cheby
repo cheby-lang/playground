@@ -1,0 +1,47 @@
+//! The casebook of Inspector Plumley, who looks for the stolen jam in what the
+//! witnesses wrote.
+
+import std::regex
+
+// TODO: write the pattern in place of the word TODO below.
+/// The number of a jar of jam, such as `PL-0417`: two capital letters, a `-` and
+/// four digits, with no letter or digit right before or after.
+pub const jar_number: regex::Regex = regex::literal("TODO")
+
+/// Who was seen, and when.
+pub exposed type Sighting {
+  who: String,
+  hour: Int,
+  minute: Int,
+}
+
+/// Whether `label` is the number of a jar and nothing else.
+pub fn is_jar_number(label: String) -> Bool {
+  todo as "the whole label must match"
+}
+
+/// The numbers of the jars that `note` mentions, in order.
+pub fn jars(note: String) -> List<String> {
+  todo as "find every match, keep its text"
+}
+
+/// The sighting in a line of the night watchman's book, such as
+/// `21:40 Mrs Bramble, by the shed`.
+pub fn sighting(line: String) -> Option<Sighting> {
+  todo as "name the groups, then read them"
+}
+
+/// `note` with each date such as `31/12/2026` written as `2026-12-31`.
+pub fn tidy_dates(note: String) -> String {
+  todo as "three groups, in another order"
+}
+
+/// `statement` with every whole number halved.
+pub fn honest(statement: String) -> String {
+  todo as "replace with a function"
+}
+
+/// The notes in which `pattern` matches, or what is wrong with the pattern.
+pub fn search(notes: List<String>, pattern: String) -> Result<List<String>, String> {
+  todo as "the pattern comes from outside, so it may be wrong"
+}

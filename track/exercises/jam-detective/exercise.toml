@@ -1,0 +1,9 @@
+slug = "jam-detective"
+title = "Jam Detective"
+kind = "concept"
+blurb = "Solve the case of the stolen jam with regular expressions: find, take apart and rewrite what the witnesses wrote."
+concepts = ["regular-expressions"]
+prerequisites = ["string-processing", "lists", "anonymous-functions", "option", "result", "records"]
+difficulty = 3
+editable = ["src/casebook.cheby"]
+tests = ["src/casebook_test.cheby"]

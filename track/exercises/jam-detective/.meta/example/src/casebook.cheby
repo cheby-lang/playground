@@ -1,0 +1,69 @@
+//! The casebook of Inspector Plumley, who looks for the stolen jam in what the
+//! witnesses wrote.
+
+import std::int
+import std::list
+import std::regex
+
+/// The number of a jar of jam, such as `PL-0417`: two capital letters, a `-` and
+/// four digits, with no letter or digit right before or after.
+pub const jar_number: regex::Regex = regex::literal(r"\b[A-Z]{2}-\d{4}\b")
+
+priv const watch_line: regex::Regex = regex::literal(r"^(\d{1,2}):(\d{2}) ([^,]+)")
+
+priv const date: regex::Regex = regex::literal(r"\b(\d{2})/(\d{2})/(\d{4})\b")
+
+priv const digits: regex::Regex = regex::literal(r"\d+")
+
+/// Who was seen, and when.
+pub exposed type Sighting {
+  who: String,
+  hour: Int,
+  minute: Int,
+}
+
+/// Whether `label` is the number of a jar and nothing else.
+pub fn is_jar_number(label: String) -> Bool {
+  regex::match_whole(label, jar_number) != None
+}
+
+/// The numbers of the jars that `note` mentions, in order.
+pub fn jars(note: String) -> List<String> {
+  list::map(regex::find_all(note, jar_number), fn(m) { m.text })
+}
+
+/// The sighting in a line of the night watchman's book, such as
+/// `21:40 Mrs Bramble, by the shed`.
+pub fn sighting(line: String) -> Option<Sighting> {
+  case regex::find(line, watch_line) {
+    Some(regex::Match { groups: [Some(hour), Some(minute), Some(who)], .. }) => {
+      case int::parse(hour.text), int::parse(minute.text) {
+        Ok(h), Ok(m) => Some(Sighting { who: who.text, hour: h, minute: m })
+        _, _ => None
+      }
+    }
+    _ => None
+  }
+}
+
+/// `note` with each date such as `31/12/2026` written as `2026-12-31`.
+pub fn tidy_dates(note: String) -> String {
+  regex::replace_template(note, date, "$3-$2-$1")
+}
+
+/// `statement` with every whole number halved.
+pub fn honest(statement: String) -> String {
+  use m <- regex::replace_with(statement, digits)
+  case int::parse(m.text) {
+    Ok(n) => int::show(n / 2)
+    Err(_) => m.text
+  }
+}
+
+/// The notes in which `pattern` matches, or what is wrong with the pattern.
+pub fn search(notes: List<String>, pattern: String) -> Result<List<String>, String> {
+  case regex::parse(pattern) {
+    Ok(wanted) => Ok(list::filter(notes, fn(note) { regex::is_match(note, wanted) }))
+    Err(error) => Err("{error}")
+  }
+}
