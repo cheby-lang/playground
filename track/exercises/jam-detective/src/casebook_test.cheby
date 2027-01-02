@@ -1,0 +1,89 @@
+//! Tests for the casebook.
+
+import std::gen
+import std::int
+import std::property
+import std::string
+
+import jam_detective::casebook
+import jam_detective::casebook::{Sighting}
+
+test "1. a jar's number" {
+  assert casebook::is_jar_number("PL-0417")
+  assert casebook::is_jar_number("QU-9000")
+}
+
+test "1. labels that are no jar's" {
+  assert !casebook::is_jar_number("pl-0417")
+  assert !casebook::is_jar_number("PL-417")
+  assert !casebook::is_jar_number("PL 0417")
+  assert !casebook::is_jar_number("")
+}
+
+test "1. nothing else may stand on the label" {
+  assert !casebook::is_jar_number("PL-0417!")
+  assert !casebook::is_jar_number("jar PL-0417")
+  assert !casebook::is_jar_number("PL-04175")
+}
+
+test "2. every jar in a note" {
+  let note = "Found PL-0417 under the bed, and QU-0032 (empty) in the bath."
+  assert casebook::jars(note) == ["PL-0417", "QU-0032"]
+}
+
+test "2. a longer number is no jar" {
+  assert casebook::jars("Ring XPL-0417 or PL-04175 for a taxi") == []
+  assert casebook::jars("No jam here") == []
+}
+
+test "3. who was seen, and when" {
+  let seen = casebook::sighting("21:40 Mrs Bramble, by the shed")
+  assert seen == Some(Sighting { who: "Mrs Bramble", hour: 21, minute: 40 })
+}
+
+test "3. an early hour and no place" {
+  let seen = casebook::sighting("6:05 Zoë the goose")
+  assert seen == Some(Sighting { who: "Zoë the goose", hour: 6, minute: 5 })
+}
+
+test "3. lines without a sighting" {
+  assert casebook::sighting("All quiet") == None
+  assert casebook::sighting("Nothing since 21:40 Mrs Bramble, by the shed") == None
+  assert casebook::sighting("21.40 Mrs Bramble, by the shed") == None
+}
+
+test "4. a date the other way round" {
+  let note = "Jam boiled 31/12/2026, stolen 02/01/2027."
+  assert casebook::tidy_dates(note) == "Jam boiled 2026-12-31, stolen 2027-01-02."
+}
+
+test "4. other numbers stay" {
+  assert casebook::tidy_dates("1/2 a spoon, 24/7") == "1/2 a spoon, 24/7"
+}
+
+test "5. half of everything" {
+  let statement = "I saw 12 burglars with 40 spoons"
+  assert casebook::honest(statement) == "I saw 6 burglars with 20 spoons"
+}
+
+test "5. an odd number loses its half" {
+  assert casebook::honest("7 geese, 1 fox") == "3 geese, 0 fox"
+  assert casebook::honest("nobody at all") == "nobody at all"
+}
+
+test "5. any number is halved" {
+  use n <- property::for_all(gen::int_between(0, 1_000_000))
+  let half = int::show(n / 2)
+  assert casebook::honest("about {n} jars") == string::join(["about", half, "jars"], " ")
+}
+
+test "6. the notes that match" {
+  let notes = ["Plum jam on the gate", "a plumber came by", "Quince, not touched"]
+  assert casebook::search(notes, r"(?i)\bplum\b") == Ok(["Plum jam on the gate"])
+  assert casebook::search(notes, "z") == Ok([])
+}
+
+test "6. the inspector's pen slips" {
+  assert casebook::search([], "(plum|quince") == Err("unclosed group at 0")
+  assert casebook::search(["jam"], "[a-z") == Err("unclosed class at 0")
+}
